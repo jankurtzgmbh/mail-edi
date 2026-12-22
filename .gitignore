@@ -1,0 +1,14 @@
+bin/
+obj/
+out/
+artifacts/
+TestResults/
+.vs/
+*.user
+*.pfx
+*.p12
+*.snk
+__pycache__/
+*.pyc
+# Local data must never be committed
+private/
