@@ -124,7 +124,7 @@ class Stage2(unittest.TestCase):
     def test_word_entry_matches_whole_words_only(self):
         env = {"HYGIENE_DENYLIST": "word:Anker"}
         self.assertEqual(run_check({"a.txt": "Ankerchen und Ankerwarte"}, env=env)[0], 0)
-        self.assertEqual(run_check({"a.txt": "Firma stern GmbH"}, env=env)[0], 1)
+        self.assertEqual(run_check({"a.txt": "Firma anker GmbH"}, env=env)[0], 1)
 
     def test_regex_entry(self):
         env = {"HYGIENE_DENYLIST": r"re:rechnung\s+\d{6}-\d{8}"}
