@@ -1,0 +1,28 @@
+# MailEDI
+
+Turns purchase orders that arrive by e-mail into import files for an ERP system.
+
+Early development. The command line turns an example mail (address in the mail text, order lines in CSV) into a **preview** file; the ERP import format, PDF and Excel reading, the mailbox, the Windows service and the administration app are still to come.
+
+- [Specification](docs/specification.md)
+- [Architecture decisions](docs/adr/)
+- [Real-data check](docs/real-data-check.md)
+
+## Build and try
+
+Requires the .NET 10 SDK.
+
+```
+dotnet build -c Release
+dotnet test -c Release
+dotnet run --project src/MailEdi.Cli -- profiles validate --config samples/config
+dotnet run --project src/MailEdi.Cli -- mail process samples/mails/direct-order.eml --config samples/config --archive out/archive --import out/import --trial out/trial
+```
+
+## Development and review
+
+AI tools are used in the development of this project. Every domain decision, such as field mappings, assignment rules and codes, is reviewed and approved by a responsible person of the company before it is merged.
+
+## License
+
+Copyright 2026 Jan Kurtz GmbH. Licensed under the [Apache License 2.0](LICENSE).

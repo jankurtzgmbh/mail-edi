@@ -1,0 +1,32 @@
+From: Muster <bestellung@muster.example.com>
+To: orders@example.org
+Subject: Bestellung B-0001
+Date: Tue, 01 Dec 2026 10:00:00 +0100
+Message-ID: <direct-order@muster.example.com>
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="part"
+
+--part
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+Guten Tag,
+
+bitte liefern Sie:
+
+Bestellnummer: B-0001
+Empfänger: Erika Beispiel
+Straße: Beispielweg 5
+PLZ: 12345
+Ort: Beispielstadt
+Land: Deutschland
+
+--part
+Content-Type: text/csv; charset=utf-8; name="positionen.csv"
+Content-Disposition: attachment; filename="positionen.csv"
+Content-Transfer-Encoding: 8bit
+
+Artikelnummer;Bezeichnung;Menge
+A-100;Stuhl;4
+A-200;Tisch;1
+--part--

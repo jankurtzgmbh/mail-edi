@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="Status_Delivering" xml:space="preserve"><value>Ablage nicht bestätigt</value></data>
+  <data name="Status_Delivered" xml:space="preserve"><value>verarbeitet</value></data>
+  <data name="Status_Review" xml:space="preserve"><value>prüfen</value></data>
+  <data name="Status_Query" xml:space="preserve"><value>Rückfrage</value></data>
+  <data name="Status_NoProfile" xml:space="preserve"><value>kein Profil</value></data>
+  <data name="Error_Unexpected" xml:space="preserve"><value>Unerwarteter Fehler:</value></data>
+  <data name="Issue_SeveralProfiles" xml:space="preserve"><value>Mehrere Profile passen: {0}</value></data>
+  <data name="Issue_ProfileIsDraft" xml:space="preserve"><value>Das Profil {0} ist noch ein Entwurf.</value></data>
+  <data name="Issue_ValueMissing" xml:space="preserve"><value>Pflichtfeld fehlt: {0}</value></data>
+  <data name="Issue_ValueAmbiguous" xml:space="preserve"><value>Feld ist nicht eindeutig: {0}</value></data>
+  <data name="Issue_AttachmentMissing" xml:space="preserve"><value>Erwarteter Anhang fehlt: {0}</value></data>
+  <data name="Issue_AttachmentAmbiguous" xml:space="preserve"><value>Mehrere Anhänge passen zu {0}.</value></data>
+  <data name="Issue_ColumnMissing" xml:space="preserve"><value>Spalte fehlt oder kommt mehrfach vor: {0}</value></data>
+  <data name="Issue_NoOrderLines" xml:space="preserve"><value>Keine Bestellpositionen gefunden. {0}</value></data>
+  <data name="Issue_QuantityInvalid" xml:space="preserve"><value>Menge ist keine ganze Zahl größer 0: {0}</value></data>
+  <data name="Issue_CountryUnknown" xml:space="preserve"><value>Unbekanntes Land: {0}</value></data>
+  <data name="Issue_SpecialTerritory" xml:space="preserve"><value>Sondergebiet: {0}</value></data>
+  <data name="Issue_RuleOnlyPartlyMatches" xml:space="preserve"><value>Regel „{0}“ passt nur teilweise.</value></data>
+  <data name="Issue_SeveralRulesMatch" xml:space="preserve"><value>Mehrere Regeln passen: {0}</value></data>
+  <data name="Issue_DuplicateOrder" xml:space="preserve"><value>Bestellnummer {0} wurde schon verarbeitet.</value></data>
+</root>

@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\MailEdi.Application\MailEdi.Application.csproj" />
+    <ProjectReference Include="..\MailEdi.Domain\MailEdi.Domain.csproj" />
+  </ItemGroup>
+</Project>
