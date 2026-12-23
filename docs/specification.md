@@ -102,19 +102,22 @@ The ERP exporter writes one sales order per file. A value that is not known is l
 | Order | Element below `SalesOrder` |
 |-------|----------------------------|
 | order number | `customerOrderData/purchaseOrder` |
-| order date, if the mail states one (`OrderDate`: `31.1.2026` or `2026-01-31`) | `customerOrderData/date/value`, as `2026-01-31` |
+| order date, if the mail states one (`OrderDate`: `31.1.2026` or `2026-01-31`) | `customerOrderData/date/timestamp`, as `2026-01-31T00:00:00.000Z` |
 | customer number (partner profile) | `customerData/CustomerPartner/number` |
 | customer GLN (partner profile, `customerGln`) | `customerData/CustomerPartner/organizationalUnit/ilnNumber` |
-| invoicing party (partner profile, `invoicingPartyNumber`) | `invoicingPartyData/Partner/number` |
+| invoicing party (partner profile, `invoicingPartyNumber`, `invoicingPartyGln`) | `invoicingPartyData/Partner/number`, `…/organizationalUnit/ilnNumber` |
 | recipient, street, city, postcode, country | `deliveryCustomerData/name`, `…/addressData` |
-| delivery number; for a warehouse without the two elements above | `deliveryCustomerData/CustomerPartner/number` |
+| delivery number; for a warehouse without the two elements above | `deliveryCustomerData/number` |
 | order type (partner profile, `orderType`) | `Type/code` |
 | notes, one per line | `EntityExtensions/<noteElement>` |
 | phone, mail, mobile of the recipient (`Phone`, `Mail`, `Mobile`) | the configured contact element |
+| shipping method, if the mail or the profile names one (`ShippingMethod`) | `EntityExtensions/<shippingElement>` |
 | order lines: position, quantity, item number | `Details/number`, `…/totalQuantity/amount`, `…/Item/number` |
 | order lines with `items.identifier` = `Ean` | `Details/ean` instead of `…/Item/number` |
 
-Namespace, root element, the note field and the contact element (`contact`) differ between installations and are configured in `global.json` under `erpFormat`. `noteLayout` is `Value` for a plain text field and `Texts` for a multilingual one.
+A file the ERP system has imported is the reference where it departs from the import schema: the place of the delivery number, the element of the order date, a unit code next to the quantity and a care-of name. These are settings (`deliveryNumberPlace`, `orderDateElement`, `quantityUnit`, `repeatNameAsCareOf`), so that a file can also follow the schema.
+
+Namespace, root element, the note field, the shipping field (`shippingElement`) and the contact element (`contact`) differ between installations and are configured in `global.json` under `erpFormat`. `noteLayout` is `Value` for a plain text field and `Texts` for a multilingual one.
 
 ## 4. Partner profiles
 
@@ -208,7 +211,7 @@ Step 6: values read by AI take the same way as all others, **marked as suggestio
 
 | Point | Needed for |
 |-------|------------|
-| A successfully imported example file, or a test import: format of the order date, order type codes, content type of texts, element of the delivery number, whether an order without a differing recipient needs no delivery number or the one of the customer | step 2; until then the mapping in section 3.5 is an assumption |
+| A successfully imported example file, or a test import: how the order date is taken over, order type codes, content type of texts, whether an order without a differing recipient needs no delivery number or the one of the customer | step 2; until then the mapping in section 3.5 is an assumption |
 | Example mails of the first partners, and the rules of the previous automation | step 2 |
 | How each partner with several CSV files marks the relevant one (name or content) | step 2 |
 | Whether partners state the delivery address as a block without labels in a PDF, and scanned PDFs without text (both not read yet) | step 2; depends on the example mails |

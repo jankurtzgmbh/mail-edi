@@ -40,6 +40,8 @@ public static class ConfigurationLoader
             : string.IsNullOrWhiteSpace(profile.CustomerNumber) && profile.CustomerGln is null ? "no customer number or GLN"
             : profile.CustomerGln is { } gln && !IsGln(gln) ? "customer GLN needs 13 digits with a valid check digit"
             : profile.InvoicingPartyNumber is { } party && string.IsNullOrWhiteSpace(party) ? "empty invoicing party number"
+            : profile.InvoicingPartyGln is { } partyGln && !IsGln(partyGln) ? "invoicing party GLN needs 13 digits with a valid check digit"
+            : profile.ShippingMethod is { } shipping && string.IsNullOrWhiteSpace(shipping) ? "empty shipping method"
             : profile.MailTextLabels.Values.Any(string.IsNullOrWhiteSpace) ? "empty label"
             : profile.Items.Labels?.Values.Any(string.IsNullOrWhiteSpace) == true ? "empty PDF label"
             : new[] { profile.Items.FileNamePattern, profile.Items.ItemNumberColumn, profile.Items.QuantityColumn }
@@ -70,6 +72,11 @@ public static class ConfigurationLoader
         {
             XmlConvert.VerifyNCName(format.RootElement);
             XmlConvert.VerifyNCName(format.NoteElement);
+            if (format.ShippingElement is { } shipping)
+            {
+                XmlConvert.VerifyNCName(shipping);
+            }
+
             if (format.Contact is { } contact)
             {
                 XmlConvert.VerifyNCName(contact.Element);

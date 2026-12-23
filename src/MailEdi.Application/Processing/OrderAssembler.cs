@@ -79,7 +79,8 @@ public static class OrderAssembler
             ? null
             : new Order(values.GetValueOrDefault(OrderFields.OrderNumber)?.Value, shipTo, result.Assignment, lines, issues, profile.OrderType,
                 profile.InvoicingPartyNumber, profile.CustomerGln, profile.Items.Identifier, orderDate,
-                new(Value(OrderFields.Phone), Value(OrderFields.Mail), Value(OrderFields.Mobile)));
+                new(Value(OrderFields.Phone), Value(OrderFields.Mail), Value(OrderFields.Mobile)),
+                profile.InvoicingPartyGln, values.GetValueOrDefault(OrderFields.ShippingMethod)?.Value ?? profile.ShippingMethod);
         return (order, new(values, lines, issues));
     }
 

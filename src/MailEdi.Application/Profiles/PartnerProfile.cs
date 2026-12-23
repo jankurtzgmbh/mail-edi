@@ -7,6 +7,7 @@ namespace MailEdi.Application.Profiles;
 /// front of its value. <paramref name="HoldOn"/> names notes that hold an order of this partner. <paramref name="Defaults"/> maps a field to the value assumed, with a note, if a mail does not state it. <paramref name="OrderType"/> is the order type code of the
 /// ERP system for this partner, <paramref name="InvoicingPartyNumber"/> the partner who gets the invoice.
 /// <paramref name="CustomerGln"/> identifies the customer by GLN; <paramref name="CustomerNumber"/> may then be empty.
+/// <paramref name="ShippingMethod"/> applies if a mail names none.
 /// </summary>
 public sealed record PartnerProfile(
     string Id,
@@ -21,7 +22,9 @@ public sealed record PartnerProfile(
     IReadOnlyDictionary<string, string>? Defaults = null,
     string? OrderType = null,
     string? InvoicingPartyNumber = null,
-    string? CustomerGln = null)
+    string? CustomerGln = null,
+    string? InvoicingPartyGln = null,
+    string? ShippingMethod = null)
 {
     /// <summary>
     /// An order without a single item, or with an empty mandatory field, is never usable; other problems hold it
