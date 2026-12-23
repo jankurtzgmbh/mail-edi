@@ -52,7 +52,8 @@ public sealed class SalesOrderXmlExporter(ErpFormat format, Func<Issue, string> 
             salesOrder));
 
         using var stream = new MemoryStream();
-        using (var writer = XmlWriter.Create(stream, new() { Encoding = new UTF8Encoding(false), Indent = true }))
+        // Not indented: line breaks would become part of HTML that stands in the file as elements.
+        using (var writer = XmlWriter.Create(stream, new() { Encoding = new UTF8Encoding(false), Indent = false }))
         {
             document.Save(writer);
         }
@@ -129,17 +130,47 @@ public sealed class SalesOrderXmlExporter(ErpFormat format, Func<Issue, string> 
             return null;
         }
 
-        var text = string.Join("\n", notes.Select(noteText));
-        return format.NoteLayout == NoteLayout.Value
-            ? Group(format.NoteElement, Text("value", text))
-            : Group(
-                format.NoteElement,
-                Group(
-                    "Texts",
-                    Text("language", format.NoteLanguage),
-                    Text("text", text),
-                    Text("contentType", format.NoteContentType)));
+        if (format.NoteLayout == NoteLayout.Value)
+        {
+            return Group(format.NoteElement, Text("value", PlainText(notes)));
+        }
+
+        var content = string.Equals(format.NoteContentType, "text/html", StringComparison.OrdinalIgnoreCase)
+            ? HtmlText(notes)
+            : Text("text", PlainText(notes));
+        return Group(
+            format.NoteElement,
+            Group(
+                "Texts",
+                Text("language", format.NoteLanguage),
+                content,
+                Text("contentType", format.NoteContentType)));
     }
+
+    private string PlainText(IReadOnlyList<Issue> notes) => string.Join("\n", notes.Select(noteText));
+
+    // Values quoted from a mail are only ever text content, so no markup of a sender reaches the ERP system.
+    private XElement HtmlText(IReadOnlyList<Issue> notes)
+    {
+        if (format.HtmlNotation == HtmlNotation.Escaped)
+        {
+            var html = Html(XNamespace.None, notes).ToString(SaveOptions.DisableFormatting);
+            return new(_ns + "text", html);
+        }
+
+        return new(_ns + "text", Html(_ns, notes));
+    }
+
+    // One paragraph per note; missing values stand out in red, assumptions in bold.
+    private XElement Html(XNamespace ns, IReadOnlyList<Issue> notes) => new(
+        ns + "html",
+        notes.Select(note => new XElement(ns + "div", note.Code switch
+        {
+            IssueCode.ValueMissing or IssueCode.RequiredFieldEmpty =>
+                new XElement(ns + "font", new XAttribute("color", "#ff0000"), noteText(note)),
+            IssueCode.DefaultAssumed => new XElement(ns + "strong", noteText(note)),
+            _ => (object)noteText(note),
+        })));
 
     private XElement? Text(string name, string? value) =>
         string.IsNullOrEmpty(value) ? null : new XElement(_ns + name, value);

@@ -48,6 +48,30 @@ public sealed class SalesOrderXmlExporterTests
         note.Value.ShouldContain("ValueMissing City\nSpecialTerritory Insel");
     }
 
+    [Theory]
+    [InlineData(HtmlNotation.Elements)]
+    [InlineData(HtmlNotation.Escaped)]
+    public void HtmlNotesHaveOneParagraphEachAndKeepQuotedValuesAsText(HtmlNotation notation)
+    {
+        var format = Format with { NoteContentType = "text/html", HtmlNotation = notation };
+        var order = Complete with
+        {
+            Notes =
+            [
+                new(IssueCode.ValueMissing, "City"),
+                new(IssueCode.DefaultAssumed, "Country = DE"),
+                new(IssueCode.CountryUnknown, "<b>&"),
+            ],
+        };
+
+        var text = Export(format, order).Descendants(Erp + "text").Single();
+
+        text.HasElements.ShouldBe(notation == HtmlNotation.Elements);
+        var html = notation == HtmlNotation.Elements ? text.Element(Erp + "html")! : XElement.Parse(text.Value);
+        html.Elements().Select(e => e.Value).ShouldBe(["ValueMissing City", "DefaultAssumed Country = DE", "CountryUnknown <b>&"]);
+        html.Elements().Select(e => e.Elements().SingleOrDefault()?.Name.LocalName).ShouldBe(["font", "strong", null]);
+    }
+
     [Fact]
     public void UnknownValuesAreLeftOut()
     {

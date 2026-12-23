@@ -109,7 +109,7 @@ The ERP exporter writes one sales order per file. A value that is not known is l
 | recipient, street, city, postcode, country | `deliveryCustomerData/name`, `…/addressData` |
 | delivery number; for a warehouse without the two elements above | `deliveryCustomerData/number` |
 | order type (partner profile, `orderType`) | `Type/code` |
-| notes, one per line | `EntityExtensions/<noteElement>` |
+| notes, one per line or paragraph | `EntityExtensions/<noteElement>` |
 | phone, mail, mobile of the recipient (`Phone`, `Mail`, `Mobile`) | the configured contact element |
 | shipping method, if the mail or the profile names one (`ShippingMethod`) | `EntityExtensions/<shippingElement>` |
 | order lines: position, quantity, item number | `Details/number`, `…/totalQuantity/amount`, `…/Item/number` |
@@ -117,7 +117,7 @@ The ERP exporter writes one sales order per file. A value that is not known is l
 
 A file the ERP system has imported is the reference where it departs from the import schema: the place of the delivery number, the element of the order date, a unit code next to the quantity and a care-of name. These are settings (`deliveryNumberPlace`, `orderDateElement`, `quantityUnit`, `repeatNameAsCareOf`), so that a file can also follow the schema.
 
-Namespace, root element, the note field, the shipping field (`shippingElement`) and the contact element (`contact`) differ between installations and are configured in `global.json` under `erpFormat`. `noteLayout` is `Value` for a plain text field and `Texts` for a multilingual one.
+Namespace, root element, the note field, the shipping field (`shippingElement`) and the contact element (`contact`) differ between installations and are configured in `global.json` under `erpFormat`. `noteLayout` is `Value` for a plain text field and `Texts` for a multilingual one. With `noteContentType` = `text/html` the notes of a multilingual field are written as HTML: one paragraph per note, missing values red, assumptions bold. `htmlNotation` says whether the HTML stands in the text element as XML elements (`Elements`, as in a file exported from the ERP system) or escaped as a string (`Escaped`, as the import schema types it). Values quoted from a mail are only ever text, so no markup of a sender reaches the ERP system.
 
 ## 4. Partner profiles
 
@@ -211,7 +211,7 @@ Step 6: values read by AI take the same way as all others, **marked as suggestio
 
 | Point | Needed for |
 |-------|------------|
-| A successfully imported example file, or a test import: how the order date is taken over, order type codes, content type of texts, whether an order without a differing recipient needs no delivery number or the one of the customer | step 2; until then the mapping in section 3.5 is an assumption |
+| A successfully imported example file, or a test import: how the order date is taken over, order type codes, whether an order without a differing recipient needs no delivery number or the one of the customer | step 2; until then the mapping in section 3.5 is an assumption |
 | Example mails of the first partners, and the rules of the previous automation | step 2 |
 | How each partner with several CSV files marks the relevant one (name or content) | step 2 |
 | Whether partners state the delivery address as a block without labels in a PDF, and scanned PDFs without text (both not read yet) | step 2; depends on the example mails |
