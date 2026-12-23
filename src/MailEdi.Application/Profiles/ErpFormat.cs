@@ -4,7 +4,8 @@ namespace MailEdi.Application.Profiles;
 /// its import file, and the field in which its users see the notes of an order. Without <paramref name="Contact"/> no delivery contact is
 /// written. <paramref name="QuantityUnit"/> is the unit code of every quantity, <paramref name="RepeatNameAsCareOf"/>
 /// writes the recipient's name as care-of name too, and <paramref name="ShippingElement"/> names the plain text field
-/// of the shipping method.</summary>
+/// of the shipping method. <paramref name="HtmlNotation"/> applies to notes with the content type
+/// <c>text/html</c>.</summary>
 public sealed record ErpFormat(
     string Namespace,
     string RootElement,
@@ -17,4 +18,5 @@ public sealed record ErpFormat(
     OrderDateElement OrderDateElement = OrderDateElement.Timestamp,
     string? QuantityUnit = null,
     bool RepeatNameAsCareOf = false,
-    string? ShippingElement = null);
+    string? ShippingElement = null,
+    HtmlNotation HtmlNotation = HtmlNotation.Elements);

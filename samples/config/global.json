@@ -19,6 +19,8 @@
     "noteElement": "INTERNAL_NOTE",
     "noteLayout": "Texts",
     "noteLanguage": "de",
+    "noteContentType": "text/html",
+    "htmlNotation": "Elements",
     "deliveryNumberPlace": "Recipient",
     "orderDateElement": "Timestamp",
     "quantityUnit": "PCS",
