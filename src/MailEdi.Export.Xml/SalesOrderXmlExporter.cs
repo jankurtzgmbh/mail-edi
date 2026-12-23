@@ -1,0 +1,89 @@
+using System.Globalization;
+using System.Text;
+using System.Xml;
+using System.Xml.Linq;
+using MailEdi.Application.Ports;
+using MailEdi.Application.Profiles;
+using MailEdi.Domain;
+
+namespace MailEdi.Export.Xml;
+
+/// <summary>
+/// Writes the sales order import file of the ERP system. A value that is not known is left out, never sent empty.
+/// The elements follow the order of the import schema, which is not part of this repository.
+/// </summary>
+public sealed class SalesOrderXmlExporter(ErpFormat format, Func<Issue, string> noteText) : IOrderExporter
+{
+    private readonly XNamespace _ns = format.Namespace;
+
+    public string FileExtension => ".xml";
+
+    public byte[] Export(Order order)
+    {
+        ArgumentNullException.ThrowIfNull(order);
+        var salesOrder = Group(
+            "SalesOrder",
+            Group("customerOrderData", Text("purchaseOrder", order.OrderNumber)),
+            Group("customerData", Group("CustomerPartner", Text("number", order.Assignment.CustomerNumber))),
+            Group(
+                "deliveryCustomerData",
+                Text("name", order.ShipTo.Name),
+                Group(
+                    "addressData",
+                    Text("street", order.ShipTo.Street),
+                    Text("city", order.ShipTo.City),
+                    Text("postalCode", order.ShipTo.PostCode),
+                    Group("Country", Text("isoCode", order.ShipTo.CountryCode))),
+                Group("CustomerPartner", Text("number", order.Assignment.DeliveryNumber))),
+            Group("Type", Text("code", order.OrderType)),
+            Group("EntityExtensions", Notes(order.Notes)),
+            order.Lines.Select(Line).ToList());
+
+        var document = new XDocument(new XElement(
+            _ns + format.RootElement,
+            new XAttribute("dateTimeMode", "NORMALIZED"),
+            salesOrder));
+
+        using var stream = new MemoryStream();
+        using (var writer = XmlWriter.Create(stream, new() { Encoding = new UTF8Encoding(false), Indent = true }))
+        {
+            document.Save(writer);
+        }
+
+        return stream.ToArray();
+    }
+
+    private XElement? Line(OrderLine line, int index) => Group(
+        "Details",
+        Text("number", (index + 1).ToString(CultureInfo.InvariantCulture)),
+        Group("totalQuantity", Text("amount", line.Quantity?.ToString(CultureInfo.InvariantCulture))),
+        Group("Item", Text("number", line.ItemNumber)));
+
+    private XElement? Notes(IReadOnlyList<Issue> notes)
+    {
+        if (notes.Count == 0)
+        {
+            return null;
+        }
+
+        var text = string.Join("\n", notes.Select(noteText));
+        return format.NoteLayout == NoteLayout.Value
+            ? Group(format.NoteElement, Text("value", text))
+            : Group(
+                format.NoteElement,
+                Group(
+                    "Texts",
+                    Text("language", format.NoteLanguage),
+                    Text("text", text),
+                    Text("contentType", format.NoteContentType)));
+    }
+
+    private XElement? Text(string name, string? value) =>
+        string.IsNullOrEmpty(value) ? null : new XElement(_ns + name, value);
+
+    private XElement? Group(string name, params object?[] content)
+    {
+        var element = new XElement(_ns + name, content);
+        return element.HasElements ? element : null;
+    }
+}

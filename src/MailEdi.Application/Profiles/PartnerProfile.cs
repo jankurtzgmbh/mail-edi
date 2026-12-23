@@ -4,7 +4,8 @@ namespace MailEdi.Application.Profiles;
 
 /// <summary>
 /// Everything that is specific to one partner. <paramref name="MailTextLabels"/> maps a field name to the label in
-/// front of its value. <paramref name="HoldOn"/> names notes that hold an order of this partner. <paramref name="Defaults"/> maps a field to the value assumed, with a note, if a mail does not state it.
+/// front of its value. <paramref name="HoldOn"/> names notes that hold an order of this partner. <paramref name="Defaults"/> maps a field to the value assumed, with a note, if a mail does not state it. <paramref name="OrderType"/> is the order type code of the
+/// ERP system for this partner.
 /// </summary>
 public sealed record PartnerProfile(
     string Id,
@@ -16,7 +17,8 @@ public sealed record PartnerProfile(
     ItemSource Items,
     IReadOnlyList<AssignmentRule> Rules,
     IReadOnlyList<IssueCode>? HoldOn = null,
-    IReadOnlyDictionary<string, string>? Defaults = null)
+    IReadOnlyDictionary<string, string>? Defaults = null,
+    string? OrderType = null)
 {
     /// <summary>
     /// An order without a single item, or with an empty mandatory field, is never usable; other problems hold it

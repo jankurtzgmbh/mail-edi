@@ -9,6 +9,8 @@ public sealed class EndToEndTests : IDisposable
 {
     private static readonly string Samples = Path.Combine(AppContext.BaseDirectory, "samples");
 
+    private static readonly XNamespace Erp = "urn:example:erp:sales-order";
+
     private readonly string _work = Directory.CreateTempSubdirectory("mailedi-").FullName;
 
     [Theory]
@@ -22,7 +24,8 @@ public sealed class EndToEndTests : IDisposable
         code.ShouldBe(ExitCodes.Success, output);
         var file = Directory.GetFiles(Path.Combine(_work, "trial")).ShouldHaveSingleItem();
         Path.GetFileName(file).ShouldStartWith("MAILEDI_");
-        XDocument.Load(file).Root!.Element("DeliveryNumber")!.Value.ShouldBe(deliveryNumber);
+        XDocument.Load(file).Descendants(Erp + "deliveryCustomerData").ShouldHaveSingleItem()
+            .Element(Erp + "CustomerPartner")!.Element(Erp + "number")!.Value.ShouldBe(deliveryNumber);
         Directory.Exists(Path.Combine(_work, "import")).ShouldBeFalse();
     }
 
