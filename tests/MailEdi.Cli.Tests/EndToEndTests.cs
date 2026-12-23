@@ -25,7 +25,7 @@ public sealed class EndToEndTests : IDisposable
         var file = Directory.GetFiles(Path.Combine(_work, "trial")).ShouldHaveSingleItem();
         Path.GetFileName(file).ShouldStartWith("MAILEDI_");
         XDocument.Load(file).Descendants(Erp + "deliveryCustomerData").ShouldHaveSingleItem()
-            .Element(Erp + "CustomerPartner")!.Element(Erp + "number")!.Value.ShouldBe(deliveryNumber);
+            .Element(Erp + "number")!.Value.ShouldBe(deliveryNumber);
         Directory.Exists(Path.Combine(_work, "import")).ShouldBeFalse();
     }
 

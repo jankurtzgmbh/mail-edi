@@ -10,7 +10,8 @@ namespace MailEdi.Export.Xml;
 
 /// <summary>
 /// Writes the sales order import file of the ERP system. A value that is not known is left out, never sent empty.
-/// The elements follow the order of the import schema, which is not part of this repository.
+/// The elements follow the order of the import schema, which is not part of this repository. Where a file the ERP
+/// system has imported departs from the schema, the settings of <see cref="ErpFormat"/> decide.
 /// </summary>
 public sealed class SalesOrderXmlExporter(ErpFormat format, Func<Issue, string> noteText) : IOrderExporter
 {
@@ -26,7 +27,7 @@ public sealed class SalesOrderXmlExporter(ErpFormat format, Func<Issue, string> 
             Group(
                 "customerOrderData",
                 Text("purchaseOrder", order.OrderNumber),
-                Group("date", Text("value", order.OrderDate?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)))),
+                Group("date", OrderDate(order.OrderDate))),
             Group(
                 "customerData",
                 Group(
@@ -34,9 +35,15 @@ public sealed class SalesOrderXmlExporter(ErpFormat format, Func<Issue, string> 
                     Text("number", order.Assignment.CustomerNumber),
                     Group("organizationalUnit", Text("ilnNumber", order.CustomerGln)))),
             DeliveryCustomer(order),
-            Group("invoicingPartyData", Group("Partner", Text("number", order.InvoicingPartyNumber))),
+            Group(
+                "invoicingPartyData",
+                Group(
+                    "Partner",
+                    Text("number", order.InvoicingPartyNumber),
+                    Group("organizationalUnit", Text("ilnNumber", order.InvoicingPartyGln)))),
             Group("Type", Text("code", order.OrderType)),
-            Group("EntityExtensions", Notes(order.Notes)),
+            Group("EntityExtensions", Shipping(order.ShippingMethod), Notes(order.Notes)),
+            Contact(order.Contact),
             order.Lines.Select((line, index) => Line(line, index, order.ItemIdentifier)).ToList());
 
         var document = new XDocument(new XElement(
@@ -56,7 +63,10 @@ public sealed class SalesOrderXmlExporter(ErpFormat format, Func<Issue, string> 
     // A warehouse is known to the ERP system by its number: an address next to it would override its master data.
     private XElement? DeliveryCustomer(Order order)
     {
-        var number = Group("CustomerPartner", Text("number", order.Assignment.DeliveryNumber));
+        var direct = format.DeliveryNumberPlace == DeliveryNumberPlace.Recipient;
+        var number = direct
+            ? Text("number", order.Assignment.DeliveryNumber)
+            : Group("CustomerPartner", Text("number", order.Assignment.DeliveryNumber));
         if (order.Assignment.Kind == OrderKind.Warehouse && number is not null)
         {
             return Group("deliveryCustomerData", number);
@@ -64,23 +74,53 @@ public sealed class SalesOrderXmlExporter(ErpFormat format, Func<Issue, string> 
 
         return Group(
             "deliveryCustomerData",
+            direct ? number : null,
             Text("name", order.ShipTo.Name),
+            format.RepeatNameAsCareOf ? Text("careOfName", order.ShipTo.Name) : null,
             Group(
                 "addressData",
                 Text("street", order.ShipTo.Street),
                 Text("city", order.ShipTo.City),
                 Text("postalCode", order.ShipTo.PostCode),
                 Group("Country", Text("isoCode", order.ShipTo.CountryCode))),
-            number);
+            direct ? null : number);
     }
+
+    private XElement? OrderDate(DateOnly? date)
+    {
+        var day = date?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        return day is null ? null
+            : format.OrderDateElement == OrderDateElement.Value ? Text("value", day)
+            : Text("timestamp", day + "T00:00:00.000Z");
+    }
+
+    private XElement? Shipping(string? method) =>
+        format.ShippingElement is { } element ? Group(element, Text("value", method)) : null;
+
+    private XElement? Contact(DeliveryContact? contact) =>
+        format.Contact is not { } names || contact is null
+            ? null
+            : Group(
+                names.Element,
+                Text(names.Phone, contact.Phone),
+                Text(names.Mail, contact.Mail),
+                Text(names.Mobile, contact.Mobile));
 
     private XElement? Line(OrderLine line, int index, ItemIdentifier identifier) => Group(
         "Details",
         Text("number", (index + 1).ToString(CultureInfo.InvariantCulture)),
-        Group("totalQuantity", Text("amount", line.Quantity?.ToString(CultureInfo.InvariantCulture))),
+        Quantity(line.Quantity),
         identifier == ItemIdentifier.Ean
             ? Text("ean", line.ItemNumber)
             : Group("Item", Text("number", line.ItemNumber)));
+
+    // A unit without an amount would say nothing.
+    private XElement? Quantity(int? quantity) => quantity is null
+        ? null
+        : Group(
+            "totalQuantity",
+            Text("amount", quantity.Value.ToString(CultureInfo.InvariantCulture)),
+            Group("Uom", Text("code", format.QuantityUnit)));
 
     private XElement? Notes(IReadOnlyList<Issue> notes)
     {

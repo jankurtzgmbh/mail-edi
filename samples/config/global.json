@@ -18,7 +18,13 @@
     "rootElement": "erp",
     "noteElement": "INTERNAL_NOTE",
     "noteLayout": "Texts",
-    "noteLanguage": "de"
+    "noteLanguage": "de",
+    "deliveryNumberPlace": "Recipient",
+    "orderDateElement": "Timestamp",
+    "quantityUnit": "PCS",
+    "repeatNameAsCareOf": true,
+    "shippingElement": "SHIPPING_REMARK",
+    "contact": { "element": "DELIVERY_CONTACT", "phone": "phone", "mail": "mail", "mobile": "mobile" }
   },
   "countryNames": {
     "DE": "DE", "Deutschland": "DE",

@@ -96,7 +96,7 @@ public sealed class SalesOrderXmlExporterTests
 
         var recipient = Export(Format, order).Descendants(Erp + "deliveryCustomerData").Single();
 
-        recipient.Elements().Select(e => e.Name.LocalName).ShouldBe(["CustomerPartner"]);
+        recipient.Elements().Select(e => e.Name.LocalName).ShouldBe(["number"]);
         recipient.Value.ShouldBe("90500");
     }
 
@@ -105,6 +105,63 @@ public sealed class SalesOrderXmlExporterTests
     {
         var root = Export(Format, Complete with { OrderDate = new DateOnly(2026, 1, 31) });
 
+        root.Descendants(Erp + "date").Single().Element(Erp + "timestamp")!.Value.ShouldBe("2026-01-31T00:00:00.000Z");
+    }
+
+    [Fact]
+    public void DeliveryContactGoesIntoTheConfiguredElementBeforeTheLines()
+    {
+        var format = Format with { Contact = new("CONTACT", "phone", "mail", "mobile") };
+        var order = Complete with { Contact = new("", "erika@example.com", "0000 2") };
+
+        var salesOrder = Export(format, order).Element(Erp + "SalesOrder")!;
+
+        var names = salesOrder.Elements().Select(e => e.Name.LocalName).ToList();
+        names.IndexOf("CONTACT").ShouldBe(names.IndexOf("Details") - 1);
+        salesOrder.Element(Erp + "CONTACT")!.Elements().Select(e => e.Name.LocalName).ShouldBe(["mail", "mobile"]);
+    }
+
+    [Fact]
+    public void WithoutContactSettingNoContactIsWritten()
+    {
+        var root = Export(Format, Complete with { Contact = new("1", "2", "3") });
+
+        root.Descendants(Erp + "CONTACT").ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void ImportedStructureCarriesUnitShippingCareOfAndBothInvoicingIdentifiers()
+    {
+        var format = Format with { QuantityUnit = "PCS", RepeatNameAsCareOf = true, ShippingElement = "SHIPPING" };
+        var order = Complete with
+        {
+            InvoicingPartyNumber = "10002",
+            InvoicingPartyGln = "4000000000006",
+            ShippingMethod = "Parcel",
+        };
+
+        var salesOrder = Export(format, order).Element(Erp + "SalesOrder")!;
+
+        salesOrder.Element(Erp + "deliveryCustomerData")!.Elements().Select(e => e.Name.LocalName)
+            .ShouldBe(["number", "name", "careOfName", "addressData"]);
+        salesOrder.Element(Erp + "invoicingPartyData")!.Descendants().Where(e => !e.HasElements).Select(e => e.Value)
+            .ShouldBe(["10002", "4000000000006"]);
+        salesOrder.Element(Erp + "EntityExtensions")!.Elements().Select(e => e.Name.LocalName).ShouldBe(["SHIPPING", "NOTE"]);
+        salesOrder.Descendants(Erp + "Uom").First().Value.ShouldBe("PCS");
+    }
+
+    [Fact]
+    public void SchemaPlacesCanBeChosen()
+    {
+        var format = Format with
+        {
+            DeliveryNumberPlace = DeliveryNumberPlace.CustomerPartner,
+            OrderDateElement = OrderDateElement.Value,
+        };
+
+        var root = Export(format, Complete with { OrderDate = new DateOnly(2026, 1, 31) });
+
+        root.Descendants(Erp + "deliveryCustomerData").Single().Element(Erp + "CustomerPartner")!.Value.ShouldBe("90010");
         root.Descendants(Erp + "date").Single().Element(Erp + "value")!.Value.ShouldBe("2026-01-31");
     }
 
