@@ -102,12 +102,15 @@ The ERP exporter writes one sales order per file. A value that is not known is l
 | Order | Element below `SalesOrder` |
 |-------|----------------------------|
 | order number | `customerOrderData/purchaseOrder` |
-| customer number | `customerData/CustomerPartner/number` |
+| customer number (partner profile) | `customerData/CustomerPartner/number` |
+| customer GLN (partner profile, `customerGln`) | `customerData/CustomerPartner/organizationalUnit/ilnNumber` |
+| invoicing party (partner profile, `invoicingPartyNumber`) | `invoicingPartyData/Partner/number` |
 | recipient, street, city, postcode, country | `deliveryCustomerData/name`, `…/addressData` |
 | delivery number | `deliveryCustomerData/CustomerPartner/number` |
 | order type (partner profile, `orderType`) | `Type/code` |
 | notes, one per line | `EntityExtensions/<noteElement>` |
 | order lines: position, quantity, item number | `Details/number`, `…/totalQuantity/amount`, `…/Item/number` |
+| order lines with `items.identifier` = `Ean` | `Details/ean` instead of `…/Item/number` |
 
 Namespace, root element and the note field differ between installations and are configured in `global.json` under `erpFormat`. `noteLayout` is `Value` for a plain text field and `Texts` for a multilingual one.
 

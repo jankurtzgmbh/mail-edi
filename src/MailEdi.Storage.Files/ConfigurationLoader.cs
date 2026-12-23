@@ -37,7 +37,9 @@ public static class ConfigurationLoader
             !string.Equals(profile.Id, folderName, StringComparison.Ordinal) ? "id differs from the folder name"
             : profile.Senders.Count == 0 ? "no sender"
             : profile.OrderType is { } type && string.IsNullOrWhiteSpace(type) ? "empty order type"
-            : string.IsNullOrWhiteSpace(profile.CustomerNumber) ? "no customer number"
+            : string.IsNullOrWhiteSpace(profile.CustomerNumber) && profile.CustomerGln is null ? "no customer number or GLN"
+            : profile.CustomerGln is { } gln && !IsGln(gln) ? "customer GLN needs 13 digits with a valid check digit"
+            : profile.InvoicingPartyNumber is { } party && string.IsNullOrWhiteSpace(party) ? "empty invoicing party number"
             : profile.MailTextLabels.Values.Any(string.IsNullOrWhiteSpace) ? "empty label"
             : profile.Items.Labels?.Values.Any(string.IsNullOrWhiteSpace) == true ? "empty PDF label"
             : new[] { profile.Items.FileNamePattern, profile.Items.ItemNumberColumn, profile.Items.QuantityColumn }
@@ -51,6 +53,11 @@ public static class ConfigurationLoader
             throw new ConfigurationException($"{path}: {problem}");
         }
     }
+
+    private static bool IsGln(string value) =>
+        value.Length == 13
+        && value.All(char.IsAsciiDigit)
+        && value.Select((digit, index) => (digit - '0') * (index % 2 == 0 ? 1 : 3)).Sum() % 10 == 0;
 
     private static void ValidateErpFormat(ErpFormat format, string path)
     {

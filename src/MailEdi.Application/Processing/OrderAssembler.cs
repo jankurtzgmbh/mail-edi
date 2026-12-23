@@ -61,7 +61,8 @@ public static class OrderAssembler
 
         var order = issues.Any(i => profile.Holds(i.Code))
             ? null
-            : new Order(values.GetValueOrDefault(OrderFields.OrderNumber)?.Value, shipTo, result.Assignment, lines, issues, profile.OrderType);
+            : new Order(values.GetValueOrDefault(OrderFields.OrderNumber)?.Value, shipTo, result.Assignment, lines, issues, profile.OrderType,
+                profile.InvoicingPartyNumber, profile.CustomerGln, profile.Items.Identifier);
         return (order, new(values, lines, issues));
     }
 

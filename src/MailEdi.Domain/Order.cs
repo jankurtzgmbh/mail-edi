@@ -7,4 +7,7 @@ public sealed record Order(
     Assignment Assignment,
     IReadOnlyList<OrderLine> Lines,
     IReadOnlyList<Issue> Notes,
-    string? OrderType = null);
+    string? OrderType = null,
+    string? InvoicingPartyNumber = null,
+    string? CustomerGln = null,
+    ItemIdentifier ItemIdentifier = ItemIdentifier.ItemNumber);

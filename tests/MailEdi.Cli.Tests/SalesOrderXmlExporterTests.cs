@@ -65,6 +65,30 @@ public sealed class SalesOrderXmlExporterTests
             ["SalesOrder", "customerData", "CustomerPartner", "number", "deliveryCustomerData", "addressData", "Country", "isoCode", "Details", "number", "Item", "number"]);
     }
 
+    [Fact]
+    public void PartnerIdentifiersGoIntoTheirElements()
+    {
+        var order = Complete with
+        {
+            Assignment = new("", "90010", OrderKind.DirectShipment, null),
+            CustomerGln = "4000000000006",
+            InvoicingPartyNumber = "10002",
+            ItemIdentifier = ItemIdentifier.Ean,
+        };
+
+        var salesOrder = Export(Format, order).Element(Erp + "SalesOrder")!;
+
+        var customer = salesOrder.Element(Erp + "customerData")!.Element(Erp + "CustomerPartner")!;
+        customer.Elements().Select(e => e.Name.LocalName).ShouldBe(["organizationalUnit"]);
+        customer.Value.ShouldBe("4000000000006");
+        salesOrder.Elements().Select(e => e.Name.LocalName).Take(5).ShouldBe(
+            ["customerOrderData", "customerData", "deliveryCustomerData", "invoicingPartyData", "Type"]);
+        salesOrder.Element(Erp + "invoicingPartyData")!.Value.ShouldBe("10002");
+        var line = salesOrder.Elements(Erp + "Details").First();
+        line.Elements().Select(e => e.Name.LocalName).ShouldBe(["number", "totalQuantity", "ean"]);
+        line.Element(Erp + "ean")!.Value.ShouldBe("A-100");
+    }
+
     private static XElement Export(ErpFormat format, Order order)
     {
         var exporter = new SalesOrderXmlExporter(format, issue => $"{issue.Code} {issue.Subject}");
