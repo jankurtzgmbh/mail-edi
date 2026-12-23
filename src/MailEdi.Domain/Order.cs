@@ -1,3 +1,9 @@
 namespace MailEdi.Domain;
 
-public sealed record Order(string OrderNumber, Address ShipTo, Assignment Assignment, IReadOnlyList<OrderLine> Lines);
+/// <summary>An order as it goes to the ERP system. <paramref name="Notes"/> tell the person who checks it there what to look at.</summary>
+public sealed record Order(
+    string? OrderNumber,
+    Address ShipTo,
+    Assignment Assignment,
+    IReadOnlyList<OrderLine> Lines,
+    IReadOnlyList<Issue> Notes);

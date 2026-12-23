@@ -12,6 +12,7 @@
       { "countryCode": "ES", "postCodePrefix": "38", "name": "Canary Islands" }
     ]
   },
+  "requiredFields": ["Country"],
   "countryNames": {
     "DE": "DE", "Deutschland": "DE",
     "AT": "AT", "Österreich": "AT",

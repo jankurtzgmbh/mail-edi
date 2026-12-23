@@ -5,7 +5,11 @@ using MailEdi.Domain;
 
 namespace MailEdi.Application.Processing;
 
-/// <summary>Turns a mail into an order according to a profile, or into the list of reasons why it cannot.</summary>
+/// <summary>
+/// Turns a mail into an order according to a profile. Problems become notes on the order; only a problem that
+/// holds the order (<see cref="PartnerProfile.Holds"/>) leaves it out. Nothing is guessed: a missing value is filled only by a default
+/// of the profile, and the order says so.
+/// </summary>
 public static class OrderAssembler
 {
     private static readonly string[] Mandatory =
@@ -25,42 +29,69 @@ public static class OrderAssembler
         MailTextReader.Read(mail.TextBody, profile.MailTextLabels, values, issues);
         var lines = CsvReader.Read(mail.Attachments, profile.Items, values, issues);
 
+        ApplyDefaults(profile, values, issues);
         issues.AddRange(Mandatory
             .Where(f => !values.ContainsKey(f) && !issues.Any(i => i.Subject == f))
             .Select(f => new Issue(IssueCode.ValueMissing, f)));
-        var country = ResolveCountry(values, profile, configuration, issues);
-        if (lines.Count == 0 && issues.Count == 0)
+        var country = ResolveCountry(values, configuration, issues);
+        if (!lines.Any(l => l.ItemNumber.Length > 0))
         {
             issues.Add(new(IssueCode.NoOrderLines));
         }
 
-        Order? order = null;
-        if (issues.Count == 0)
+        string Value(string field) => values.GetValueOrDefault(field)?.Value ?? "";
+        var shipTo = new Address(
+            Value(OrderFields.Name),
+            Value(OrderFields.Street),
+            Value(OrderFields.PostCode),
+            Value(OrderFields.City),
+            country ?? "");
+        var result = AssignmentResolver.Resolve(
+            profile.CustomerNumber, profile.Rules, configuration.DeliveryRules, values, shipTo);
+        if (result.Issue is not null)
         {
-            var shipTo = new Address(
-                values[OrderFields.Name].Value,
-                values[OrderFields.Street].Value,
-                values[OrderFields.PostCode].Value,
-                values[OrderFields.City].Value,
-                country!);
-            var result = AssignmentResolver.Resolve(
-                profile.CustomerNumber, profile.Rules, configuration.DeliveryRules, values, shipTo);
-            if (result.Assignment is null)
-            {
-                issues.Add(result.Issue!);
-            }
-            else
-            {
-                order = new(values[OrderFields.OrderNumber].Value, shipTo, result.Assignment, lines);
-            }
+            issues.Add(result.Issue);
         }
 
+        issues.AddRange(configuration.RequiredFields
+            .Where(f => IsEmpty(f, values, shipTo, result.Assignment, lines))
+            .Select(f => new Issue(IssueCode.RequiredFieldEmpty, f)));
+
+        var order = issues.Any(i => profile.Holds(i.Code))
+            ? null
+            : new Order(values.GetValueOrDefault(OrderFields.OrderNumber)?.Value, shipTo, result.Assignment, lines, issues);
         return (order, new(values, lines, issues));
     }
 
+    // A default replaces only a value the mail does not state at all, never one that is contradictory.
+    private static void ApplyDefaults(PartnerProfile profile, Dictionary<string, ReadValue> values, List<Issue> issues)
+    {
+        foreach (var (field, value) in profile.Defaults ?? new Dictionary<string, string>())
+        {
+            if (!values.ContainsKey(field) && !issues.Any(i => i.Subject == field))
+            {
+                values[field] = new(value, "profile default", 0);
+                issues.Add(new(IssueCode.DefaultAssumed, $"{field} = {value}"));
+            }
+        }
+    }
+
+    private static bool IsEmpty(
+        string field,
+        Dictionary<string, ReadValue> values,
+        Address shipTo,
+        Assignment assignment,
+        IReadOnlyList<OrderLine> lines) => field switch
+        {
+            OrderFields.Country => shipTo.CountryCode.Length == 0,
+            OrderFields.DeliveryNumber => assignment.DeliveryNumber is null,
+            OrderFields.ItemNumber => lines.Any(l => l.ItemNumber.Length == 0),
+            OrderFields.Quantity => lines.Any(l => l.Quantity is null),
+            _ => !values.ContainsKey(field),
+        };
+
     private static string? ResolveCountry(
         Dictionary<string, ReadValue> values,
-        PartnerProfile profile,
         Configuration configuration,
         List<Issue> issues)
     {
@@ -71,12 +102,8 @@ public static class OrderAssembler
 
         if (!values.TryGetValue(OrderFields.Country, out var read))
         {
-            if (profile.AssumedCountry is null)
-            {
-                issues.Add(new(IssueCode.ValueMissing, OrderFields.Country));
-            }
-
-            return profile.AssumedCountry;
+            issues.Add(new(IssueCode.ValueMissing, OrderFields.Country));
+            return null;
         }
 
         var match = configuration.CountryNames.FirstOrDefault(c => TextComparison.AreEqual(c.Key, read.Value));

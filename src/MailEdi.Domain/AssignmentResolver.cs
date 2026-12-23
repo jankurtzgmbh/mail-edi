@@ -18,7 +18,8 @@ public static class AssignmentResolver
         var full = matches.Where(m => m.Match == RuleMatch.Full).Select(m => m.Rule).ToList();
         if (full.Count > 1)
         {
-            return Fail(IssueCode.SeveralRulesMatch, string.Join(", ", full.Select(r => r.Name)));
+            var names = string.Join(", ", full.Select(r => r.Name));
+            return Open(customerNumber, new(IssueCode.SeveralRulesMatch, names));
         }
 
         if (full.Count == 1)
@@ -30,18 +31,27 @@ public static class AssignmentResolver
         var partial = matches.FirstOrDefault(m => m.Match == RuleMatch.Partial);
         if (partial.Rule is not null)
         {
-            return Fail(IssueCode.RuleOnlyPartlyMatches, partial.Rule.Name);
+            return Open(customerNumber, new(IssueCode.RuleOnlyPartlyMatches, partial.Rule.Name));
+        }
+
+        // Without country, or without the postcode that could name a special territory, there is no number.
+        // The missing value has its own note.
+        var mayBeSpecial = central.SpecialTerritories.Any(t => t.CountryCode == shipTo.CountryCode);
+        if (shipTo.CountryCode.Length == 0 || (mayBeSpecial && shipTo.PostCode.Length == 0))
+        {
+            return Open(customerNumber, null);
         }
 
         var territory = central.FindSpecialTerritory(shipTo.CountryCode, shipTo.PostCode);
         if (territory is not null)
         {
-            return Fail(IssueCode.SpecialTerritory, territory.Name);
+            return Open(customerNumber, new(IssueCode.SpecialTerritory, territory.Name));
         }
 
         var number = central.DeliveryNumberFor(shipTo.CountryCode);
         return new(new(customerNumber, number, OrderKind.DirectShipment, shipTo.CountryCode), null);
     }
 
-    private static AssignmentResult Fail(IssueCode code, string subject) => new(null, new(code, subject));
+    private static AssignmentResult Open(string customerNumber, Issue? issue) =>
+        new(new(customerNumber, null, null, null), issue);
 }

@@ -45,7 +45,9 @@ public static class CommandLineApp
             output.WriteLine($"{processed.CaseId}: {Messages.Get("Status_" + processed.Status)}");
             foreach (var issue in processed.Issues)
             {
-                output.WriteLine("  " + string.Format(CultureInfo.CurrentCulture, Messages.Get("Issue_" + issue.Code), issue.Subject));
+                var text = string.Format(CultureInfo.CurrentCulture, Messages.Get("Issue_" + issue.Code), issue.Subject);
+                var label = processed.Status == CaseStatus.Delivered ? Messages.Get("Label_Note") + " " : "";
+                output.WriteLine("  " + label + text);
             }
 
             return processed.Status == CaseStatus.Delivered ? ExitCodes.Success : ExitCodes.NeedsAttention;

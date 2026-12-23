@@ -4,7 +4,7 @@ namespace MailEdi.Application.Profiles;
 
 /// <summary>
 /// Everything that is specific to one partner. <paramref name="MailTextLabels"/> maps a field name to the label in
-/// front of its value. <paramref name="AssumedCountry"/> is set only for partners who never state the country.
+/// front of its value. <paramref name="HoldOn"/> names notes that hold an order of this partner. <paramref name="Defaults"/> maps a field to the value assumed, with a note, if a mail does not state it.
 /// </summary>
 public sealed record PartnerProfile(
     string Id,
@@ -14,8 +14,16 @@ public sealed record PartnerProfile(
     string CustomerNumber,
     IReadOnlyDictionary<string, string> MailTextLabels,
     CsvSource Items,
-    string? AssumedCountry,
-    IReadOnlyList<AssignmentRule> Rules)
+    IReadOnlyList<AssignmentRule> Rules,
+    IReadOnlyList<IssueCode>? HoldOn = null,
+    IReadOnlyDictionary<string, string>? Defaults = null)
 {
+    /// <summary>
+    /// An order without a single item, or with an empty mandatory field, is never usable; other problems hold it
+    /// only if the profile says so.
+    /// </summary>
+    public bool Holds(IssueCode code) =>
+        code is IssueCode.NoOrderLines or IssueCode.RequiredFieldEmpty || (HoldOn?.Contains(code) ?? false);
+
     public bool Matches(string sender) => Senders.Contains(sender, StringComparer.OrdinalIgnoreCase);
 }

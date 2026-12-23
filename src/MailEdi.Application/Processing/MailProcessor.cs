@@ -72,16 +72,16 @@ public sealed class MailProcessor(IOrderExporter exporter, ICaseArchive archive,
         // Export before the case is stored: an exporter error must not leave a case that looks half delivered.
         var content = exporter.Export(order);
         var stored = await archive.AddAsync(record, mail.Original, cancellationToken);
-        if (stored.Duplicate)
+        if (stored.Duplicate is not null)
         {
-            return new(stored.CaseId, CaseStatus.Review, [new(IssueCode.DuplicateOrder, order.OrderNumber)]);
+            return new(stored.CaseId, CaseStatus.Review, [stored.Duplicate]);
         }
 
         var fileName = FilePrefix + stored.CaseId + exporter.FileExtension;
         await archive.AddExportAsync(stored.CaseId, fileName, content, cancellationToken);
         await destination.DeliverAsync(fileName, content, profile.Stage, cancellationToken);
         await archive.MarkDeliveredAsync(stored.CaseId, cancellationToken);
-        return new(stored.CaseId, CaseStatus.Delivered, []);
+        return new(stored.CaseId, CaseStatus.Delivered, order.Notes);
     }
 
     private async Task<ProcessingResult> StoreAsync(CaseRecord record, InboundMail mail, CancellationToken cancellationToken)

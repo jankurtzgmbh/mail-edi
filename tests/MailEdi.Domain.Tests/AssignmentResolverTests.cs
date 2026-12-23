@@ -47,23 +47,31 @@ public sealed class AssignmentResolverTests
     [Theory]
     [InlineData("Muster Zentrallager", "Lagerstraße 2")]
     [InlineData("Erika Beispiel", "Lagerstraße 1")]
-    public void PartlyMatchingRuleGoesToReview(string name, string street)
+    public void PartlyMatchingRuleLeavesTheNumberOpen(string name, string street)
     {
         var result = Resolve(name, street, "DE", "12345");
 
-        result.Assignment.ShouldBeNull();
+        result.Assignment.DeliveryNumber.ShouldBeNull();
+        result.Assignment.Kind.ShouldBeNull();
         result.Issue!.Code.ShouldBe(IssueCode.RuleOnlyPartlyMatches);
     }
 
     [Theory]
     [InlineData("DE", "27498")]
     [InlineData("ES", "35001")]
-    public void SpecialTerritoryGoesToReview(string country, string postCode)
+    public void SpecialTerritoryLeavesTheNumberOpen(string country, string postCode)
     {
         var result = Resolve("Erika Beispiel", "Beispielweg 5", country, postCode);
 
+        result.Assignment.DeliveryNumber.ShouldBeNull();
         result.Issue!.Code.ShouldBe(IssueCode.SpecialTerritory);
     }
+
+    [Theory]
+    [InlineData("", "12345")]
+    [InlineData("ES", "")]
+    public void MissingCountryOrPostCodeGivesNoNumber(string country, string postCode) =>
+        Resolve("Erika Beispiel", "Beispielweg 5", country, postCode).Assignment.DeliveryNumber.ShouldBeNull();
 
     private static AssignmentResult Resolve(string name, string street, string country, string postCode)
     {
