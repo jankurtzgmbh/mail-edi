@@ -23,23 +23,17 @@ public sealed class SalesOrderXmlExporter(ErpFormat format, Func<Issue, string> 
         ArgumentNullException.ThrowIfNull(order);
         var salesOrder = Group(
             "SalesOrder",
-            Group("customerOrderData", Text("purchaseOrder", order.OrderNumber)),
+            Group(
+                "customerOrderData",
+                Text("purchaseOrder", order.OrderNumber),
+                Group("date", Text("value", order.OrderDate?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)))),
             Group(
                 "customerData",
                 Group(
                     "CustomerPartner",
                     Text("number", order.Assignment.CustomerNumber),
                     Group("organizationalUnit", Text("ilnNumber", order.CustomerGln)))),
-            Group(
-                "deliveryCustomerData",
-                Text("name", order.ShipTo.Name),
-                Group(
-                    "addressData",
-                    Text("street", order.ShipTo.Street),
-                    Text("city", order.ShipTo.City),
-                    Text("postalCode", order.ShipTo.PostCode),
-                    Group("Country", Text("isoCode", order.ShipTo.CountryCode))),
-                Group("CustomerPartner", Text("number", order.Assignment.DeliveryNumber))),
+            DeliveryCustomer(order),
             Group("invoicingPartyData", Group("Partner", Text("number", order.InvoicingPartyNumber))),
             Group("Type", Text("code", order.OrderType)),
             Group("EntityExtensions", Notes(order.Notes)),
@@ -57,6 +51,27 @@ public sealed class SalesOrderXmlExporter(ErpFormat format, Func<Issue, string> 
         }
 
         return stream.ToArray();
+    }
+
+    // A warehouse is known to the ERP system by its number: an address next to it would override its master data.
+    private XElement? DeliveryCustomer(Order order)
+    {
+        var number = Group("CustomerPartner", Text("number", order.Assignment.DeliveryNumber));
+        if (order.Assignment.Kind == OrderKind.Warehouse && number is not null)
+        {
+            return Group("deliveryCustomerData", number);
+        }
+
+        return Group(
+            "deliveryCustomerData",
+            Text("name", order.ShipTo.Name),
+            Group(
+                "addressData",
+                Text("street", order.ShipTo.Street),
+                Text("city", order.ShipTo.City),
+                Text("postalCode", order.ShipTo.PostCode),
+                Group("Country", Text("isoCode", order.ShipTo.CountryCode))),
+            number);
     }
 
     private XElement? Line(OrderLine line, int index, ItemIdentifier identifier) => Group(

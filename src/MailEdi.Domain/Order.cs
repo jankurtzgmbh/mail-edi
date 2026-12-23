@@ -10,4 +10,5 @@ public sealed record Order(
     string? OrderType = null,
     string? InvoicingPartyNumber = null,
     string? CustomerGln = null,
-    ItemIdentifier ItemIdentifier = ItemIdentifier.ItemNumber);
+    ItemIdentifier ItemIdentifier = ItemIdentifier.ItemNumber,
+    DateOnly? OrderDate = null);

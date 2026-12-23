@@ -164,6 +164,38 @@ public sealed class OrderAssemblerTests
         read.Lines.ShouldHaveSingleItem().ItemNumber.ShouldBe("A-1");
     }
 
+    [Fact]
+    public void WarehouseNeedsNoAddress()
+    {
+        var profile = Profile with
+        {
+            Defaults = null,
+            MailTextLabels = new Dictionary<string, string> { ["DeliveryGln"] = "GLN:" },
+            Items = Source with { Fields = new Dictionary<string, string>() },
+            Rules = [new("Lager", new Dictionary<string, string> { ["DeliveryGln"] = "4000000000006" }, "90500", OrderKind.Warehouse)],
+        };
+
+        var (order, read) = Assemble(profile, "GLN: 4000000000006", ("order.csv", "Artikel;Menge\nA-1;2\n"));
+
+        order.ShouldNotBeNull();
+        order.Assignment.DeliveryNumber.ShouldBe("90500");
+        read.Issues.Where(i => i.Subject != OrderFields.OrderNumber).ShouldBeEmpty();
+    }
+
+    [Theory]
+    [InlineData("31.1.2026", true)]
+    [InlineData("2026-01-31", true)]
+    [InlineData("1/31/2026", false)]
+    public void OrderDateIsReadOrNoted(string written, bool readable)
+    {
+        var profile = Profile with { MailTextLabels = new Dictionary<string, string> { [OrderFields.OrderDate] = "Datum:" } };
+
+        var (order, _) = Assemble(profile, "Datum: " + written, ("order.csv", Csv));
+
+        order!.OrderDate.ShouldBe(readable ? new DateOnly(2026, 1, 31) : null);
+        order.Notes.Any(n => n.Code == IssueCode.DateInvalid).ShouldBe(!readable);
+    }
+
     private static IEnumerable<IssueCode> Codes((Order? Order, Extraction.Extraction Read) result) =>
         result.Read.Issues.Select(i => i.Code);
 

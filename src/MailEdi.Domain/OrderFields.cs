@@ -9,6 +9,7 @@ public static class OrderFields
     public const string PostCode = "PostCode";
     public const string City = "City";
     public const string Country = "Country";
+    public const string OrderDate = "OrderDate";
 
     // Not read from the mail, but the configuration can require them as well.
     public const string DeliveryNumber = "DeliveryNumber";

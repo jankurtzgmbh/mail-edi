@@ -102,11 +102,12 @@ The ERP exporter writes one sales order per file. A value that is not known is l
 | Order | Element below `SalesOrder` |
 |-------|----------------------------|
 | order number | `customerOrderData/purchaseOrder` |
+| order date, if the mail states one (`OrderDate`: `31.1.2026` or `2026-01-31`) | `customerOrderData/date/value`, as `2026-01-31` |
 | customer number (partner profile) | `customerData/CustomerPartner/number` |
 | customer GLN (partner profile, `customerGln`) | `customerData/CustomerPartner/organizationalUnit/ilnNumber` |
 | invoicing party (partner profile, `invoicingPartyNumber`) | `invoicingPartyData/Partner/number` |
 | recipient, street, city, postcode, country | `deliveryCustomerData/name`, `…/addressData` |
-| delivery number | `deliveryCustomerData/CustomerPartner/number` |
+| delivery number; for a warehouse without the two elements above | `deliveryCustomerData/CustomerPartner/number` |
 | order type (partner profile, `orderType`) | `Type/code` |
 | notes, one per line | `EntityExtensions/<noteElement>` |
 | order lines: position, quantity, item number | `Details/number`, `…/totalQuantity/amount`, `…/Item/number` |
@@ -136,11 +137,13 @@ The numbers are determined from the values read, per partner.
 
 | Check | Result |
 |-------|--------|
-| recipient **and** street match the warehouse | warehouse order with its delivery number |
+| recipient **and** street match the warehouse | warehouse order with its delivery number, sent without address |
 | only one of them matches | delivery number empty, note |
 | neither matches | direct shipment, central rule below |
 
 Before comparing, case, repeated blanks, punctuation and `str.`/`straße` are levelled. Rules may use any field that was read (GLN, country, subject, a keyword). The review view shows which rule applied. If a GLN is read, its check digit is verified, and a contradiction between GLN and customer number becomes a note.
+
+A warehouse is a recipient the ERP system knows: the file carries only its delivery number, and a missing address is neither noted nor holds the order. A rule may name it by any field that was read, for example the recipient's GLN. All other orders carry name and address with the country.
 
 **Central rule for direct shipments** (configuration, numbers invented here):
 
@@ -204,7 +207,7 @@ Step 6: values read by AI take the same way as all others, **marked as suggestio
 
 | Point | Needed for |
 |-------|------------|
-| A successfully imported example file, or a test import: date format, order type codes, content type of texts, element of the delivery number | step 2; until then the mapping in section 3.5 is an assumption |
+| A successfully imported example file, or a test import: format of the order date, order type codes, content type of texts, element of the delivery number, whether an order without a differing recipient needs no delivery number or the one of the customer | step 2; until then the mapping in section 3.5 is an assumption |
 | Example mails of the first partners, and the rules of the previous automation | step 2 |
 | How each partner with several CSV files marks the relevant one (name or content) | step 2 |
 | Whether partners state the delivery address as a block without labels in a PDF, and scanned PDFs without text (both not read yet) | step 2; depends on the example mails |

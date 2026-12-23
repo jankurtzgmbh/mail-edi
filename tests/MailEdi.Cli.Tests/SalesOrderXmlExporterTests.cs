@@ -89,6 +89,25 @@ public sealed class SalesOrderXmlExporterTests
         line.Element(Erp + "ean")!.Value.ShouldBe("A-100");
     }
 
+    [Fact]
+    public void WarehouseIsSentByItsNumberOnly()
+    {
+        var order = Complete with { Assignment = new("10001", "90500", OrderKind.Warehouse, "Lager") };
+
+        var recipient = Export(Format, order).Descendants(Erp + "deliveryCustomerData").Single();
+
+        recipient.Elements().Select(e => e.Name.LocalName).ShouldBe(["CustomerPartner"]);
+        recipient.Value.ShouldBe("90500");
+    }
+
+    [Fact]
+    public void OrderDateIsSentIfKnown()
+    {
+        var root = Export(Format, Complete with { OrderDate = new DateOnly(2026, 1, 31) });
+
+        root.Descendants(Erp + "date").Single().Element(Erp + "value")!.Value.ShouldBe("2026-01-31");
+    }
+
     private static XElement Export(ErpFormat format, Order order)
     {
         var exporter = new SalesOrderXmlExporter(format, issue => $"{issue.Code} {issue.Subject}");
