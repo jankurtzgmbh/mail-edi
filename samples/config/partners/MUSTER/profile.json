@@ -20,7 +20,7 @@
     "quantityColumn": "Menge",
     "fields": {}
   },
-  "assumedCountry": null,
+  "defaults": { "Country": "DE" },
   "rules": [
     {
       "name": "Lager",

@@ -21,8 +21,8 @@ The application is **neutral**: nothing company- or partner-specific is in the c
 
 | # | Principle |
 |---|-----------|
-| P1 | **Touchless.** An order reaches the ERP system without anybody handling it here. Every order is checked in the ERP anyway, so a problem travels with the order as a note instead of stopping it. |
-| P1a | **Never invent.** A value that is missing or ambiguous stays empty. Nothing is filled in by guesswork. |
+| P1 | **Touchless.** An order reaches the ERP system without anybody handling it here. Every order is checked in the ERP anyway, so a problem travels with the order as a note instead of stopping it, as long as the ERP can take the file. |
+| P1a | **No guessing.** A missing value is filled only by a default configured for the partner, and the order says that it was assumed. Otherwise it stays empty. |
 | P2 | Configuration over code. A new partner is a new profile, not a new program version. New kinds of input (for example scanned documents) need a new building block. |
 | P3 | Every value is traceable to the place it was read from. |
 | P4 | Inputs, output format and delivery are exchangeable (mail source, readers, ERP exporter, import folder). |
@@ -65,9 +65,14 @@ Mails without a profile stay where they are. Whether a notification is sent for 
 | unknown sender, several matching profiles, profile in draft | the customer is not certain |
 | no order line with an item number (also: expected file missing or ambiguous) | nothing usable to enter |
 | order number or mail already delivered | would create a second order |
+| a mandatory field is empty and has no default | the ERP would reject the file |
 | a file the ERP does not accept | cannot arrive (see open points) |
 
-Everything else is a **note** on the order: missing or ambiguous fields, an invalid quantity, an unknown country, a special territory, a rule that matches only partly. The affected value stays empty. A profile can name notes that hold the orders of that partner (`holdOn`).
+**Mandatory fields** are configuration (`requiredFields`): the fields the ERP does not accept empty. So far only the delivery country is known; the full list follows from the XSD.
+
+**Defaults** are per partner (`defaults`), for example the country. They apply only if the mail does not state the value at all, never if it is stated but unknown or contradictory, and every use is a note.
+
+Everything else is a **note** on the order: missing or ambiguous optional fields, an invalid quantity, a special territory, a rule that matches only partly. The affected value stays empty. A profile can name further notes that hold the orders of that partner (`holdOn`).
 
 Looking at any case here stays possible; it is not a required step.
 
@@ -119,7 +124,7 @@ Before comparing, case, repeated blanks, punctuation and `str.`/`straße` are le
 | other EU country | 90020 |
 | third country | 90030 |
 
-- With a missing or unknown country the delivery number stays empty, with a note. No country is assumed unless the partner's profile sets one because the partner never states it.
+- A missing country is taken from the partner's default, with a note. An unknown or contradictory country is not replaced; as the country is mandatory, the order is held.
 - Special territories that belong to an EU country but differ for customs or tax (Helgoland, Büsingen, Canary Islands) are recognised by postcode; their delivery number stays empty, with a note. The list is configuration.
 
 ## 6. Archive
@@ -179,5 +184,5 @@ Step 6: values read by AI take the same way as all others, **marked as suggestio
 | Which server runs the service; it needs the configuration folder, the ERP folder and internet access | step 3 |
 | Write test against the ERP folder outside the import path (reading is proven) | step 3 |
 | Whether and how often the ERP picks files up from the import folder | step 3 |
-| Whether the ERP accepts a file with empty mandatory fields, and in which field the person there sees the notes | step 2; depends on the XSD and the example file |
+| Which fields the ERP requires (known: country), and in which field the person there sees the notes | step 2; depends on the XSD and the example file |
 | Exact order number duplicate rule (per partner or across partners) | step 2; currently per partner |

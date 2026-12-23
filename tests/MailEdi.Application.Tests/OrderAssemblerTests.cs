@@ -27,12 +27,13 @@ public sealed class OrderAssemblerTests
         });
 
     private static readonly PartnerProfile Profile = new(
-        "P", 1, ProfileStage.Active, ["a@example.com"], "10001", new Dictionary<string, string>(), Source, "DE", []);
+        "P", 1, ProfileStage.Active, ["a@example.com"], "10001", new Dictionary<string, string>(), Source, [], Defaults: new Dictionary<string, string> { [OrderFields.Country] = "DE" });
 
     private static readonly Configuration Configuration = new(
         new("DE", new[] { "DE" }, "90010", "90020", "90030", []),
-        new Dictionary<string, string> { ["Deutschland"] = "DE" },
-        [Profile]);
+        new Dictionary<string, string> { ["Deutschland"] = "DE", ["DE"] = "DE" },
+        [Profile],
+        [OrderFields.Country]);
 
     [Fact]
     public void ReadsOrderFromTheRelevantCsvFile()
@@ -99,6 +100,38 @@ public sealed class OrderAssemblerTests
         Assemble(strict, ("order.csv", csv)).Order.ShouldBeNull();
     }
 
+    [Fact]
+    public void DefaultFillsAMissingValueAndSaysSo()
+    {
+        var (order, _) = Assemble(("order.csv", Csv));
+
+        order!.ShipTo.CountryCode.ShouldBe("DE");
+        order.Notes.ShouldContain(new Issue(IssueCode.DefaultAssumed, "Country = DE"));
+    }
+
+    [Fact]
+    public void EmptyMandatoryFieldWithoutDefaultHoldsTheOrder()
+    {
+        var result = Assemble(Profile with { Defaults = null }, ("order.csv", Csv));
+
+        result.Order.ShouldBeNull();
+        result.Read.Issues.ShouldContain(new Issue(IssueCode.RequiredFieldEmpty, OrderFields.Country));
+    }
+
+    [Fact]
+    public void DefaultDoesNotOverrideAnUnknownCountry()
+    {
+        var profile = Profile with
+        {
+            MailTextLabels = new Dictionary<string, string> { [OrderFields.Country] = "Land:" },
+        };
+
+        var result = Assemble(profile, "Land: Nirgendwo", ("order.csv", Csv));
+
+        result.Order.ShouldBeNull();
+        Codes(result).ShouldContain(IssueCode.CountryUnknown);
+    }
+
     private static IEnumerable<IssueCode> Codes((Order? Order, Extraction.Extraction Read) result) =>
         result.Read.Issues.Select(i => i.Code);
 
@@ -107,10 +140,15 @@ public sealed class OrderAssemblerTests
 
     private static (Order? Order, Extraction.Extraction Read) Assemble(
         PartnerProfile profile,
+        params (string Name, string Text)[] files) => Assemble(profile, "", files);
+
+    private static (Order? Order, Extraction.Extraction Read) Assemble(
+        PartnerProfile profile,
+        string body,
         params (string Name, string Text)[] files)
     {
         var attachments = files.Select(f => new Attachment(f.Name, Encoding.UTF8.GetBytes(f.Text))).ToList();
-        var mail = new InboundMail("id", "a@example.com", "Order", false, "", attachments, Array.Empty<byte>());
+        var mail = new InboundMail("id", "a@example.com", "Order", false, body, attachments, Array.Empty<byte>());
         return OrderAssembler.Assemble(mail, profile, Configuration);
     }
 }

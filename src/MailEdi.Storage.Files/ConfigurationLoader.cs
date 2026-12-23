@@ -22,10 +22,11 @@ public static class ConfigurationLoader
             var path = Path.Combine(folder, "profile.json");
             var profile = await ReadAsync<PartnerProfile>(path, cancellationToken);
             Validate(profile, Path.GetFileName(folder), path);
+            ValidateDefaults(profile, global.CountryNames, path);
             profiles.Add(profile);
         }
 
-        return new(global.DeliveryRules, global.CountryNames, profiles);
+        return new(global.DeliveryRules, global.CountryNames, profiles, global.RequiredFields);
     }
 
     private static void Validate(PartnerProfile profile, string folderName, string path)
@@ -44,6 +45,19 @@ public static class ConfigurationLoader
         }
     }
 
+    private static void ValidateDefaults(PartnerProfile profile, IReadOnlyDictionary<string, string> countryNames, string path)
+    {
+        foreach (var (field, value) in profile.Defaults ?? new Dictionary<string, string>())
+        {
+            var unknownCountry = field == OrderFields.Country
+                && !countryNames.Keys.Any(name => TextComparison.AreEqual(name, value));
+            if (string.IsNullOrWhiteSpace(value) || unknownCountry)
+            {
+                throw new ConfigurationException($"{path}: invalid default for {field}");
+            }
+        }
+    }
+
     private static async Task<T> ReadAsync<T>(string path, CancellationToken cancellationToken)
         where T : class
     {
@@ -59,5 +73,8 @@ public static class ConfigurationLoader
         }
     }
 
-    private sealed record GlobalFile(DeliveryRules DeliveryRules, IReadOnlyDictionary<string, string> CountryNames);
+    private sealed record GlobalFile(
+        DeliveryRules DeliveryRules,
+        IReadOnlyDictionary<string, string> CountryNames,
+        IReadOnlyList<string> RequiredFields);
 }

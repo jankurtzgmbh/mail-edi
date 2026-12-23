@@ -21,4 +21,6 @@ public enum IssueCode
     SeveralRulesMatch,
     DuplicateOrder,
     DuplicateMail,
+    DefaultAssumed,
+    RequiredFieldEmpty,
 }

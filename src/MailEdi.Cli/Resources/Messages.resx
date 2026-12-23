@@ -26,4 +26,6 @@
   <data name="Issue_DuplicateOrder" xml:space="preserve"><value>Bestellnummer {0} wurde schon verarbeitet.</value></data>
   <data name="Issue_DuplicateMail" xml:space="preserve"><value>Diese E-Mail wurde schon verarbeitet.</value></data>
   <data name="Label_Note" xml:space="preserve"><value>Hinweis:</value></data>
+  <data name="Issue_DefaultAssumed" xml:space="preserve"><value>Standardannahme: {0}</value></data>
+  <data name="Issue_RequiredFieldEmpty" xml:space="preserve"><value>Pflichtfeld ist leer und hat keinen Standardwert: {0}</value></data>
 </root>
