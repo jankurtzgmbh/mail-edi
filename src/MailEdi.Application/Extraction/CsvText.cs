@@ -1,14 +1,16 @@
 using System.Text;
 
+using MailEdi.Application.Documents;
+
 namespace MailEdi.Application.Extraction;
 
 /// <summary>Splits CSV text with quoted cells into rows. Empty rows are left out.</summary>
 public static class CsvText
 {
-    public static IReadOnlyList<(int Line, IReadOnlyList<string> Cells)> Parse(string text, char delimiter)
+    public static IReadOnlyList<TableRow> Parse(string text, char delimiter)
     {
         ArgumentNullException.ThrowIfNull(text);
-        var rows = new List<(int, IReadOnlyList<string>)>();
+        var rows = new List<TableRow>();
         var cells = new List<string>();
         var cell = new StringBuilder();
         var quoted = false;
@@ -21,7 +23,7 @@ public static class CsvText
             cell.Clear();
             if (cells.Any(c => c.Length > 0))
             {
-                rows.Add((rowStart, cells.ToList()));
+                rows.Add(new(rowStart, cells.ToList()));
             }
 
             cells.Clear();

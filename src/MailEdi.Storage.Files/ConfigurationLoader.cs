@@ -36,6 +36,10 @@ public static class ConfigurationLoader
             : profile.Senders.Count == 0 ? "no sender"
             : string.IsNullOrWhiteSpace(profile.CustomerNumber) ? "no customer number"
             : profile.MailTextLabels.Values.Any(string.IsNullOrWhiteSpace) ? "empty label"
+            : profile.Items.Labels?.Values.Any(string.IsNullOrWhiteSpace) == true ? "empty PDF label"
+            : new[] { profile.Items.FileNamePattern, profile.Items.ItemNumberColumn, profile.Items.QuantityColumn }
+                .Any(string.IsNullOrWhiteSpace) ? "items need a file name pattern, an item column and a quantity column"
+            : profile.Items.EndOfTable is { } end && string.IsNullOrWhiteSpace(end) ? "empty end of table"
             : profile.Rules.Any(r => r.Conditions.Count == 0) ? "rule without condition"
             : profile.Rules.Any(r => r.Conditions.Values.Any(v => TextComparison.Normalize(v).Length == 0)) ? "empty condition"
             : null;

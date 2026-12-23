@@ -12,10 +12,11 @@ public sealed class ShippedLicensesTests
         var licences = Path.Combine(AppContext.BaseDirectory, "licenses");
         var notices = File.ReadAllText(Path.Combine(licences, "THIRD-PARTY-NOTICES.md"));
         var shipped = notices[..notices.IndexOf("## Development", StringComparison.Ordinal)];
-        var texts = File.ReadAllText(Path.Combine(licences, "MIT-LICENSES.txt"));
+        var texts = File.ReadAllText(Path.Combine(licences, "MIT-LICENSES.txt"))
+            + File.ReadAllText(Path.Combine(licences, "PDFPIG-NOTICES.txt"));
         var libraries = typeof(MailEdi.Cli.AssemblyReference).Assembly.GetReferencedAssemblies()
             .Select(a => a.Name!)
-            .Concat(["MimeKit", "MimeKit.Core", "MimeKit.Cryptography", "BouncyCastle.Cryptography", "System.Security.Cryptography.Pkcs"])
+            .Concat(["MimeKit", "MimeKit.Core", "MimeKit.Cryptography", "BouncyCastle.Cryptography", "System.Security.Cryptography.Pkcs", "PdfPig", "ExcelDataReader"])
             .Where(n => !n.StartsWith("MailEdi.", StringComparison.Ordinal) && !IsFramework(n))
             .Distinct()
             .ToList();

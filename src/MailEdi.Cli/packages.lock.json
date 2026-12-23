@@ -45,6 +45,15 @@
           "MailEdi.Domain": "[0.0.0-dev, )"
         }
       },
+      "mailedi.documents": {
+        "type": "Project",
+        "dependencies": {
+          "ExcelDataReader": "[3.9.0, )",
+          "MailEdi.Application": "[0.0.0-dev, )",
+          "MailEdi.Domain": "[0.0.0-dev, )",
+          "PdfPig": "[0.1.16, )"
+        }
+      },
       "mailedi.domain": {
         "type": "Project"
       },
@@ -70,6 +79,12 @@
           "MailEdi.Domain": "[0.0.0-dev, )"
         }
       },
+      "ExcelDataReader": {
+        "type": "CentralTransitive",
+        "requested": "[3.9.0, )",
+        "resolved": "3.9.0",
+        "contentHash": "3lEkUzG67UWPYj/xlX5Hua3MeQQktnK0B7WGzDjLpdJpBtct7szX0E4WB3Kl6C/8bNnbkyT2eO0FSPV+9CCemw=="
+      },
       "MimeKit": {
         "type": "CentralTransitive",
         "requested": "[5.2.0, )",
@@ -79,6 +94,12 @@
           "MimeKit.Core": "5.2.0",
           "MimeKit.Cryptography": "5.2.0"
         }
+      },
+      "PdfPig": {
+        "type": "CentralTransitive",
+        "requested": "[0.1.16, )",
+        "resolved": "0.1.16",
+        "contentHash": "qQcbsNMYVY+K5ELptax2S8thNMk0+rSQq3H/KdYj3LLcko8yTCz8y5KIvsKxIyAuTN0ZYNnfsZkM+0EvxTwHVA=="
       }
     }
   }

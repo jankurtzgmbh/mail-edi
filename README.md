@@ -2,7 +2,7 @@
 
 Turns purchase orders that arrive by e-mail into import files for an ERP system.
 
-Early development. The command line turns an example mail (address in the mail text, order lines in CSV) into a **preview** file, with notes where a value could not be read; the ERP import format, PDF and Excel reading, the mailbox, the Windows service and the administration app are still to come.
+Early development. The command line turns an example mail (values in the mail text, order lines in CSV, Excel or PDF) into a **preview** file, with notes where a value could not be read; the ERP import format, the mailbox, the Windows service and the administration app are still to come.
 
 - [Specification](docs/specification.md)
 - [Architecture decisions](docs/adr/)

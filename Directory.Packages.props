@@ -5,7 +5,9 @@
   </PropertyGroup>
   <ItemGroup>
     <!-- Every package must also be listed in THIRD-PARTY-NOTICES.md -->
+    <PackageVersion Include="ExcelDataReader" Version="3.9.0" />
     <PackageVersion Include="MimeKit" Version="5.2.0" />
+    <PackageVersion Include="PdfPig" Version="0.1.16" />
     <PackageVersion Include="System.CommandLine" Version="3.0.1" />
     <PackageVersion Include="xunit.v3" Version="4.0.4" />
     <PackageVersion Include="Shouldly" Version="4.3.0" />

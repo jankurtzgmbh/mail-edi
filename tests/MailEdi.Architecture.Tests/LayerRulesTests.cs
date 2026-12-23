@@ -18,6 +18,7 @@ public sealed class LayerRulesTests
         { Domain, [] },
         { Application, ["MailEdi.Domain"] },
         { MailEdi.Mail.Mime.AssemblyReference.Assembly, Inner },
+        { MailEdi.Documents.AssemblyReference.Assembly, Inner },
         { MailEdi.Export.Xml.AssemblyReference.Assembly, Inner },
         { MailEdi.Storage.Files.AssemblyReference.Assembly, Inner },
     };
@@ -41,6 +42,8 @@ public sealed class LayerRulesTests
     [InlineData("System.Xml")]
     [InlineData("System.Net")]
     [InlineData("MimeKit")]
+    [InlineData("UglyToad")]
+    [InlineData("ExcelDataReader")]
     public void DomainAndApplicationDoNotUseInfrastructure(string forbidden)
     {
         var result = Types.InAssemblies([Domain, Application]).ShouldNot().HaveDependencyOn(forbidden).GetResult();

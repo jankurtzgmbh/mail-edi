@@ -13,7 +13,7 @@ public sealed record PartnerProfile(
     IReadOnlyList<string> Senders,
     string CustomerNumber,
     IReadOnlyDictionary<string, string> MailTextLabels,
-    CsvSource Items,
+    ItemSource Items,
     IReadOnlyList<AssignmentRule> Rules,
     IReadOnlyList<IssueCode>? HoldOn = null,
     IReadOnlyDictionary<string, string>? Defaults = null)
