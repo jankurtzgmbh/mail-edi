@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\MailEdi.Domain\MailEdi.Domain.csproj" />
+    <ProjectReference Include="..\..\src\MailEdi.Application\MailEdi.Application.csproj" />
+    <ProjectReference Include="..\..\src\MailEdi.Mail.Mime\MailEdi.Mail.Mime.csproj" />
+    <ProjectReference Include="..\..\src\MailEdi.Export.Xml\MailEdi.Export.Xml.csproj" />
+    <ProjectReference Include="..\..\src\MailEdi.Storage.Files\MailEdi.Storage.Files.csproj" />
+    <ProjectReference Include="..\..\src\MailEdi.Cli\MailEdi.Cli.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="NetArchTest.Rules" />
+  </ItemGroup>
+</Project>

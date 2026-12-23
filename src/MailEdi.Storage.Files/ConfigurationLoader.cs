@@ -1,0 +1,63 @@
+using System.Text.Json;
+using MailEdi.Application.Profiles;
+using MailEdi.Domain;
+
+namespace MailEdi.Storage.Files;
+
+/// <summary>Loads <c>global.json</c> and <c>partners/&lt;ID&gt;/profile.json</c> from the configuration folder.</summary>
+public static class ConfigurationLoader
+{
+    public static async Task<Configuration> LoadAsync(string root, CancellationToken cancellationToken)
+    {
+        var global = await ReadAsync<GlobalFile>(Path.Combine(root, "global.json"), cancellationToken);
+        var partners = Path.Combine(root, "partners");
+        if (!Directory.Exists(partners))
+        {
+            throw new ConfigurationException($"{partners}: folder is missing");
+        }
+
+        var profiles = new List<PartnerProfile>();
+        foreach (var folder in Directory.GetDirectories(partners).Order(StringComparer.Ordinal))
+        {
+            var path = Path.Combine(folder, "profile.json");
+            var profile = await ReadAsync<PartnerProfile>(path, cancellationToken);
+            Validate(profile, Path.GetFileName(folder), path);
+            profiles.Add(profile);
+        }
+
+        return new(global.DeliveryRules, global.CountryNames, profiles);
+    }
+
+    private static void Validate(PartnerProfile profile, string folderName, string path)
+    {
+        var problem =
+            !string.Equals(profile.Id, folderName, StringComparison.Ordinal) ? "id differs from the folder name"
+            : profile.Senders.Count == 0 ? "no sender"
+            : string.IsNullOrWhiteSpace(profile.CustomerNumber) ? "no customer number"
+            : profile.MailTextLabels.Values.Any(string.IsNullOrWhiteSpace) ? "empty label"
+            : profile.Rules.Any(r => r.Conditions.Count == 0) ? "rule without condition"
+            : profile.Rules.Any(r => r.Conditions.Values.Any(v => TextComparison.Normalize(v).Length == 0)) ? "empty condition"
+            : null;
+        if (problem is not null)
+        {
+            throw new ConfigurationException($"{path}: {problem}");
+        }
+    }
+
+    private static async Task<T> ReadAsync<T>(string path, CancellationToken cancellationToken)
+        where T : class
+    {
+        try
+        {
+            await using var stream = File.OpenRead(path);
+            return await JsonSerializer.DeserializeAsync<T>(stream, Json.Options, cancellationToken)
+                ?? throw new ConfigurationException($"{path}: file is empty");
+        }
+        catch (Exception exception) when (exception is JsonException or IOException or UnauthorizedAccessException)
+        {
+            throw new ConfigurationException($"{path}: {exception.Message}", exception);
+        }
+    }
+
+    private sealed record GlobalFile(DeliveryRules DeliveryRules, IReadOnlyDictionary<string, string> CountryNames);
+}

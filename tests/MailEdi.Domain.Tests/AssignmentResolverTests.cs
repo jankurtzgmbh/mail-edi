@@ -1,0 +1,78 @@
+using Shouldly;
+using Xunit;
+
+namespace MailEdi.Domain.Tests;
+
+public sealed class AssignmentResolverTests
+{
+    private static readonly DeliveryRules Central = new(
+        "DE",
+        new[] { "DE", "AT", "ES" },
+        "90010",
+        "90020",
+        "90030",
+        [new("DE", "27498", "Helgoland"), new("ES", "35", "Canary Islands")]);
+
+    private static readonly AssignmentRule Warehouse = new(
+        "Lager",
+        new Dictionary<string, string> { ["Name"] = "Muster Zentrallager", ["Street"] = "Lagerstraße 1" },
+        "90500",
+        OrderKind.Warehouse);
+
+    [Theory]
+    [InlineData("DE", "12345", "90010")]
+    [InlineData("AT", "1010", "90020")]
+    [InlineData("CH", "8000", "90030")]
+    [InlineData("GB", "AB1 2CD", "90030")]
+    public void DirectShipmentNumberDependsOnTheCountry(string country, string postCode, string expected)
+    {
+        var result = Resolve("Erika Beispiel", "Beispielweg 5", country, postCode);
+
+        result.Assignment!.DeliveryNumber.ShouldBe(expected);
+        result.Assignment.Kind.ShouldBe(OrderKind.DirectShipment);
+    }
+
+    [Theory]
+    [InlineData("Lagerstraße 1")]
+    [InlineData("LAGERSTR.  1")]
+    [InlineData("Lagerstrasse 1")]
+    public void WarehouseRuleIgnoresSpelling(string street)
+    {
+        var result = Resolve("muster zentrallager", street, "DE", "12345");
+
+        result.Assignment!.DeliveryNumber.ShouldBe("90500");
+        result.Assignment.Kind.ShouldBe(OrderKind.Warehouse);
+    }
+
+    [Theory]
+    [InlineData("Muster Zentrallager", "Lagerstraße 2")]
+    [InlineData("Erika Beispiel", "Lagerstraße 1")]
+    public void PartlyMatchingRuleGoesToReview(string name, string street)
+    {
+        var result = Resolve(name, street, "DE", "12345");
+
+        result.Assignment.ShouldBeNull();
+        result.Issue!.Code.ShouldBe(IssueCode.RuleOnlyPartlyMatches);
+    }
+
+    [Theory]
+    [InlineData("DE", "27498")]
+    [InlineData("ES", "35001")]
+    public void SpecialTerritoryGoesToReview(string country, string postCode)
+    {
+        var result = Resolve("Erika Beispiel", "Beispielweg 5", country, postCode);
+
+        result.Issue!.Code.ShouldBe(IssueCode.SpecialTerritory);
+    }
+
+    private static AssignmentResult Resolve(string name, string street, string country, string postCode)
+    {
+        var values = new Dictionary<string, ReadValue>
+        {
+            ["Name"] = new(name, "test", 1),
+            ["Street"] = new(street, "test", 2),
+        };
+        var shipTo = new Address(name, street, postCode, "Beispielstadt", country);
+        return AssignmentResolver.Resolve("10001", [Warehouse], Central, values, shipTo);
+    }
+}

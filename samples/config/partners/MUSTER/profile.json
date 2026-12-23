@@ -1,0 +1,32 @@
+// Invented sample partner: address in the mail text, order lines in a CSV attachment.
+{
+  "id": "MUSTER",
+  "version": 1,
+  "stage": "Trial",
+  "senders": ["bestellung@muster.example.com"],
+  "customerNumber": "10001",
+  "mailTextLabels": {
+    "OrderNumber": "Bestellnummer:",
+    "Name": "Empfänger:",
+    "Street": "Straße:",
+    "PostCode": "PLZ:",
+    "City": "Ort:",
+    "Country": "Land:"
+  },
+  "items": {
+    "fileNamePattern": "positionen*.csv",
+    "delimiter": ";",
+    "itemNumberColumn": "Artikelnummer",
+    "quantityColumn": "Menge",
+    "fields": {}
+  },
+  "assumedCountry": null,
+  "rules": [
+    {
+      "name": "Lager",
+      "conditions": { "Name": "Muster Zentrallager", "Street": "Lagerstraße 1" },
+      "deliveryNumber": "90500",
+      "kind": "Warehouse"
+    }
+  ]
+}

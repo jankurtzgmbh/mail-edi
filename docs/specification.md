@@ -1,0 +1,167 @@
+# Specification
+
+Status: draft · Version 0.1
+
+All names, numbers and addresses in this document are invented.
+
+## 1. Purpose
+
+Partners send purchase orders by e-mail. MailEDI reads them, turns each into an import file for the ERP system, and puts that file into the ERP's import folder without manual typing.
+
+It consists of two parts:
+
+| Part | Runs on | Does |
+|------|---------|------|
+| Service | a Windows server | fetches mails, reads orders, delivers import files, tags the mails, keeps the archive |
+| Administration app | a user's PC | sets up partners, shows what was read, resolves cases that need a person |
+
+The application is **neutral**: nothing company- or partner-specific is in the code. It lives in partner profiles and configuration.
+
+## 2. Principles
+
+| # | Principle |
+|---|-----------|
+| P1 | **Never guess.** If a mandatory value is missing or ambiguous, no import file is written and the case goes to review. |
+| P2 | Configuration over code. A new partner is a new profile, not a new program version. New kinds of input (for example scanned documents) need a new building block. |
+| P3 | Every value is traceable to the place it was read from. |
+| P4 | Inputs, output format and delivery are exchangeable (mail source, readers, ERP exporter, import folder). |
+| P5 | Few visits to the server: configuration and error handling happen from the user's PC. |
+| P6 | User interface in German. Code, comments, documentation and commit messages in English. |
+
+## 3. Processing
+
+### 3.1 Mailbox
+
+- One dedicated mailbox in Microsoft 365, read through Microsoft Graph. The mails arrive there already decrypted.
+- The app registration authenticates with a certificate and is limited to this mailbox (Exchange role assignment `Application Mail.ReadWrite` with a management scope, no tenant-wide permission). Forwarding queries additionally needs `Application Mail.Send` with the same scope.
+- The service decides by **tag**, not by read state, so that a mail somebody has opened is not skipped.
+
+| Tag | Meaning | Mail marked as read |
+|-----|---------|---------------------|
+| processed | import file delivered | yes |
+| review | a person has to look at it | no |
+| query | a reply or question, not an order | no |
+| no profile | unknown sender | no |
+
+The tag is set only after the import file is safely in the folder. The subject of a received mail cannot be changed through Graph and stays untouched. Category names are configurable.
+
+### 3.2 Steps
+
+1. Find the partner profile by sender (and, if configured, subject or attachment).
+2. Recognise replies (`AW:`/`RE:` subject, reply headers). They become **query**, never an order, and can be forwarded to the sales office.
+3. Read the fields and order lines from the sources the profile names.
+4. Determine customer and delivery number (section 5).
+5. Check mandatory fields and duplicate order numbers.
+6. Archive the case, write the import file, deliver it, tag the mail.
+
+Mails without a profile stay where they are. Whether a notification is sent for them is configurable.
+
+### 3.3 Sources
+
+A profile may combine several:
+
+| Source | How values are found |
+|--------|----------------------|
+| Mail text | label next to the value, for example `Telefon:` |
+| PDF attachment | labels and table columns |
+| CSV or Excel attachment | column headers |
+
+If several attachments exist, the profile says which one counts (file name pattern or column headers). If the expected file is missing or matches more than once, the case goes to review. Partners who send only a mail without attachment are covered by the mail text source.
+
+## 4. Partner profiles
+
+One JSON file per partner: recognition, sources, field mapping, fixed values (customer number, order type, dispatch type), translation of partner item numbers, assignment rules, known exceptions.
+
+Stages:
+
+| Stage | Effect |
+|-------|--------|
+| draft | the service writes no file |
+| trial | the file goes to a test folder only |
+| active | the file goes to the ERP import folder |
+
+Every change is a new version that can be restored. Only a few people may activate a profile. The service checks each changed profile and writes a status file (accepted, or rejected with the reason). A rejected profile is never used; the service continues with the previous version.
+
+## 5. Customer and delivery number
+
+The numbers are determined from the values read, per partner.
+
+**Exceptions come first.** A rule names conditions on fields and the result, for example the partner's warehouse:
+
+| Check | Result |
+|-------|--------|
+| recipient **and** street match the warehouse | warehouse order with its delivery number |
+| only one of them matches | **review** |
+| neither matches | direct shipment, central rule below |
+
+Before comparing, case, repeated blanks, punctuation and `str.`/`straße` are levelled. Rules may use any field that was read (GLN, country, subject, a keyword). The review view shows which rule applied. If a GLN is read, its check digit is verified, and a contradiction between GLN and customer number goes to review.
+
+**Central rule for direct shipments** (configuration, numbers invented here):
+
+| Delivery country | Delivery number |
+|------------------|-----------------|
+| home country | 90010 |
+| other EU country | 90020 |
+| third country | 90030 |
+
+- A missing or unknown country goes to review. No country is assumed unless the partner's profile sets one because the partner never states it.
+- Special territories that belong to an EU country but differ for customs or tax (Helgoland, Büsingen, Canary Islands) are recognised by postcode and go to review. The list is configuration.
+
+## 6. Archive
+
+One folder per case, named by a unique case ID `<date>-<partner>-<number>`, on a configurable path:
+
+- the original mail as `.eml` (attachments included)
+- the import file
+- a record: profile and version, values with their source, issues, delivery state
+
+The administration app searches this archive by order number or customer.
+
+## 7. Delivery to the ERP
+
+- The import folder is reached over WebDAV (HTTPS) with a client certificate, without a mapped network drive. A plain folder is the second option.
+- File names carry the prefix `MAILEDI_` so they cannot collide with files of other systems. Existing files are never overwritten.
+- No test files go into a folder that the ERP imports from.
+- The service should use a technical ERP user with its own certificate, not a person's.
+
+## 8. Administration app
+
+- **Split view**: original on the left (PDF, table or mail text) with the recognised values highlighted, order fields on the right. Selecting a field shows where it came from and the other way round. Missing fields are red and can be taken over by clicking the value in the original.
+- **Set up a partner from an example mail**: drop the mail, say how the partner is recognised and which source counts, point at the values, set the fixed values, test with three to five mails including special cases, then activate in stages.
+- **Review list**: cases with their reason. Complete missing values and release, or change the profile and run the mail again.
+- **No profile list** with "create profile from this mail".
+- **Test**: run an example mail through a profile and preview the file without sending anything to the ERP.
+- Shows whether the service accepted each profile.
+
+The configuration lies in a shared folder that both the service and the app can reach, so the choice of server can change later.
+
+## 9. Technology
+
+- C# on .NET 10, Windows. Service as a Windows service with a signed installer.
+- Layers: domain and use cases without I/O; adapters for mail, readers, ERP format, storage; command line, service and app on top (see `docs/adr/0001-technology-stack.md`).
+- Apache License 2.0. The repository is public: no real company, partner, customer or server data (see `docs/real-data-check.md`).
+
+## 10. Order of work
+
+| Step | Content | State |
+|------|---------|-------|
+| 1 | Core and command line: an example mail becomes an import file | skeleton in place; mail text and CSV; output format provisional |
+| 2 | Real ERP format, PDF and Excel readers, first two partners | |
+| 3 | Mailbox and ERP delivery | |
+| 4 | Windows service with signed installer, trial run | |
+| 5 | Administration app | |
+| 6 | Optional: reading unknown mails with an AI service | |
+
+Step 6: AI results are **suggestions only**. They appear in the review view and a person confirms them; they never go to the ERP directly. It can be switched off, the provider is configurable, and it must be an approved provider under the company's AI and data protection rules.
+
+## 11. Open points
+
+| Point | Needed for |
+|-------|------------|
+| Current XSD of the ERP import format and a successfully imported example file | step 2; until then the XML is a placeholder |
+| Example mails of the first partners, and the rules of the previous automation | step 2 |
+| How each partner with several CSV files marks the relevant one (name or content) | step 2 |
+| Which server runs the service; it needs the configuration folder, the ERP folder and internet access | step 3 |
+| Write test against the ERP folder outside the import path (reading is proven) | step 3 |
+| Whether and how often the ERP picks files up from the import folder | step 3 |
+| Exact order number duplicate rule (per partner or across partners) | step 2; currently per partner |

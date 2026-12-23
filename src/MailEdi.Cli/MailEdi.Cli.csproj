@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="System.CommandLine" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="..\..\LICENSE" CopyToOutputDirectory="PreserveNewest" Link="licenses\LICENSE.txt" />
+    <None Include="..\..\NOTICE" CopyToOutputDirectory="PreserveNewest" Link="licenses\NOTICE.txt" />
+    <None Include="..\..\THIRD-PARTY-NOTICES.md" CopyToOutputDirectory="PreserveNewest" Link="licenses\THIRD-PARTY-NOTICES.md" />
+    <None Include="..\..\MIT-LICENSES.txt" CopyToOutputDirectory="PreserveNewest" Link="licenses\MIT-LICENSES.txt" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\MailEdi.Application\MailEdi.Application.csproj" />
+    <ProjectReference Include="..\MailEdi.Domain\MailEdi.Domain.csproj" />
+    <ProjectReference Include="..\MailEdi.Mail.Mime\MailEdi.Mail.Mime.csproj" />
+    <ProjectReference Include="..\MailEdi.Export.Xml\MailEdi.Export.Xml.csproj" />
+    <ProjectReference Include="..\MailEdi.Storage.Files\MailEdi.Storage.Files.csproj" />
+  </ItemGroup>
+</Project>

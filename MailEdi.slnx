@@ -1,0 +1,16 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/MailEdi.Application/MailEdi.Application.csproj" />
+    <Project Path="src/MailEdi.Cli/MailEdi.Cli.csproj" />
+    <Project Path="src/MailEdi.Domain/MailEdi.Domain.csproj" />
+    <Project Path="src/MailEdi.Export.Xml/MailEdi.Export.Xml.csproj" />
+    <Project Path="src/MailEdi.Mail.Mime/MailEdi.Mail.Mime.csproj" />
+    <Project Path="src/MailEdi.Storage.Files/MailEdi.Storage.Files.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/MailEdi.Application.Tests/MailEdi.Application.Tests.csproj" />
+    <Project Path="tests/MailEdi.Architecture.Tests/MailEdi.Architecture.Tests.csproj" />
+    <Project Path="tests/MailEdi.Cli.Tests/MailEdi.Cli.Tests.csproj" />
+    <Project Path="tests/MailEdi.Domain.Tests/MailEdi.Domain.Tests.csproj" />
+  </Folder>
+</Solution>
