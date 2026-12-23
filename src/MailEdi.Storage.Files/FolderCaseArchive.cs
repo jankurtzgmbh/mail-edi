@@ -21,14 +21,10 @@ public sealed class FolderCaseArchive(string root, TimeProvider time) : ICaseArc
         await using var guard = new FileStream(
             Path.Combine(root, ".lock"), FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
 
-        var duplicate = record.Status == CaseStatus.Delivering && await IsKnownOrderAsync(record, cancellationToken);
-        if (duplicate)
+        var duplicate = record.Status == CaseStatus.Delivering ? await FindDuplicateAsync(record, cancellationToken) : null;
+        if (duplicate is not null)
         {
-            record = record with
-            {
-                Status = CaseStatus.Review,
-                Issues = [.. record.Issues, new(IssueCode.DuplicateOrder, record.OrderNumber ?? "")],
-            };
+            record = record with { Status = CaseStatus.Review, Issues = [.. record.Issues, duplicate] };
         }
 
         var caseId = NextCaseId(record.PartnerId);
@@ -49,21 +45,32 @@ public sealed class FolderCaseArchive(string root, TimeProvider time) : ICaseArc
         await WriteRecordAsync(folder, record with { Status = CaseStatus.Delivered }, cancellationToken);
     }
 
-    private async Task<bool> IsKnownOrderAsync(CaseRecord record, CancellationToken cancellationToken)
+    private async Task<Issue?> FindDuplicateAsync(CaseRecord record, CancellationToken cancellationToken)
     {
         foreach (var folder in Directory.GetDirectories(root, $"*-{record.PartnerId}-*"))
         {
             var other = await ReadRecordAsync(folder, cancellationToken);
-            if (other.Status is CaseStatus.Delivering or CaseStatus.Delivered
-                && other.PartnerId == record.PartnerId
-                && other.Stage == record.Stage
+            if (other.Status is not (CaseStatus.Delivering or CaseStatus.Delivered)
+                || other.PartnerId != record.PartnerId
+                || other.Stage != record.Stage)
+            {
+                continue;
+            }
+
+            if (record.OrderNumber is not null
                 && string.Equals(other.OrderNumber, record.OrderNumber, StringComparison.OrdinalIgnoreCase))
             {
-                return true;
+                return new(IssueCode.DuplicateOrder, record.OrderNumber);
+            }
+
+            // Without an order number the mail itself must not be delivered twice.
+            if (record.MessageId.Length > 0 && other.MessageId == record.MessageId)
+            {
+                return new(IssueCode.DuplicateMail);
             }
         }
 
-        return false;
+        return null;
     }
 
     private string NextCaseId(string partnerId)

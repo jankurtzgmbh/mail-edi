@@ -5,9 +5,9 @@ namespace MailEdi.Application.Ports;
 public interface ICaseArchive
 {
     /// <summary>
-    /// Stores a new case and returns its ID. If the record has an order number that the same partner already
-    /// delivered, or may have delivered, in the same stage, the case is stored for review instead and
-    /// <see cref="StoredCase.Duplicate"/> is set. Check and storing happen as one step.
+    /// Stores a new case and returns its ID. If a record that is to be delivered repeats the mail or the order
+    /// number of a case the same partner already delivered, or may have delivered, in the same stage, it is stored
+    /// for review instead and <see cref="StoredCase.Duplicate"/> says why. Check and storing happen as one step.
     /// </summary>
     Task<StoredCase> AddAsync(CaseRecord record, ReadOnlyMemory<byte> mail, CancellationToken cancellationToken);
 

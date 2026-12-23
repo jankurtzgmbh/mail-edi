@@ -46,42 +46,71 @@ public sealed class OrderAssemblerTests
     }
 
     [Fact]
-    public void MissingFileGivesNoOrder() =>
-        Codes(Assemble(("stock.csv", Csv))).ShouldContain(IssueCode.AttachmentMissing);
+    public void MissingFileGivesNoOrder()
+    {
+        var result = Assemble(("stock.csv", Csv));
+
+        result.Order.ShouldBeNull();
+        Codes(result).ShouldContain(IssueCode.AttachmentMissing);
+    }
 
     [Fact]
-    public void TwoMatchingFilesGiveNoOrder() =>
-        Codes(Assemble(("order-1.csv", Csv), ("order-2.csv", Csv))).ShouldContain(IssueCode.AttachmentAmbiguous);
+    public void TwoMatchingFilesGiveNoOrder()
+    {
+        var result = Assemble(("order-1.csv", Csv), ("order-2.csv", Csv));
+
+        result.Order.ShouldBeNull();
+        Codes(result).ShouldContain(IssueCode.AttachmentAmbiguous);
+    }
 
     [Theory]
     [InlineData("0")]
     [InlineData("1,5")]
     [InlineData("")]
-    public void InvalidQuantityGivesNoOrder(string quantity)
+    public void InvalidQuantityStaysEmptyWithANote(string quantity)
     {
         var csv = Csv.Replace(";A-1;2", ";A-1;" + quantity, StringComparison.Ordinal);
 
-        var result = Assemble(("order.csv", csv));
+        var (order, _) = Assemble(("order.csv", csv));
 
-        result.Order.ShouldBeNull();
-        Codes(result).ShouldContain(IssueCode.QuantityInvalid);
+        order.ShouldNotBeNull();
+        order.Lines.ShouldHaveSingleItem().Quantity.ShouldBeNull();
+        order.Notes.Select(n => n.Code).ShouldContain(IssueCode.QuantityInvalid);
     }
 
     [Fact]
-    public void RowsThatDisagreeGiveNoOrder()
+    public void ValuesThatDisagreeStayEmptyWithANote()
     {
         var csv = Csv + "B-2;\"Beispiel; Erika\";Weg 1;12345;Stadt;A-2;1\n";
 
-        Codes(Assemble(("order.csv", csv))).ShouldContain(IssueCode.ValueAmbiguous);
+        var (order, _) = Assemble(("order.csv", csv));
+
+        order.ShouldNotBeNull();
+        order.OrderNumber.ShouldBeNull();
+        order.Notes.Select(n => n.Code).ShouldContain(IssueCode.ValueAmbiguous);
+    }
+
+    [Fact]
+    public void ProfileCanHoldOrdersWithACertainNote()
+    {
+        var strict = Profile with { HoldOn = [IssueCode.QuantityInvalid] };
+        var csv = Csv.Replace(";A-1;2", ";A-1;", StringComparison.Ordinal);
+
+        Assemble(strict, ("order.csv", csv)).Order.ShouldBeNull();
     }
 
     private static IEnumerable<IssueCode> Codes((Order? Order, Extraction.Extraction Read) result) =>
         result.Read.Issues.Select(i => i.Code);
 
-    private static (Order? Order, Extraction.Extraction Read) Assemble(params (string Name, string Text)[] files)
+    private static (Order? Order, Extraction.Extraction Read) Assemble(params (string Name, string Text)[] files) =>
+        Assemble(Profile, files);
+
+    private static (Order? Order, Extraction.Extraction Read) Assemble(
+        PartnerProfile profile,
+        params (string Name, string Text)[] files)
     {
         var attachments = files.Select(f => new Attachment(f.Name, Encoding.UTF8.GetBytes(f.Text))).ToList();
         var mail = new InboundMail("id", "a@example.com", "Order", false, "", attachments, Array.Empty<byte>());
-        return OrderAssembler.Assemble(mail, Profile, Configuration);
+        return OrderAssembler.Assemble(mail, profile, Configuration);
     }
 }

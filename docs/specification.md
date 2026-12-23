@@ -21,7 +21,8 @@ The application is **neutral**: nothing company- or partner-specific is in the c
 
 | # | Principle |
 |---|-----------|
-| P1 | **Never guess.** If a mandatory value is missing or ambiguous, no import file is written and the case goes to review. |
+| P1 | **Touchless.** An order reaches the ERP system without anybody handling it here. Every order is checked in the ERP anyway, so a problem travels with the order as a note instead of stopping it. |
+| P1a | **Never invent.** A value that is missing or ambiguous stays empty. Nothing is filled in by guesswork. |
 | P2 | Configuration over code. A new partner is a new profile, not a new program version. New kinds of input (for example scanned documents) need a new building block. |
 | P3 | Every value is traceable to the place it was read from. |
 | P4 | Inputs, output format and delivery are exchangeable (mail source, readers, ERP exporter, import folder). |
@@ -38,8 +39,8 @@ The application is **neutral**: nothing company- or partner-specific is in the c
 
 | Tag | Meaning | Mail marked as read |
 |-----|---------|---------------------|
-| processed | import file delivered | yes |
-| review | a person has to look at it | no |
+| processed | import file delivered, with or without notes | yes |
+| review | the order is held (section 3.3) | no |
 | query | a reply or question, not an order | no |
 | no profile | unknown sender | no |
 
@@ -51,12 +52,26 @@ The tag is set only after the import file is safely in the folder. The subject o
 2. Recognise replies (`AW:`/`RE:` subject, reply headers). They become **query**, never an order, and can be forwarded to the sales office.
 3. Read the fields and order lines from the sources the profile names.
 4. Determine customer and delivery number (section 5).
-5. Check mandatory fields and duplicate order numbers.
+5. Turn problems into notes; hold only what is no usable order (section 3.3). Check for duplicates.
 6. Archive the case, write the import file, deliver it, tag the mail.
 
 Mails without a profile stay where they are. Whether a notification is sent for them is configurable.
 
-### 3.3 Sources
+### 3.3 Notes and holds
+
+| Always held | Why |
+|-------------|-----|
+| reply or question | not an order |
+| unknown sender, several matching profiles, profile in draft | the customer is not certain |
+| no order line with an item number (also: expected file missing or ambiguous) | nothing usable to enter |
+| order number or mail already delivered | would create a second order |
+| a file the ERP does not accept | cannot arrive (see open points) |
+
+Everything else is a **note** on the order: missing or ambiguous fields, an invalid quantity, an unknown country, a special territory, a rule that matches only partly. The affected value stays empty. A profile can name notes that hold the orders of that partner (`holdOn`).
+
+Looking at any case here stays possible; it is not a required step.
+
+### 3.4 Sources
 
 A profile may combine several:
 
@@ -66,7 +81,7 @@ A profile may combine several:
 | PDF attachment | labels and table columns |
 | CSV or Excel attachment | column headers |
 
-If several attachments exist, the profile says which one counts (file name pattern or column headers). If the expected file is missing or matches more than once, the case goes to review. Partners who send only a mail without attachment are covered by the mail text source.
+If several attachments exist, the profile says which one counts (file name pattern or column headers). If the expected file is missing or matches more than once, no file is picked and the case is held. Partners who send only a mail without attachment are covered by the mail text source.
 
 ## 4. Partner profiles
 
@@ -91,10 +106,10 @@ The numbers are determined from the values read, per partner.
 | Check | Result |
 |-------|--------|
 | recipient **and** street match the warehouse | warehouse order with its delivery number |
-| only one of them matches | **review** |
+| only one of them matches | delivery number empty, note |
 | neither matches | direct shipment, central rule below |
 
-Before comparing, case, repeated blanks, punctuation and `str.`/`straße` are levelled. Rules may use any field that was read (GLN, country, subject, a keyword). The review view shows which rule applied. If a GLN is read, its check digit is verified, and a contradiction between GLN and customer number goes to review.
+Before comparing, case, repeated blanks, punctuation and `str.`/`straße` are levelled. Rules may use any field that was read (GLN, country, subject, a keyword). The review view shows which rule applied. If a GLN is read, its check digit is verified, and a contradiction between GLN and customer number becomes a note.
 
 **Central rule for direct shipments** (configuration, numbers invented here):
 
@@ -104,8 +119,8 @@ Before comparing, case, repeated blanks, punctuation and `str.`/`straße` are le
 | other EU country | 90020 |
 | third country | 90030 |
 
-- A missing or unknown country goes to review. No country is assumed unless the partner's profile sets one because the partner never states it.
-- Special territories that belong to an EU country but differ for customs or tax (Helgoland, Büsingen, Canary Islands) are recognised by postcode and go to review. The list is configuration.
+- With a missing or unknown country the delivery number stays empty, with a note. No country is assumed unless the partner's profile sets one because the partner never states it.
+- Special territories that belong to an EU country but differ for customs or tax (Helgoland, Büsingen, Canary Islands) are recognised by postcode; their delivery number stays empty, with a note. The list is configuration.
 
 ## 6. Archive
 
@@ -128,7 +143,7 @@ The administration app searches this archive by order number or customer.
 
 - **Split view**: original on the left (PDF, table or mail text) with the recognised values highlighted, order fields on the right. Selecting a field shows where it came from and the other way round. Missing fields are red and can be taken over by clicking the value in the original.
 - **Set up a partner from an example mail**: drop the mail, say how the partner is recognised and which source counts, point at the values, set the fixed values, test with three to five mails including special cases, then activate in stages.
-- **Review list**: cases with their reason. Complete missing values and release, or change the profile and run the mail again.
+- **Review list**: held cases and delivered cases with notes. Complete missing values and release, or change the profile and run the mail again.
 - **No profile list** with "create profile from this mail".
 - **Test**: run an example mail through a profile and preview the file without sending anything to the ERP.
 - Shows whether the service accepted each profile.
@@ -152,7 +167,7 @@ The configuration lies in a shared folder that both the service and the app can 
 | 5 | Administration app | |
 | 6 | Optional: reading unknown mails with an AI service | |
 
-Step 6: AI results are **suggestions only**. They appear in the review view and a person confirms them; they never go to the ERP directly. It can be switched off, the provider is configurable, and it must be an approved provider under the company's AI and data protection rules.
+Step 6: values read by AI take the same way as all others, **marked as suggestions** by a note. No order becomes effective without the check in the ERP, which always follows. It can be switched off, the provider is configurable, and it must be an approved provider under the company's AI and data protection rules.
 
 ## 11. Open points
 
@@ -164,4 +179,5 @@ Step 6: AI results are **suggestions only**. They appear in the review view and 
 | Which server runs the service; it needs the configuration folder, the ERP folder and internet access | step 3 |
 | Write test against the ERP folder outside the import path (reading is proven) | step 3 |
 | Whether and how often the ERP picks files up from the import folder | step 3 |
+| Whether the ERP accepts a file with empty mandatory fields, and in which field the person there sees the notes | step 2; depends on the XSD and the example file |
 | Exact order number duplicate rule (per partner or across partners) | step 2; currently per partner |

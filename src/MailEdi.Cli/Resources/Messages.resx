@@ -24,4 +24,6 @@
   <data name="Issue_RuleOnlyPartlyMatches" xml:space="preserve"><value>Regel „{0}“ passt nur teilweise.</value></data>
   <data name="Issue_SeveralRulesMatch" xml:space="preserve"><value>Mehrere Regeln passen: {0}</value></data>
   <data name="Issue_DuplicateOrder" xml:space="preserve"><value>Bestellnummer {0} wurde schon verarbeitet.</value></data>
+  <data name="Issue_DuplicateMail" xml:space="preserve"><value>Diese E-Mail wurde schon verarbeitet.</value></data>
+  <data name="Label_Note" xml:space="preserve"><value>Hinweis:</value></data>
 </root>

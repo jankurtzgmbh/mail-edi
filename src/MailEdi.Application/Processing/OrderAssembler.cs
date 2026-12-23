@@ -5,7 +5,10 @@ using MailEdi.Domain;
 
 namespace MailEdi.Application.Processing;
 
-/// <summary>Turns a mail into an order according to a profile, or into the list of reasons why it cannot.</summary>
+/// <summary>
+/// Turns a mail into an order according to a profile. Problems become notes on the order; only a problem that
+/// holds the order (<see cref="PartnerProfile.Holds"/>) leaves it out. Values are never invented.
+/// </summary>
 public static class OrderAssembler
 {
     private static readonly string[] Mandatory =
@@ -29,32 +32,28 @@ public static class OrderAssembler
             .Where(f => !values.ContainsKey(f) && !issues.Any(i => i.Subject == f))
             .Select(f => new Issue(IssueCode.ValueMissing, f)));
         var country = ResolveCountry(values, profile, configuration, issues);
-        if (lines.Count == 0 && issues.Count == 0)
+        if (!lines.Any(l => l.ItemNumber.Length > 0))
         {
             issues.Add(new(IssueCode.NoOrderLines));
         }
 
-        Order? order = null;
-        if (issues.Count == 0)
+        string Value(string field) => values.GetValueOrDefault(field)?.Value ?? "";
+        var shipTo = new Address(
+            Value(OrderFields.Name),
+            Value(OrderFields.Street),
+            Value(OrderFields.PostCode),
+            Value(OrderFields.City),
+            country ?? "");
+        var result = AssignmentResolver.Resolve(
+            profile.CustomerNumber, profile.Rules, configuration.DeliveryRules, values, shipTo);
+        if (result.Issue is not null)
         {
-            var shipTo = new Address(
-                values[OrderFields.Name].Value,
-                values[OrderFields.Street].Value,
-                values[OrderFields.PostCode].Value,
-                values[OrderFields.City].Value,
-                country!);
-            var result = AssignmentResolver.Resolve(
-                profile.CustomerNumber, profile.Rules, configuration.DeliveryRules, values, shipTo);
-            if (result.Assignment is null)
-            {
-                issues.Add(result.Issue!);
-            }
-            else
-            {
-                order = new(values[OrderFields.OrderNumber].Value, shipTo, result.Assignment, lines);
-            }
+            issues.Add(result.Issue);
         }
 
+        var order = issues.Any(i => profile.Holds(i.Code))
+            ? null
+            : new Order(values.GetValueOrDefault(OrderFields.OrderNumber)?.Value, shipTo, result.Assignment, lines, issues);
         return (order, new(values, lines, issues));
     }
 

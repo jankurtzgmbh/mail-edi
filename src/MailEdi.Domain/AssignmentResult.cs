@@ -1,4 +1,4 @@
 namespace MailEdi.Domain;
 
-/// <summary>Either an assignment or the reason why there is none.</summary>
-public sealed record AssignmentResult(Assignment? Assignment, Issue? Issue);
+/// <summary>The assignment as far as it can be determined, and the reason if it is incomplete.</summary>
+public sealed record AssignmentResult(Assignment Assignment, Issue? Issue);

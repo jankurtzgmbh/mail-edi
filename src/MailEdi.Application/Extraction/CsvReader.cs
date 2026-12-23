@@ -33,24 +33,26 @@ public static class CsvReader
         var rows = CsvText.Parse(Decode(file.Content.Span), source.Delimiter);
         if (rows.Count < 2)
         {
-            issues.Add(new(IssueCode.NoOrderLines, file.FileName));
             return [];
         }
 
         var header = rows[0].Cells.ToList();
+        int Column(string name) =>
+            header.Count(h => string.Equals(h, name, StringComparison.OrdinalIgnoreCase)) == 1
+                ? header.FindIndex(h => string.Equals(h, name, StringComparison.OrdinalIgnoreCase))
+                : -1;
+        static string Cell(IReadOnlyList<string> cells, int index) => index < cells.Count ? cells[index] : "";
+
         var missing = source.Fields.Values.Prepend(source.QuantityColumn).Prepend(source.ItemNumberColumn)
-            .Where(column => header.Count(h => string.Equals(h, column, StringComparison.OrdinalIgnoreCase)) != 1)
+            .Where(column => Column(column) < 0)
             .ToList();
-        if (missing.Count > 0)
+        issues.AddRange(missing.Select(column => new Issue(IssueCode.ColumnMissing, column)));
+        ReadFields(file.FileName, rows.Skip(1).ToList(), source, Column, values, issues);
+        if (Column(source.ItemNumberColumn) < 0 || Column(source.QuantityColumn) < 0)
         {
-            issues.AddRange(missing.Select(column => new Issue(IssueCode.ColumnMissing, column)));
             return [];
         }
 
-        int Column(string name) => header.FindIndex(h => string.Equals(h, name, StringComparison.OrdinalIgnoreCase));
-        static string Cell(IReadOnlyList<string> cells, int index) => index < cells.Count ? cells[index] : "";
-
-        ReadFields(file.FileName, rows.Skip(1).ToList(), source, Column, values, issues);
         var lines = new List<OrderLine>();
         foreach (var (line, cells) in rows.Skip(1))
         {
@@ -60,14 +62,14 @@ public static class CsvReader
             {
                 issues.Add(new(IssueCode.ValueMissing, source.ItemNumberColumn));
             }
-            else if (!int.TryParse(quantity, NumberStyles.None, CultureInfo.InvariantCulture, out var count) || count <= 0)
+
+            int? count = int.TryParse(quantity, NumberStyles.None, CultureInfo.InvariantCulture, out var n) && n > 0 ? n : null;
+            if (count is null)
             {
                 issues.Add(new(IssueCode.QuantityInvalid, quantity));
             }
-            else
-            {
-                lines.Add(new(item, count, file.FileName, line));
-            }
+
+            lines.Add(new(item, count, file.FileName, line));
         }
 
         return lines;
@@ -84,6 +86,11 @@ public static class CsvReader
         foreach (var (field, name) in source.Fields)
         {
             var index = column(name);
+            if (index < 0)
+            {
+                continue;
+            }
+
             var found = rows
                 .Select(r => new ReadValue(index < r.Cells.Count ? r.Cells[index] : "", fileName, r.Line))
                 .DistinctBy(v => v.Value)

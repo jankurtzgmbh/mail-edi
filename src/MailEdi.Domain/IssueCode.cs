@@ -1,6 +1,9 @@
 namespace MailEdi.Domain;
 
-/// <summary>Why a case needs a person. The German texts are in the resources of the user interface.</summary>
+/// <summary>
+/// What is wrong with a mail: a note on the order, or a reason to hold it (specification section 3.3).
+/// The German texts are in the resources of the user interface.
+/// </summary>
 public enum IssueCode
 {
     SeveralProfiles,
@@ -17,4 +20,5 @@ public enum IssueCode
     RuleOnlyPartlyMatches,
     SeveralRulesMatch,
     DuplicateOrder,
+    DuplicateMail,
 }
