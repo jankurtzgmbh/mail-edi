@@ -3,6 +3,7 @@ using System.Globalization;
 using MailEdi.Application.Processing;
 using MailEdi.Cli.Resources;
 using MailEdi.Documents;
+using MailEdi.Domain;
 using MailEdi.Export.Xml;
 using MailEdi.Mail.Mime;
 using MailEdi.Storage.Files;
@@ -39,7 +40,7 @@ public static class CommandLineApp
             var message = new MimeMailParser().Parse(await File.ReadAllBytesAsync(result.GetValue(mail)!, token));
             var processor = new MailProcessor(
                 new DocumentReader(),
-                new PreviewXmlExporter(),
+                new SalesOrderXmlExporter(configuration.ErpFormat, IssueText),
                 new FolderCaseArchive(result.GetValue(archive)!, TimeProvider.System),
                 new FolderOrderDestination(result.GetValue(import)!, result.GetValue(trial)!));
             var processed = await processor.ProcessAsync(message, configuration, token);
@@ -47,7 +48,7 @@ public static class CommandLineApp
             output.WriteLine($"{processed.CaseId}: {Messages.Get("Status_" + processed.Status)}");
             foreach (var issue in processed.Issues)
             {
-                var text = string.Format(CultureInfo.CurrentCulture, Messages.Get("Issue_" + issue.Code), issue.Subject);
+                var text = IssueText(issue);
                 var label = processed.Status == CaseStatus.Delivered ? Messages.Get("Label_Note") + " " : "";
                 output.WriteLine("  " + label + text);
             }
@@ -62,6 +63,9 @@ public static class CommandLineApp
         };
         return await root.Parse(args).InvokeAsync(new InvocationConfiguration { Output = output, Error = error });
     }
+
+    private static string IssueText(Issue issue) =>
+        string.Format(CultureInfo.CurrentCulture, Messages.Get("Issue_" + issue.Code), issue.Subject);
 
     private static Option<string> Required(string name, string description) =>
         new(name) { Required = true, Description = description };

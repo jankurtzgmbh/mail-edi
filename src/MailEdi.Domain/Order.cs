@@ -6,4 +6,5 @@ public sealed record Order(
     Address ShipTo,
     Assignment Assignment,
     IReadOnlyList<OrderLine> Lines,
-    IReadOnlyList<Issue> Notes);
+    IReadOnlyList<Issue> Notes,
+    string? OrderType = null);

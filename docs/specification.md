@@ -68,7 +68,7 @@ Mails without a profile stay where they are. Whether a notification is sent for 
 | a mandatory field is empty and has no default | the ERP would reject the file |
 | a file the ERP does not accept | cannot arrive (see open points) |
 
-**Mandatory fields** are configuration (`requiredFields`): the fields the ERP does not accept empty. So far only the delivery country is known; the full list follows from the XSD.
+**Mandatory fields** are configuration (`requiredFields`): the fields the ERP does not accept empty. So far only the delivery country is known. The import schema marks every element as optional, so it does not tell; the list grows from what the ERP rejects.
 
 **Defaults** are per partner (`defaults`), for example the country. They apply only if the mail does not state the value at all, never if it is stated but unknown or contradictory, and every use is a note.
 
@@ -94,6 +94,22 @@ How tables are read:
 - The table ends before the first row that starts with the profile's `endOfTable`, for example the totals.
 - In a PDF the table may run over several pages. Rows with neither item nor quantity continue a description. A row without quantity whose item cell holds several words is taken for a footer or remark: it is left out and named in a note.
 - A damaged or password protected file holds the order.
+
+### 3.5 Import file
+
+The ERP exporter writes one sales order per file. A value that is not known is left out. The import schema belongs to the ERP system and is not part of this repository.
+
+| Order | Element below `SalesOrder` |
+|-------|----------------------------|
+| order number | `customerOrderData/purchaseOrder` |
+| customer number | `customerData/CustomerPartner/number` |
+| recipient, street, city, postcode, country | `deliveryCustomerData/name`, `…/addressData` |
+| delivery number | `deliveryCustomerData/CustomerPartner/number` |
+| order type (partner profile, `orderType`) | `Type/code` |
+| notes, one per line | `EntityExtensions/<noteElement>` |
+| order lines: position, quantity, item number | `Details/number`, `…/totalQuantity/amount`, `…/Item/number` |
+
+Namespace, root element and the note field differ between installations and are configured in `global.json` under `erpFormat`. `noteLayout` is `Value` for a plain text field and `Texts` for a multilingual one.
 
 ## 4. Partner profiles
 
@@ -172,8 +188,8 @@ The configuration lies in a shared folder that both the service and the app can 
 
 | Step | Content | State |
 |------|---------|-------|
-| 1 | Core and command line: an example mail becomes an import file | skeleton in place; output format provisional |
-| 2 | Real ERP format, PDF and Excel readers, first two partners | readers in place; format and partners open |
+| 1 | Core and command line: an example mail becomes an import file | in place |
+| 2 | Real ERP format, PDF and Excel readers, first two partners | readers and import file in place; test import and partners open |
 | 3 | Mailbox and ERP delivery | |
 | 4 | Windows service with signed installer, trial run | |
 | 5 | Administration app | |
@@ -185,12 +201,12 @@ Step 6: values read by AI take the same way as all others, **marked as suggestio
 
 | Point | Needed for |
 |-------|------------|
-| Current XSD of the ERP import format and a successfully imported example file | step 2; until then the XML is a placeholder |
+| A successfully imported example file, or a test import: date format, order type codes, content type of texts, element of the delivery number | step 2; until then the mapping in section 3.5 is an assumption |
 | Example mails of the first partners, and the rules of the previous automation | step 2 |
 | How each partner with several CSV files marks the relevant one (name or content) | step 2 |
 | Whether partners state the delivery address as a block without labels in a PDF, and scanned PDFs without text (both not read yet) | step 2; depends on the example mails |
 | Which server runs the service; it needs the configuration folder, the ERP folder and internet access | step 3 |
 | Write test against the ERP folder outside the import path (reading is proven) | step 3 |
 | Whether and how often the ERP picks files up from the import folder | step 3 |
-| Which fields the ERP requires (known: country), and in which field the person there sees the notes | step 2; depends on the XSD and the example file |
+| Which fields the ERP requires (known: country), and in which field the person there sees the notes | step 2; depends on the test import |
 | Exact order number duplicate rule (per partner or across partners) | step 2; currently per partner |

@@ -13,6 +13,13 @@
     ]
   },
   "requiredFields": ["Country"],
+  "erpFormat": {
+    "namespace": "urn:example:erp:sales-order",
+    "rootElement": "erp",
+    "noteElement": "INTERNAL_NOTE",
+    "noteLayout": "Texts",
+    "noteLanguage": "de"
+  },
   "countryNames": {
     "DE": "DE", "Deutschland": "DE",
     "AT": "AT", "Österreich": "AT",

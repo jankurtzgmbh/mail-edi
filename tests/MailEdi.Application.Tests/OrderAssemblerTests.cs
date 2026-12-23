@@ -34,7 +34,8 @@ public sealed class OrderAssemblerTests
         new("DE", new[] { "DE" }, "90010", "90020", "90030", []),
         new Dictionary<string, string> { ["Deutschland"] = "DE", ["DE"] = "DE" },
         [Profile],
-        [OrderFields.Country]);
+        [OrderFields.Country],
+        new("urn:example:erp", "erp", "NOTE", NoteLayout.Value));
 
     [Fact]
     public void ReadsOrderFromTheRelevantCsvFile()

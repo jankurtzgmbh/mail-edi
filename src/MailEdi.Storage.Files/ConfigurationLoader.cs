@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Xml;
 using MailEdi.Application.Profiles;
 using MailEdi.Domain;
 
@@ -26,7 +27,8 @@ public static class ConfigurationLoader
             profiles.Add(profile);
         }
 
-        return new(global.DeliveryRules, global.CountryNames, profiles, global.RequiredFields);
+        ValidateErpFormat(global.ErpFormat, Path.Combine(root, "global.json"));
+        return new(global.DeliveryRules, global.CountryNames, profiles, global.RequiredFields, global.ErpFormat);
     }
 
     private static void Validate(PartnerProfile profile, string folderName, string path)
@@ -34,6 +36,7 @@ public static class ConfigurationLoader
         var problem =
             !string.Equals(profile.Id, folderName, StringComparison.Ordinal) ? "id differs from the folder name"
             : profile.Senders.Count == 0 ? "no sender"
+            : profile.OrderType is { } type && string.IsNullOrWhiteSpace(type) ? "empty order type"
             : string.IsNullOrWhiteSpace(profile.CustomerNumber) ? "no customer number"
             : profile.MailTextLabels.Values.Any(string.IsNullOrWhiteSpace) ? "empty label"
             : profile.Items.Labels?.Values.Any(string.IsNullOrWhiteSpace) == true ? "empty PDF label"
@@ -46,6 +49,24 @@ public static class ConfigurationLoader
         if (problem is not null)
         {
             throw new ConfigurationException($"{path}: {problem}");
+        }
+    }
+
+    private static void ValidateErpFormat(ErpFormat format, string path)
+    {
+        if (string.IsNullOrWhiteSpace(format.Namespace))
+        {
+            throw new ConfigurationException($"{path}: erpFormat needs a namespace");
+        }
+
+        try
+        {
+            XmlConvert.VerifyNCName(format.RootElement);
+            XmlConvert.VerifyNCName(format.NoteElement);
+        }
+        catch (Exception exception) when (exception is XmlException or ArgumentException)
+        {
+            throw new ConfigurationException($"{path}: erpFormat has an invalid element name", exception);
         }
     }
 
@@ -80,5 +101,6 @@ public static class ConfigurationLoader
     private sealed record GlobalFile(
         DeliveryRules DeliveryRules,
         IReadOnlyDictionary<string, string> CountryNames,
-        IReadOnlyList<string> RequiredFields);
+        IReadOnlyList<string> RequiredFields,
+        ErpFormat ErpFormat);
 }
