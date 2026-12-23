@@ -10,6 +10,9 @@ public static class OrderFields
     public const string City = "City";
     public const string Country = "Country";
     public const string OrderDate = "OrderDate";
+    public const string Phone = "Phone";
+    public const string Mail = "Mail";
+    public const string Mobile = "Mobile";
 
     // Not read from the mail, but the configuration can require them as well.
     public const string DeliveryNumber = "DeliveryNumber";

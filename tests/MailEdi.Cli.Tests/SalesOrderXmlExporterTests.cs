@@ -108,6 +108,27 @@ public sealed class SalesOrderXmlExporterTests
         root.Descendants(Erp + "date").Single().Element(Erp + "value")!.Value.ShouldBe("2026-01-31");
     }
 
+    [Fact]
+    public void DeliveryContactGoesIntoTheConfiguredElementBeforeTheLines()
+    {
+        var format = Format with { Contact = new("CONTACT", "phone", "mail", "mobile") };
+        var order = Complete with { Contact = new("", "erika@example.com", "0000 2") };
+
+        var salesOrder = Export(format, order).Element(Erp + "SalesOrder")!;
+
+        var names = salesOrder.Elements().Select(e => e.Name.LocalName).ToList();
+        names.IndexOf("CONTACT").ShouldBe(names.IndexOf("Details") - 1);
+        salesOrder.Element(Erp + "CONTACT")!.Elements().Select(e => e.Name.LocalName).ShouldBe(["mail", "mobile"]);
+    }
+
+    [Fact]
+    public void WithoutContactSettingNoContactIsWritten()
+    {
+        var root = Export(Format, Complete with { Contact = new("1", "2", "3") });
+
+        root.Descendants(Erp + "CONTACT").ShouldBeEmpty();
+    }
+
     private static XElement Export(ErpFormat format, Order order)
     {
         var exporter = new SalesOrderXmlExporter(format, issue => $"{issue.Code} {issue.Subject}");

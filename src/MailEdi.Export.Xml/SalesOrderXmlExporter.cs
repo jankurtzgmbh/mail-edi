@@ -37,6 +37,7 @@ public sealed class SalesOrderXmlExporter(ErpFormat format, Func<Issue, string> 
             Group("invoicingPartyData", Group("Partner", Text("number", order.InvoicingPartyNumber))),
             Group("Type", Text("code", order.OrderType)),
             Group("EntityExtensions", Notes(order.Notes)),
+            Contact(order.Contact),
             order.Lines.Select((line, index) => Line(line, index, order.ItemIdentifier)).ToList());
 
         var document = new XDocument(new XElement(
@@ -73,6 +74,15 @@ public sealed class SalesOrderXmlExporter(ErpFormat format, Func<Issue, string> 
                 Group("Country", Text("isoCode", order.ShipTo.CountryCode))),
             number);
     }
+
+    private XElement? Contact(DeliveryContact? contact) =>
+        format.Contact is not { } names || contact is null
+            ? null
+            : Group(
+                names.Element,
+                Text(names.Phone, contact.Phone),
+                Text(names.Mail, contact.Mail),
+                Text(names.Mobile, contact.Mobile));
 
     private XElement? Line(OrderLine line, int index, ItemIdentifier identifier) => Group(
         "Details",

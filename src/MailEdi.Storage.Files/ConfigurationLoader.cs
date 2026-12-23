@@ -70,6 +70,13 @@ public static class ConfigurationLoader
         {
             XmlConvert.VerifyNCName(format.RootElement);
             XmlConvert.VerifyNCName(format.NoteElement);
+            if (format.Contact is { } contact)
+            {
+                XmlConvert.VerifyNCName(contact.Element);
+                XmlConvert.VerifyNCName(contact.Phone);
+                XmlConvert.VerifyNCName(contact.Mail);
+                XmlConvert.VerifyNCName(contact.Mobile);
+            }
         }
         catch (Exception exception) when (exception is XmlException or ArgumentException)
         {
