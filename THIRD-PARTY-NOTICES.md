@@ -9,7 +9,7 @@
 | MimeKit.Cryptography | 5.2.0 | MIT | comes with MimeKit | Signed and encrypted messages |
 | BouncyCastle.Cryptography | 2.7.0 | MIT | comes with MimeKit | Cryptography |
 | System.Security.Cryptography.Pkcs | 10.0.16 | MIT | comes with MimeKit | Cryptographic message formats |
-| System.CommandLine | 2.0.16 | MIT | direct | Command line parsing |
+| System.CommandLine | 3.0.1 | MIT | direct | Command line parsing |
 
 The licence texts are in `MIT-LICENSES.txt`. It is copied, together with `LICENSE`, `NOTICE` and this file, into the folder `licenses` next to the program.
 
