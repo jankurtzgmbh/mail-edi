@@ -14,6 +14,7 @@ public sealed class EndToEndTests : IDisposable
     [Theory]
     [InlineData("direct-order", "90010")]
     [InlineData("warehouse-order", "90500")]
+    [InlineData("pdf-order", "90010")]
     public async Task SampleOrderBecomesAFileInTheTrialFolder(string mail, string deliveryNumber)
     {
         var (code, output) = await ProcessAsync(mail);
@@ -23,6 +24,20 @@ public sealed class EndToEndTests : IDisposable
         Path.GetFileName(file).ShouldStartWith("MAILEDI_");
         XDocument.Load(file).Root!.Element("DeliveryNumber")!.Value.ShouldBe(deliveryNumber);
         Directory.Exists(Path.Combine(_work, "import")).ShouldBeFalse();
+    }
+
+    [Fact]
+    public async Task PdfOrderCarriesItsLinesAndNoNote()
+    {
+        var (code, output) = await ProcessAsync("pdf-order");
+
+        code.ShouldBe(ExitCodes.Success, output);
+        output.ShouldNotContain("Hinweis:");
+        var file = Directory.GetFiles(Path.Combine(_work, "trial")).ShouldHaveSingleItem();
+        var xml = File.ReadAllText(file);
+        xml.ShouldContain("A-100");
+        xml.ShouldContain("A-200");
+        xml.ShouldContain("Erika Beispiel");
     }
 
     [Fact]

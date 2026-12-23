@@ -2,6 +2,7 @@ using System.CommandLine;
 using System.Globalization;
 using MailEdi.Application.Processing;
 using MailEdi.Cli.Resources;
+using MailEdi.Documents;
 using MailEdi.Export.Xml;
 using MailEdi.Mail.Mime;
 using MailEdi.Storage.Files;
@@ -37,6 +38,7 @@ public static class CommandLineApp
             var configuration = await ConfigurationLoader.LoadAsync(result.GetValue(config)!, token);
             var message = new MimeMailParser().Parse(await File.ReadAllBytesAsync(result.GetValue(mail)!, token));
             var processor = new MailProcessor(
+                new DocumentReader(),
                 new PreviewXmlExporter(),
                 new FolderCaseArchive(result.GetValue(archive)!, TimeProvider.System),
                 new FolderOrderDestination(result.GetValue(import)!, result.GetValue(trial)!));

@@ -1,0 +1,123 @@
+using System.IO.Enumeration;
+using System.Text;
+using MailEdi.Application.Documents;
+using MailEdi.Application.Mails;
+using MailEdi.Application.Ports;
+using MailEdi.Application.Profiles;
+using MailEdi.Domain;
+
+namespace MailEdi.Application.Extraction;
+
+/// <summary>
+/// Picks the one attachment the profile names and reads it by its file type: PDF, Excel (xlsx, xls), otherwise CSV.
+/// No file is picked if none or more than one fits.
+/// </summary>
+public static class AttachmentReader
+{
+    private static readonly UTF8Encoding StrictUtf8 = new(false, true);
+
+    public static IReadOnlyList<OrderLine> Read(
+        IReadOnlyList<Attachment> attachments,
+        ItemSource source,
+        IDocumentReader documents,
+        Dictionary<string, ReadValue> values,
+        List<Issue> issues)
+    {
+        ArgumentNullException.ThrowIfNull(attachments);
+        ArgumentNullException.ThrowIfNull(source);
+        ArgumentNullException.ThrowIfNull(documents);
+        var named = attachments
+            .Where(a => FileSystemName.MatchesSimpleExpression(source.FileNamePattern, a.FileName))
+            .ToList();
+        if (named.Count == 0)
+        {
+            issues.Add(new(IssueCode.AttachmentMissing, source.FileNamePattern));
+            return [];
+        }
+
+        var files = new List<Content>();
+        foreach (var attachment in named)
+        {
+            try
+            {
+                files.Add(Open(attachment, source, documents));
+            }
+            catch (DocumentException)
+            {
+                issues.Add(new(IssueCode.AttachmentUnreadable, attachment.FileName));
+                return [];
+            }
+        }
+
+        // Several names match: the columns decide which file counts.
+        var fitting = files.Count == 1 ? files : files.Where(f => f.Fits).ToList();
+        if (fitting.Count != 1)
+        {
+            issues.Add(new(IssueCode.AttachmentAmbiguous, source.FileNamePattern));
+            return [];
+        }
+
+        return fitting[0].Read(values, issues);
+    }
+
+    private static Content Open(Attachment attachment, ItemSource source, IDocumentReader documents)
+    {
+        var name = attachment.FileName;
+        var extension = name[(name.LastIndexOf('.') + 1)..].ToUpperInvariant();
+        if (extension == "PDF")
+        {
+            var pdf = documents.ReadPdf(attachment.Content);
+            return new(
+                PdfContentReader.HasTable(pdf, source),
+                (values, issues) => PdfContentReader.Read(name, pdf, source, values, issues));
+        }
+
+        if (extension is "XLSX" or "XLS")
+        {
+            return OpenWorkbook(name, documents.ReadWorkbook(attachment.Content), source);
+        }
+
+        var rows = CsvText.Parse(Decode(attachment.Content.Span), source.Delimiter);
+        return new(
+            rows.Count > 0 && TableReader.IsHeader(rows[0].Cells, source),
+            (values, issues) => TableReader.Read(name, rows, source, values, issues));
+    }
+
+    // The table may start below a title, on any sheet. Two sheets with such a table are ambiguous.
+    private static Content OpenWorkbook(string name, IReadOnlyList<Sheet> sheets, ItemSource source)
+    {
+        var tables = sheets
+            .Select(s => s.Rows.SkipWhile(r => !TableReader.IsHeader(r.Cells, source)).ToList())
+            .Where(rows => rows.Count > 0)
+            .ToList();
+        return new(tables.Count > 0, (values, issues) =>
+        {
+            if (tables.Count == 1)
+            {
+                return TableReader.Read(name, tables[0], source, values, issues);
+            }
+
+            issues.Add(tables.Count == 0
+                ? new(IssueCode.ColumnMissing, $"{source.ItemNumberColumn}, {source.QuantityColumn}")
+                : new(IssueCode.AttachmentAmbiguous, name));
+            return [];
+        });
+    }
+
+    /// <summary>UTF-8, otherwise Latin-1 as older export tools write it.</summary>
+    private static string Decode(ReadOnlySpan<byte> content)
+    {
+        try
+        {
+            return StrictUtf8.GetString(content).TrimStart('\uFEFF');
+        }
+        catch (DecoderFallbackException)
+        {
+            return Encoding.Latin1.GetString(content);
+        }
+    }
+
+    private sealed record Content(
+        bool Fits,
+        Func<Dictionary<string, ReadValue>, List<Issue>, IReadOnlyList<OrderLine>> Read);
+}

@@ -6,7 +6,11 @@ using MailEdi.Domain;
 namespace MailEdi.Application.Processing;
 
 /// <summary>The use case of specification section 3.2.</summary>
-public sealed class MailProcessor(IOrderExporter exporter, ICaseArchive archive, IOrderDestination destination)
+public sealed class MailProcessor(
+    IDocumentReader documents,
+    IOrderExporter exporter,
+    ICaseArchive archive,
+    IOrderDestination destination)
 {
     public const string FilePrefix = "MAILEDI_";
 
@@ -52,7 +56,7 @@ public sealed class MailProcessor(IOrderExporter exporter, ICaseArchive archive,
         Configuration configuration,
         CancellationToken cancellationToken)
     {
-        var (order, read) = OrderAssembler.Assemble(mail, profile, configuration);
+        var (order, read) = OrderAssembler.Assemble(mail, profile, configuration, documents);
         var record = new CaseRecord(
             profile.Id,
             profile.Version,

@@ -1,0 +1,27 @@
+// Invented sample partner: contact in the mail text, delivery address and order lines in a PDF attachment.
+{
+  "id": "BEISPIEL",
+  "version": 1,
+  "stage": "Trial",
+  "senders": ["bestellung@beispiel.example.com"],
+  "customerNumber": "10002",
+  "mailTextLabels": {
+    "Contact": "Ansprechpartner:"
+  },
+  "items": {
+    "fileNamePattern": "*.pdf",
+    "itemNumberColumn": "Artikelnummer",
+    "quantityColumn": "Menge",
+    "endOfTable": "Gesamt",
+    "labels": {
+      "OrderNumber": "Bestellnummer:",
+      "Name": "Empfänger:",
+      "Street": "Straße:",
+      "PostCode": "PLZ:",
+      "City": "Ort:",
+      "Country": "Land:"
+    },
+    "fields": {}
+  },
+  "rules": []
+}

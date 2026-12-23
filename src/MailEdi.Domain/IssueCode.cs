@@ -23,4 +23,6 @@ public enum IssueCode
     DuplicateMail,
     DefaultAssumed,
     RequiredFieldEmpty,
+    AttachmentUnreadable,
+    RowSkipped,
 }

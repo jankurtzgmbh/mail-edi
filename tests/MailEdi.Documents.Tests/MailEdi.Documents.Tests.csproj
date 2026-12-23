@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\MailEdi.Application\MailEdi.Application.csproj" />
+    <ProjectReference Include="..\..\src\MailEdi.Domain\MailEdi.Domain.csproj" />
+    <ProjectReference Include="..\..\src\MailEdi.Documents\MailEdi.Documents.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="PdfPig" />
+  </ItemGroup>
+</Project>

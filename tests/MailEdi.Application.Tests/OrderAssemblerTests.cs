@@ -1,5 +1,7 @@
 using System.Text;
+using MailEdi.Application.Documents;
 using MailEdi.Application.Mails;
+using MailEdi.Application.Ports;
 using MailEdi.Application.Processing;
 using MailEdi.Application.Profiles;
 using MailEdi.Domain;
@@ -12,9 +14,8 @@ public sealed class OrderAssemblerTests
 {
     private const string Csv = "Nummer;Empfaenger;Strasse;PLZ;Ort;Artikel;Menge\nB-1;\"Beispiel; Erika\";Weg 1;12345;Stadt;A-1;2\n";
 
-    private static readonly CsvSource Source = new(
+    private static readonly ItemSource Source = new(
         "order*.csv",
-        ';',
         "Artikel",
         "Menge",
         new Dictionary<string, string>
@@ -132,6 +133,36 @@ public sealed class OrderAssemblerTests
         Codes(result).ShouldContain(IssueCode.CountryUnknown);
     }
 
+    [Fact]
+    public void SeveralNamesMatchButOnlyOneFileHasTheColumns()
+    {
+        var (order, _) = Assemble(("order-1.csv", Csv), ("order-2.csv", "a;b\n1;2\n"));
+
+        order.ShouldNotBeNull();
+        order.Lines.ShouldHaveSingleItem().ItemNumber.ShouldBe("A-1");
+    }
+
+    [Fact]
+    public void ContradictionInTheMailTextIsNotSettledByTheAttachment()
+    {
+        var profile = Profile with { MailTextLabels = new Dictionary<string, string> { [OrderFields.City] = "Ort:" } };
+
+        var (order, _) = Assemble(profile, "Ort: Stadt\nOrt: Dorf", ("order.csv", Csv));
+
+        order!.ShipTo.City.ShouldBeEmpty();
+        order.Notes.ShouldContain(new Issue(IssueCode.ValueAmbiguous, OrderFields.City));
+    }
+
+    [Fact]
+    public void RowsFromTheEndMarkerOnAreNoOrderLines()
+    {
+        var profile = Profile with { Items = Source with { Fields = new Dictionary<string, string>(), EndOfTable = "Gesamt" } };
+
+        var (_, read) = Assemble(profile, ("order.csv", "Artikel;Menge\nA-1;2\nGesamt;2\n"));
+
+        read.Lines.ShouldHaveSingleItem().ItemNumber.ShouldBe("A-1");
+    }
+
     private static IEnumerable<IssueCode> Codes((Order? Order, Extraction.Extraction Read) result) =>
         result.Read.Issues.Select(i => i.Code);
 
@@ -149,6 +180,14 @@ public sealed class OrderAssemblerTests
     {
         var attachments = files.Select(f => new Attachment(f.Name, Encoding.UTF8.GetBytes(f.Text))).ToList();
         var mail = new InboundMail("id", "a@example.com", "Order", false, body, attachments, Array.Empty<byte>());
-        return OrderAssembler.Assemble(mail, profile, Configuration);
+        return OrderAssembler.Assemble(mail, profile, Configuration, new NoDocuments());
     }
+}
+
+// The CSV tests never reach a PDF or Excel reader.
+internal sealed class NoDocuments : IDocumentReader
+{
+    public IReadOnlyList<Sheet> ReadWorkbook(ReadOnlyMemory<byte> content) => throw new DocumentException();
+
+    public IReadOnlyList<PdfLine> ReadPdf(ReadOnlyMemory<byte> content) => throw new DocumentException();
 }

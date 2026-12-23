@@ -83,10 +83,17 @@ A profile may combine several:
 | Source | How values are found |
 |--------|----------------------|
 | Mail text | label next to the value, for example `Telefon:` |
-| PDF attachment | labels and table columns |
-| CSV or Excel attachment | column headers |
+| PDF attachment | labels (`labels`) and table columns |
+| CSV or Excel attachment (xlsx, xls) | column headers |
 
-If several attachments exist, the profile says which one counts (file name pattern or column headers). If the expected file is missing or matches more than once, no file is picked and the case is held. Partners who send only a mail without attachment are covered by the mail text source.
+If several attachments exist, the profile says which one counts: the file name pattern and, if several names match, the item and quantity columns. If the expected file is missing or matches more than once, no file is picked and the case is held. Partners who send only a mail without attachment are covered by the mail text source.
+
+How tables are read:
+
+- The header row carries the item and the quantity column. In Excel it may stand below a title, on any visible sheet; two sheets with such a row are ambiguous.
+- The table ends before the first row that starts with the profile's `endOfTable`, for example the totals.
+- In a PDF the table may run over several pages. Rows with neither item nor quantity continue a description. A row without quantity whose item cell holds several words is taken for a footer or remark: it is left out and named in a note.
+- A damaged or password protected file holds the order.
 
 ## 4. Partner profiles
 
@@ -165,8 +172,8 @@ The configuration lies in a shared folder that both the service and the app can 
 
 | Step | Content | State |
 |------|---------|-------|
-| 1 | Core and command line: an example mail becomes an import file | skeleton in place; mail text and CSV; output format provisional |
-| 2 | Real ERP format, PDF and Excel readers, first two partners | |
+| 1 | Core and command line: an example mail becomes an import file | skeleton in place; output format provisional |
+| 2 | Real ERP format, PDF and Excel readers, first two partners | readers in place; format and partners open |
 | 3 | Mailbox and ERP delivery | |
 | 4 | Windows service with signed installer, trial run | |
 | 5 | Administration app | |
@@ -181,6 +188,7 @@ Step 6: values read by AI take the same way as all others, **marked as suggestio
 | Current XSD of the ERP import format and a successfully imported example file | step 2; until then the XML is a placeholder |
 | Example mails of the first partners, and the rules of the previous automation | step 2 |
 | How each partner with several CSV files marks the relevant one (name or content) | step 2 |
+| Whether partners state the delivery address as a block without labels in a PDF, and scanned PDFs without text (both not read yet) | step 2; depends on the example mails |
 | Which server runs the service; it needs the configuration folder, the ERP folder and internet access | step 3 |
 | Write test against the ERP folder outside the import path (reading is proven) | step 3 |
 | Whether and how often the ERP picks files up from the import folder | step 3 |

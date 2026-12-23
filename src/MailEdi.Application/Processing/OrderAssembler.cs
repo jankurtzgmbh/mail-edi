@@ -1,5 +1,6 @@
 using MailEdi.Application.Extraction;
 using MailEdi.Application.Mails;
+using MailEdi.Application.Ports;
 using MailEdi.Application.Profiles;
 using MailEdi.Domain;
 
@@ -18,7 +19,8 @@ public static class OrderAssembler
     public static (Order? Order, Extraction.Extraction Read) Assemble(
         InboundMail mail,
         PartnerProfile profile,
-        Configuration configuration)
+        Configuration configuration,
+        IDocumentReader documents)
     {
         ArgumentNullException.ThrowIfNull(mail);
         ArgumentNullException.ThrowIfNull(profile);
@@ -27,7 +29,7 @@ public static class OrderAssembler
         var values = new Dictionary<string, ReadValue>(StringComparer.Ordinal);
         var issues = new List<Issue>();
         MailTextReader.Read(mail.TextBody, profile.MailTextLabels, values, issues);
-        var lines = CsvReader.Read(mail.Attachments, profile.Items, values, issues);
+        var lines = AttachmentReader.Read(mail.Attachments, profile.Items, documents, values, issues);
 
         ApplyDefaults(profile, values, issues);
         issues.AddRange(Mandatory
