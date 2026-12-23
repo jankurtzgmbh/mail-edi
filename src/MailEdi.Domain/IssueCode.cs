@@ -25,4 +25,5 @@ public enum IssueCode
     RequiredFieldEmpty,
     AttachmentUnreadable,
     RowSkipped,
+    DateInvalid,
 }

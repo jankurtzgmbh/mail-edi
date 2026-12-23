@@ -1,3 +1,4 @@
+using System.Globalization;
 using MailEdi.Application.Extraction;
 using MailEdi.Application.Mails;
 using MailEdi.Application.Ports;
@@ -15,6 +16,12 @@ public static class OrderAssembler
 {
     private static readonly string[] Mandatory =
         [OrderFields.OrderNumber, OrderFields.Name, OrderFields.Street, OrderFields.PostCode, OrderFields.City];
+
+    private static readonly string[] AddressFields =
+        [OrderFields.Name, OrderFields.Street, OrderFields.PostCode, OrderFields.City, OrderFields.Country];
+
+    // As partners write dates, day before month.
+    private static readonly string[] DateFormats = ["d.M.yyyy", "d.M.yy", "yyyy-MM-dd"];
 
     public static (Order? Order, Extraction.Extraction Read) Assemble(
         InboundMail mail,
@@ -55,14 +62,23 @@ public static class OrderAssembler
             issues.Add(result.Issue);
         }
 
+        // A warehouse is a recipient the ERP system knows by its delivery number, so no address is needed.
+        var knownRecipient = result.Assignment is { Kind: OrderKind.Warehouse, DeliveryNumber: not null };
+        if (knownRecipient)
+        {
+            issues.RemoveAll(i => i.Code == IssueCode.ValueMissing && AddressFields.Contains(i.Subject));
+        }
+
+        var orderDate = ReadDate(values, issues);
         issues.AddRange(configuration.RequiredFields
+            .Where(f => !(knownRecipient && AddressFields.Contains(f)))
             .Where(f => IsEmpty(f, values, shipTo, result.Assignment, lines))
             .Select(f => new Issue(IssueCode.RequiredFieldEmpty, f)));
 
         var order = issues.Any(i => profile.Holds(i.Code))
             ? null
             : new Order(values.GetValueOrDefault(OrderFields.OrderNumber)?.Value, shipTo, result.Assignment, lines, issues, profile.OrderType,
-                profile.InvoicingPartyNumber, profile.CustomerGln, profile.Items.Identifier);
+                profile.InvoicingPartyNumber, profile.CustomerGln, profile.Items.Identifier, orderDate);
         return (order, new(values, lines, issues));
     }
 
@@ -92,6 +108,22 @@ public static class OrderAssembler
             OrderFields.Quantity => lines.Any(l => l.Quantity is null),
             _ => !values.ContainsKey(field),
         };
+
+    private static DateOnly? ReadDate(Dictionary<string, ReadValue> values, List<Issue> issues)
+    {
+        if (!values.TryGetValue(OrderFields.OrderDate, out var read))
+        {
+            return null;
+        }
+
+        if (DateOnly.TryParseExact(read.Value.Trim(), DateFormats, CultureInfo.InvariantCulture, DateTimeStyles.None, out var date))
+        {
+            return date;
+        }
+
+        issues.Add(new(IssueCode.DateInvalid, read.Value));
+        return null;
+    }
 
     private static string? ResolveCountry(
         Dictionary<string, ReadValue> values,

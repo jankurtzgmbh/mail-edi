@@ -30,4 +30,5 @@
   <data name="Issue_RequiredFieldEmpty" xml:space="preserve"><value>Pflichtfeld ist leer und hat keinen Standardwert: {0}</value></data>
   <data name="Issue_AttachmentUnreadable" xml:space="preserve"><value>Anhang kann nicht gelesen werden: {0}</value></data>
   <data name="Issue_RowSkipped" xml:space="preserve"><value>Zeile im PDF ohne Menge nicht übernommen: {0}</value></data>
+  <data name="Issue_DateInvalid" xml:space="preserve"><value>Datum nicht lesbar: {0}</value></data>
 </root>
