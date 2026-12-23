@@ -24,7 +24,12 @@ public sealed class SalesOrderXmlExporter(ErpFormat format, Func<Issue, string> 
         var salesOrder = Group(
             "SalesOrder",
             Group("customerOrderData", Text("purchaseOrder", order.OrderNumber)),
-            Group("customerData", Group("CustomerPartner", Text("number", order.Assignment.CustomerNumber))),
+            Group(
+                "customerData",
+                Group(
+                    "CustomerPartner",
+                    Text("number", order.Assignment.CustomerNumber),
+                    Group("organizationalUnit", Text("ilnNumber", order.CustomerGln)))),
             Group(
                 "deliveryCustomerData",
                 Text("name", order.ShipTo.Name),
@@ -35,9 +40,10 @@ public sealed class SalesOrderXmlExporter(ErpFormat format, Func<Issue, string> 
                     Text("postalCode", order.ShipTo.PostCode),
                     Group("Country", Text("isoCode", order.ShipTo.CountryCode))),
                 Group("CustomerPartner", Text("number", order.Assignment.DeliveryNumber))),
+            Group("invoicingPartyData", Group("Partner", Text("number", order.InvoicingPartyNumber))),
             Group("Type", Text("code", order.OrderType)),
             Group("EntityExtensions", Notes(order.Notes)),
-            order.Lines.Select(Line).ToList());
+            order.Lines.Select((line, index) => Line(line, index, order.ItemIdentifier)).ToList());
 
         var document = new XDocument(new XElement(
             _ns + format.RootElement,
@@ -53,11 +59,13 @@ public sealed class SalesOrderXmlExporter(ErpFormat format, Func<Issue, string> 
         return stream.ToArray();
     }
 
-    private XElement? Line(OrderLine line, int index) => Group(
+    private XElement? Line(OrderLine line, int index, ItemIdentifier identifier) => Group(
         "Details",
         Text("number", (index + 1).ToString(CultureInfo.InvariantCulture)),
         Group("totalQuantity", Text("amount", line.Quantity?.ToString(CultureInfo.InvariantCulture))),
-        Group("Item", Text("number", line.ItemNumber)));
+        identifier == ItemIdentifier.Ean
+            ? Text("ean", line.ItemNumber)
+            : Group("Item", Text("number", line.ItemNumber)));
 
     private XElement? Notes(IReadOnlyList<Issue> notes)
     {
