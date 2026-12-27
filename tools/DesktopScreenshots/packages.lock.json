@@ -1,0 +1,121 @@
+{
+  "version": 2,
+  "dependencies": {
+    "net10.0-windows7.0": {
+      "Microsoft.CodeAnalysis.BannedApiAnalyzers": {
+        "type": "Direct",
+        "requested": "[5.6.0, )",
+        "resolved": "5.6.0",
+        "contentHash": "Kcobt3pnOdO0A+6CKiMHZdTEluJpsfxiV20axtZdmfBQnDmiWTKPJADlgAfdTuKNAnVarrkJa0UEGwuOo91muw=="
+      },
+      "BouncyCastle.Cryptography": {
+        "type": "Transitive",
+        "resolved": "2.7.0",
+        "contentHash": "U+12df8UEWHgBi04YVf/Lgi2dy3SItlIYvHjjEVa/BngCQIzDCDRBk50DDByCfDvSbe5pRNFr3b7UrVK2kMcLw=="
+      },
+      "MimeKit.Core": {
+        "type": "Transitive",
+        "resolved": "5.2.0",
+        "contentHash": "70fuALKkNl9z/fpuRfIv7EkCsE27c649E0crdYlRiTBQiI5r/m55gDgoXMzi8XRO88s5D+6LOVsXoPkeODWvaQ=="
+      },
+      "MimeKit.Cryptography": {
+        "type": "Transitive",
+        "resolved": "5.2.0",
+        "contentHash": "v9qljcqzZ+smIpAHgWIOif2dkJ3zpj4qEOkkUj3N9SOZ+6K5CDdw3o4E2E6YX9mLEtva2J1XqViNi4kNqVvDRQ==",
+        "dependencies": {
+          "BouncyCastle.Cryptography": "2.7.0",
+          "MimeKit.Core": "5.2.0"
+        }
+      },
+      "mailedi.application": {
+        "type": "Project",
+        "dependencies": {
+          "MailEdi.Domain": "[0.0.0-dev, )"
+        }
+      },
+      "mailedi.desktop": {
+        "type": "Project",
+        "dependencies": {
+          "MailEdi.Application": "[0.0.0-dev, )",
+          "MailEdi.Desktop.Presentation": "[0.0.0-dev, )",
+          "MailEdi.Documents": "[0.0.0-dev, )",
+          "MailEdi.Export.Xml": "[0.0.0-dev, )",
+          "MailEdi.Mail.Mime": "[0.0.0-dev, )",
+          "MailEdi.Storage.Files": "[0.0.0-dev, )",
+          "MailEdi.Texts": "[0.0.0-dev, )"
+        }
+      },
+      "mailedi.desktop.presentation": {
+        "type": "Project",
+        "dependencies": {
+          "MailEdi.Application": "[0.0.0-dev, )",
+          "MailEdi.Domain": "[0.0.0-dev, )",
+          "MailEdi.Texts": "[0.0.0-dev, )"
+        }
+      },
+      "mailedi.documents": {
+        "type": "Project",
+        "dependencies": {
+          "ExcelDataReader": "[3.9.0, )",
+          "MailEdi.Application": "[0.0.0-dev, )",
+          "MailEdi.Domain": "[0.0.0-dev, )",
+          "PdfPig": "[0.1.16, )"
+        }
+      },
+      "mailedi.domain": {
+        "type": "Project"
+      },
+      "mailedi.export.xml": {
+        "type": "Project",
+        "dependencies": {
+          "MailEdi.Application": "[0.0.0-dev, )",
+          "MailEdi.Domain": "[0.0.0-dev, )"
+        }
+      },
+      "mailedi.mail.mime": {
+        "type": "Project",
+        "dependencies": {
+          "MailEdi.Application": "[0.0.0-dev, )",
+          "MailEdi.Domain": "[0.0.0-dev, )",
+          "MimeKit": "[5.2.0, )"
+        }
+      },
+      "mailedi.storage.files": {
+        "type": "Project",
+        "dependencies": {
+          "MailEdi.Application": "[0.0.0-dev, )",
+          "MailEdi.Domain": "[0.0.0-dev, )"
+        }
+      },
+      "mailedi.texts": {
+        "type": "Project",
+        "dependencies": {
+          "MailEdi.Application": "[0.0.0-dev, )",
+          "MailEdi.Domain": "[0.0.0-dev, )"
+        }
+      },
+      "ExcelDataReader": {
+        "type": "CentralTransitive",
+        "requested": "[3.9.0, )",
+        "resolved": "3.9.0",
+        "contentHash": "3lEkUzG67UWPYj/xlX5Hua3MeQQktnK0B7WGzDjLpdJpBtct7szX0E4WB3Kl6C/8bNnbkyT2eO0FSPV+9CCemw=="
+      },
+      "MimeKit": {
+        "type": "CentralTransitive",
+        "requested": "[5.2.0, )",
+        "resolved": "5.2.0",
+        "contentHash": "ZDsDFvVJn3Zolh8hx1c0Lk3ILhueVEhFVS1ce3a5iqVTwoglJDmwiGyI8XRGcX5BZu1NygqnXoORf6RWC7BfUw==",
+        "dependencies": {
+          "MimeKit.Core": "5.2.0",
+          "MimeKit.Cryptography": "5.2.0"
+        }
+      },
+      "PdfPig": {
+        "type": "CentralTransitive",
+        "requested": "[0.1.16, )",
+        "resolved": "0.1.16",
+        "contentHash": "qQcbsNMYVY+K5ELptax2S8thNMk0+rSQq3H/KdYj3LLcko8yTCz8y5KIvsKxIyAuTN0ZYNnfsZkM+0EvxTwHVA=="
+      }
+    }
+  }
+}

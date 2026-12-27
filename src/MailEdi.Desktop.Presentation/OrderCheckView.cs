@@ -1,0 +1,35 @@
+namespace MailEdi.Desktop.Presentation;
+
+/// <summary>How much attention a value needs. The screen always says it in words too, never by colour alone.</summary>
+public enum FieldState
+{
+    Ok,
+    Empty,
+    Assumed,
+    Missing,
+}
+
+/// <summary>A place in the original: the line <paramref name="Line"/> of the source <paramref name="Source"/>.</summary>
+public sealed record Place(int Source, int Line, string Value);
+
+public sealed record FieldRow(string Field, string Label, string Value, string Origin, FieldState State, Place? Place);
+
+public sealed record ItemRow(int Position, string ItemNumber, string Quantity, Place? Place);
+
+public sealed record SourceLine(int Number, string Text);
+
+/// <summary>One part of the original that can be shown as text: the mail text or an attachment.</summary>
+public sealed record SourceDocument(string Title, IReadOnlyList<SourceLine> Lines);
+
+/// <summary>Everything the order check screen shows. <paramref name="ImportFile"/> is null if the order is held.</summary>
+public sealed record OrderCheckView(
+    string Sender,
+    string Subject,
+    string? ProfileId,
+    string Status,
+    string Summary,
+    IReadOnlyList<SourceDocument> Sources,
+    IReadOnlyList<FieldRow> Fields,
+    IReadOnlyList<ItemRow> Items,
+    IReadOnlyList<string> Notes,
+    string? ImportFile);
