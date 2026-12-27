@@ -40,6 +40,8 @@ internal sealed class PdfView : ScrollableControl
 
     public event EventHandler<Place>? PlaceClicked;
 
+    public event EventHandler<LineClick>? LineClicked;
+
     private int Gap => LogicalToDeviceUnits(8);
 
     private int PageWidth => Math.Clamp(
@@ -203,10 +205,37 @@ internal sealed class PdfView : ScrollableControl
     {
         base.OnMouseClick(e);
         Focus();
+        ReportLine(e.Location);
         var hit = _marks.FirstOrDefault(m => m.Area.Contains(e.Location));
         if (hit.Place is not null)
         {
             PlaceClicked?.Invoke(this, hit.Place);
+        }
+    }
+
+    private void ReportLine(Point point)
+    {
+        var top = Gap + AutoScrollPosition.Y;
+        for (var page = 0; page < _pages.Count; page++)
+        {
+            var picture = _pages[page];
+            if (point.Y >= top && point.Y < top + picture.Height && _document is not null)
+            {
+                // The same scale as for the marks; pages of one file are normally of one width.
+                var width = _document.PageWidth(page + 1);
+                if (width > 0)
+                {
+                    var scale = picture.Width / width;
+                    if (_document.At(page + 1, (point.X - Gap - AutoScrollPosition.X) / scale, (point.Y - top) / scale) is { } hit)
+                    {
+                        LineClicked?.Invoke(this, new(hit.Line, hit.Segment));
+                    }
+                }
+
+                return;
+            }
+
+            top += picture.Height + Gap;
         }
     }
 

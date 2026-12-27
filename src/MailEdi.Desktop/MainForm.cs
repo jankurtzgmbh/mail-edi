@@ -17,6 +17,7 @@ internal sealed class MainForm : Form
     private readonly Button _open = Command("Command_OpenMail");
     private readonly Button _recheck = Command("Command_Recheck");
     private readonly Button _preview = Command("Command_ImportFile");
+    private readonly Button _partner = Command("Command_NewPartner");
     private readonly Label _header = new() { AutoSize = true, Dock = DockStyle.Top, Padding = new(0, 0, 0, 4) };
     private readonly TabControl _tabs = new() { Dock = DockStyle.Fill };
     private readonly SourceView _source = new() { Dock = DockStyle.Fill, AccessibleName = DesktopTexts.Get("Group_Original") };
@@ -30,6 +31,7 @@ internal sealed class MainForm : Form
     private InboundMail? _mail;
     private OrderCheckView? _view;
     private bool _filling;
+    private string? _folder;
     private readonly HashSet<PdfSource> _unshown = [];
 
     public MainForm(DesktopSettings settings)
@@ -61,7 +63,7 @@ internal sealed class MainForm : Form
         toolbar.Controls.AddRange([
             _open,
             new Label { Text = DesktopTexts.Get("Label_Profile"), AutoSize = true, Margin = new(12, 8, 0, 0) },
-            _profiles, _recheck, _preview]);
+            _profiles, _recheck, _preview, _partner]);
 
         var original = new Panel { Dock = DockStyle.Fill };
         original.Controls.Add(_tabs);
@@ -89,6 +91,7 @@ internal sealed class MainForm : Form
         _open.Click += async (_, _) => await ChooseMailAsync();
         _recheck.Click += async (_, _) => await RecheckAsync();
         _preview.Click += (_, _) => ShowPreview();
+        _partner.Click += async (_, _) => await NewPartnerAsync();
         _profiles.SelectedIndexChanged += (_, _) => Check();
         _tabs.SelectedIndexChanged += (_, _) => ShowSource(null);
         _source.PlaceClicked += (_, place) => SelectRow(place);
@@ -134,7 +137,8 @@ internal sealed class MainForm : Form
             return;
         }
 
-        _settings.ConfigurationFolder = Path.GetFullPath(folder);
+        _folder = Path.GetFullPath(folder);
+        _settings.ConfigurationFolder = _folder;
         _filling = true;
         _profiles.Items.Clear();
         _profiles.Items.Add(new ProfileChoice(null));
@@ -215,6 +219,7 @@ internal sealed class MainForm : Form
         _notes.Items.Clear();
         _preview.Enabled = view?.ImportFile is not null;
         _recheck.Enabled = _configuration is not null && _mail is not null;
+        _partner.Enabled = _configuration is not null && _mail is { IsReply: false };
         _status.Text = view is null
             ? DesktopTexts.Get(_configuration is null ? "Empty_NoConfiguration" : "Empty_NoMail")
             : $"{view.Status} · {view.Summary}";
@@ -361,7 +366,7 @@ internal sealed class MainForm : Form
     // Reads the configuration again, so that a changed profile can be tried at once.
     private async Task RecheckAsync()
     {
-        if (_settings.ConfigurationFolder is { } folder && _configuration is not null)
+        if (_folder is { } folder && _configuration is not null)
         {
             var chosen = (_profiles.SelectedItem as ProfileChoice)?.Profile?.Id;
             await LoadConfigurationAsync(folder);
@@ -374,6 +379,20 @@ internal sealed class MainForm : Form
         else
         {
             Check();
+        }
+    }
+
+    /// <summary>The window to set up a partner from the open mail.</summary>
+    internal PartnerForm CreatePartnerForm() =>
+        new(new PartnerDraft(_mail!, _configuration!, new DocumentReader()), _mail!, _configuration!, _folder!);
+
+    private async Task NewPartnerAsync()
+    {
+        using var form = CreatePartnerForm();
+        if (form.ShowDialog(this) == DialogResult.OK)
+        {
+            await RecheckAsync();
+            _status.Text = DesktopTexts.Format("Partner_Saved", form.SavedId!);
         }
     }
 

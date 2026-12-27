@@ -35,6 +35,14 @@ public sealed class PdfSourceTests
     public void NothingIsMarkedWithoutAReliablePlace(int line, string value) =>
         Source.Find(new(1, line, value)).ShouldBeNull();
 
+    [Fact]
+    public void APointOnAPageGivesItsLineAndRunOfText()
+    {
+        Source.At(1, 60, 110).ShouldBe((1, 1));
+        Source.At(1, 45, 110).ShouldBeNull();
+        Source.At(2, 60, 110).ShouldBeNull();
+    }
+
     private static PdfLine Line(int number, (double Top, double Bottom) at, params string[] words) =>
         new(number, 1, words.Select((word, index) => Segment(index, word)).ToList())
         {

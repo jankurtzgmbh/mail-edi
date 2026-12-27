@@ -202,7 +202,7 @@ The configuration lies in a shared folder that both the service and the app can 
 | 2 | Real ERP format, PDF and Excel readers, first two partners | readers and import file in place; test import and partners open |
 | 3 | Mailbox and ERP delivery | |
 | 4 | Windows service with signed installer, trial run | |
-| 5 | Administration app | begun ahead of steps 3 and 4: checking one mail file (split view and preview) |
+| 5 | Administration app | begun ahead of steps 3 and 4: checking one mail file (split view and preview), setting up a new partner as a draft |
 | 6 | Optional: reading unknown mails with an AI service | |
 
 Step 6: values read by AI take the same way as all others, **marked as suggestions** by a note. No order becomes effective without the check in the ERP, which always follows. It can be switched off, the provider is configurable, and it must be an approved provider under the company's AI and data protection rules.

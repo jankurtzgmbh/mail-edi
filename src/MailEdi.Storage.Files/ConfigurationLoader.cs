@@ -31,7 +31,7 @@ public static class ConfigurationLoader
         return new(global.DeliveryRules, global.CountryNames, profiles, global.RequiredFields, global.ErpFormat);
     }
 
-    private static void Validate(PartnerProfile profile, string folderName, string path)
+    internal static void Validate(PartnerProfile profile, string folderName, string path)
     {
         var problem =
             !string.Equals(profile.Id, folderName, StringComparison.Ordinal) ? "id differs from the folder name"
@@ -91,7 +91,7 @@ public static class ConfigurationLoader
         }
     }
 
-    private static void ValidateDefaults(PartnerProfile profile, IReadOnlyDictionary<string, string> countryNames, string path)
+    internal static void ValidateDefaults(PartnerProfile profile, IReadOnlyDictionary<string, string> countryNames, string path)
     {
         foreach (var (field, value) in profile.Defaults ?? new Dictionary<string, string>())
         {

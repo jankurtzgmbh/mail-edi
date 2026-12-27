@@ -74,4 +74,38 @@ Betreff: {1}</value></data>
   <data name="Preview_Title" xml:space="preserve"><value>Importdatei (Vorschau, wird nicht gesendet)</value></data>
   <data name="Pdf_NoPicture" xml:space="preserve"><value>Die PDF-Seite kann nicht gezeigt werden. Hier steht ihr Text.</value></data>
   <data name="Pdf_Page" xml:space="preserve"><value>Seite {0}</value></data>
+  <data name="Command_NewPartner" xml:space="preserve"><value>&amp;Partner anlegen …</value></data>
+  <data name="Partner_Title" xml:space="preserve"><value>Neuen Partner aus dieser E-Mail einrichten</value></data>
+  <data name="Partner_Group_Basics" xml:space="preserve"><value>Partner</value></data>
+  <data name="Partner_Group_Items" xml:space="preserve"><value>Positionen aus dem Anhang</value></data>
+  <data name="Partner_Group_Fields" xml:space="preserve"><value>Werte: Feld wählen, dann im Original auf die Zeile klicken</value></data>
+  <data name="Partner_Id" xml:space="preserve"><value>Kürzel</value></data>
+  <data name="Partner_Sender" xml:space="preserve"><value>Absender</value></data>
+  <data name="Partner_CustomerNumber" xml:space="preserve"><value>Kundennummer</value></data>
+  <data name="Partner_CustomerGln" xml:space="preserve"><value>Kunden-GLN</value></data>
+  <data name="Partner_Attachment" xml:space="preserve"><value>Anhang</value></data>
+  <data name="Partner_Pattern" xml:space="preserve"><value>Dateiname (* für Wechselndes)</value></data>
+  <data name="Partner_ItemColumn" xml:space="preserve"><value>Spalte Artikel</value></data>
+  <data name="Partner_QuantityColumn" xml:space="preserve"><value>Spalte Menge</value></data>
+  <data name="Partner_EndOfTable" xml:space="preserve"><value>Tabelle endet vor</value></data>
+  <data name="Partner_Column_Label" xml:space="preserve"><value>Bezeichnung davor</value></data>
+  <data name="Partner_Column_Read" xml:space="preserve"><value>Gelesen</value></data>
+  <data name="Partner_Column_Where" xml:space="preserve"><value>Wo</value></data>
+  <data name="Partner_Save" xml:space="preserve"><value>Als &amp;Entwurf speichern</value></data>
+  <data name="Partner_Cancel" xml:space="preserve"><value>Abbrechen</value></data>
+  <data name="Partner_Hint" xml:space="preserve"><value>Der Partner wird als Entwurf gespeichert: Der Dienst schreibt dafür keine Datei.</value></data>
+  <data name="Partner_Saved" xml:space="preserve"><value>Partner {0} als Entwurf gespeichert.</value></data>
+  <data name="Partner_NoColon" xml:space="preserve"><value>In dieser Zeile steht kein Doppelpunkt. Bitte die Bezeichnung in die Tabelle tippen.</value></data>
+  <data name="Partner_WrongSource" xml:space="preserve"><value>Werte lassen sich nur aus dem E-Mail-Text oder dem PDF mit den Positionen lesen.</value></data>
+  <data name="Partner_Result" xml:space="preserve"><value>{0} · Positionen: {1}</value></data>
+  <data name="Problem_Id" xml:space="preserve"><value>Das Kürzel braucht 1 bis 30 Zeichen: Buchstaben ohne Umlaute, Ziffern oder Unterstrich.</value></data>
+  <data name="Problem_IdUsed" xml:space="preserve"><value>Das Kürzel {0} ist schon vergeben.</value></data>
+  <data name="Problem_Sender" xml:space="preserve"><value>Der Absender fehlt.</value></data>
+  <data name="Problem_SenderUsed" xml:space="preserve"><value>Der Absender gehört schon zum Partner {0}.</value></data>
+  <data name="Problem_Customer" xml:space="preserve"><value>Kundennummer oder Kunden-GLN fehlt.</value></data>
+  <data name="Problem_Gln" xml:space="preserve"><value>Die Kunden-GLN braucht 13 Ziffern mit gültiger Prüfziffer.</value></data>
+  <data name="Problem_Attachment" xml:space="preserve"><value>Kein Anhang mit Positionen gewählt.</value></data>
+  <data name="Problem_Columns" xml:space="preserve"><value>Spalte Artikel und Spalte Menge wählen.</value></data>
+  <data name="Problem_NoLines" xml:space="preserve"><value>Aus dieser E-Mail werden noch keine Positionen gelesen.</value></data>
+  <data name="Error_Save" xml:space="preserve"><value>Der Partner kann nicht gespeichert werden.</value></data>
 </root>
