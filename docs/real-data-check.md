@@ -7,6 +7,7 @@ The repository is public. No real company, partner or customer data may enter it
 | Scope | Content |
 |-------|---------|
 | Files | All tracked text files (binary files and files over 2 MB are skipped) and all file paths |
+| Mails (`.eml`) | Also decoded: headers, text parts and the text inside zipped attachments such as Excel, both in the files and in every commit of the PR |
 | Commits | Message, author and committer of each commit of the PR, and every line the PR commits add (a value that was added and removed again is still found) |
 | PR | Title and description |
 
@@ -25,7 +26,7 @@ One entry per line, empty lines and lines starting with `#` are ignored:
 
 | Entry | Matches |
 |-------|---------|
-| `Muster GmbH` | The text anywhere, case-insensitive. With 6 or more characters, blanks, dashes and dots are ignored too, so an IBAN or phone number is found with or without blanks |
+| `Muster GmbH` | The text anywhere, case-insensitive. With 6 or more characters, blanks, dashes, underscores and dots are ignored too, so an IBAN or phone number is found with or without blanks, and a name listed as one word is also found as two |
 | `word:Anker` | Only as a whole word (so `Ankerchen` is not a hit) |
 | `re:Rechnung\s+\d{6}-\d{8}` | A case-insensitive regular expression |
 
@@ -50,7 +51,7 @@ Commit messages, authors and the PR text are additionally checked for trailers a
 
 ## What the log shows
 
-A hit is reported as `file:line: rule`. Stage 1 adds the first two characters and the length of the value, stage 2 only the number of the blocklist entry. The blocklist itself is never printed (GitHub also masks the secret in logs). A file whose name hits the blocklist is shown as `directory/<name hidden>`. An invalid `re:` entry stops the check (exit code 2) and names only its number.
+A hit is reported as `file:line: rule`. Stage 1 adds the first two characters and the length of the value, stage 2 only the number of the blocklist entry. The blocklist itself is never printed (GitHub also masks the secret in logs). Every file or directory name that hits the blocklist is shown as `<name hidden>`. An invalid `re:` entry stops the check (exit code 2) and names only its number.
 
 If the secret is missing or empty, the check **fails** (exit code 2) instead of passing silently. Exception: runs by Dependabot, which receives no Actions secrets and only changes package files; there stage 1 runs alone.
 
@@ -64,6 +65,6 @@ If the secret is missing or empty, the check **fails** (exit code 2) instead of 
 
 - Hits in the history before this check existed are not part of a PR run. A one-off look at the full history: `--range <first commit>..HEAD`.
 - Names and numbers that are not on the blocklist and look unremarkable (a company name, a street) are not found. The blocklist is only as good as its content: add each real name once you notice it.
-- Binary files (PDF, images) are not read. Sample mails in `samples/mails` are invented and readable as text.
+- Binary files (PDF, images) are not read, neither in the repository nor as mail attachments. Sample mails in `samples/mails` are invented and readable as text.
 - Like every Actions secret, the blocklist is readable by a workflow of a branch in this repository. Only people with write access can change workflows, which is why write access stays with the owner. Pull requests from forks get no secret and therefore fail the check; the owner looks at those by hand.
 - The Python self-test (`python3 -m unittest discover -s tools/hygiene`) runs in the workflow before the scan.
