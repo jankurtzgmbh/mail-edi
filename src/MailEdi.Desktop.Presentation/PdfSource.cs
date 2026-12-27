@@ -10,6 +10,30 @@ public sealed class PdfSource(ReadOnlyMemory<byte> content, IReadOnlyList<PdfLin
 {
     public ReadOnlyMemory<byte> Content { get; } = content;
 
+    /// <summary>The line and the run of text at a point of a page, in points from its upper left corner.</summary>
+    public (int Line, int Segment)? At(int page, double x, double y)
+    {
+        foreach (var line in lines.Where(l => l.Page == page && l.Place is { } p && y >= p.Top && y <= p.Bottom))
+        {
+            for (var i = 0; i < line.Segments.Count; i++)
+            {
+                if (x >= line.Segments[i].Left && x <= line.Segments[i].Right)
+                {
+                    return (line.Number, i);
+                }
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>The width of a page in points; 0 if no place on it is known.</summary>
+    public double PageWidth(int page) => lines.FirstOrDefault(l => l.Page == page && l.Place is not null)?.Place!.PageWidth ?? 0;
+
+    /// <summary>The runs of text of a line.</summary>
+    public IReadOnlyList<string> Segments(int line) =>
+        lines.FirstOrDefault(l => l.Number == line)?.Segments.Select(s => s.Text).ToList() ?? [];
+
     /// <summary>
     /// Where the value of <paramref name="place"/> stands: the words of its line that carry it. Null if the line has
     /// no reliable place or does not contain the value, so that nothing is marked in the wrong spot.

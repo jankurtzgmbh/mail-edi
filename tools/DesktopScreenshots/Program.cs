@@ -52,6 +52,21 @@ if (failure is not null)
 
 return 0;
 
+static async Task DrawPartnerAsync(MainForm main, string output)
+{
+    using var form = main.CreatePartnerForm();
+    form.StartPosition = FormStartPosition.Manual;
+    form.Location = new(0, 0);
+    form.Show();
+    form.FillExample();
+    await form.Rendering;
+    Application.DoEvents();
+    using var image = new Bitmap(form.Width, form.Height);
+    form.DrawToBitmap(image, new Rectangle(Point.Empty, form.Size));
+    image.Save(Path.Combine(output, "new-partner.png"), ImageFormat.Png);
+    form.Close();
+}
+
 static async Task DrawAsync(string samples, string output)
 {
     foreach (var (name, mail, field) in new[]
@@ -83,6 +98,11 @@ static async Task DrawAsync(string samples, string output)
         using var image = new Bitmap(form.Width, form.Height);
         form.DrawToBitmap(image, new Rectangle(Point.Empty, form.Size));
         image.Save(Path.Combine(output, name + ".png"), ImageFormat.Png);
+        if (name == "pdf-order")
+        {
+            await DrawPartnerAsync(form, output);
+        }
+
         form.Close();
     }
 }

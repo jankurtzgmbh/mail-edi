@@ -22,6 +22,8 @@ internal sealed class SourceView : ScrollableControl
 
     public event EventHandler<Place>? PlaceClicked;
 
+    public event EventHandler<LineClick>? LineClicked;
+
     public void Show(SourceDocument? document, IReadOnlyList<Place> places, Place? selected)
     {
         _document = document;
@@ -84,6 +86,14 @@ internal sealed class SourceView : ScrollableControl
     {
         base.OnMouseClick(e);
         Focus();
+        var lineHeight = Font.Height + LogicalToDeviceUnits(6);
+        var y = e.Y - AutoScrollPosition.Y - LogicalToDeviceUnits(8);
+        var index = y < 0 ? -1 : y / lineHeight;
+        if (_document is not null && index >= 0 && index < _document.Lines.Count)
+        {
+            LineClicked?.Invoke(this, new(_document.Lines[index].Number, 0));
+        }
+
         var hit = _marks.FirstOrDefault(m => m.Area.Contains(e.Location));
         if (hit.Place is not null)
         {
