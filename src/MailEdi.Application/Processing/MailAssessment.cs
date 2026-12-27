@@ -1,3 +1,4 @@
+using System.Security.Cryptography;
 using MailEdi.Application.Mails;
 using MailEdi.Application.Ports;
 using MailEdi.Application.Profiles;
@@ -74,7 +75,8 @@ public sealed record MailAssessment(
             Order?.Assignment,
             Read.Values,
             Read.Lines,
-            Read.Issues);
+            Read.Issues,
+            Convert.ToHexString(SHA256.HashData(mail.Original.Span)));
     }
 
     private static MailAssessment Unread(PartnerProfile? profile, CaseStatus status, Issue? issue = null) =>

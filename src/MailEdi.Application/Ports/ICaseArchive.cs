@@ -1,4 +1,5 @@
 using MailEdi.Application.Processing;
+using MailEdi.Domain;
 
 namespace MailEdi.Application.Ports;
 
@@ -14,4 +15,7 @@ public interface ICaseArchive
     Task AddExportAsync(string caseId, string fileName, ReadOnlyMemory<byte> content, CancellationToken cancellationToken);
 
     Task MarkDeliveredAsync(string caseId, CancellationToken cancellationToken);
+
+    /// <summary>The case no longer counts when duplicates are looked for.</summary>
+    Task MarkFailedAsync(string caseId, Issue reason, CancellationToken cancellationToken);
 }

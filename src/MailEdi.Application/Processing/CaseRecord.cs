@@ -13,4 +13,5 @@ public sealed record CaseRecord(
     Assignment? Assignment,
     IReadOnlyDictionary<string, ReadValue> Values,
     IReadOnlyList<OrderLine> Lines,
-    IReadOnlyList<Issue> Issues);
+    IReadOnlyList<Issue> Issues,
+    string? MailHash = null);

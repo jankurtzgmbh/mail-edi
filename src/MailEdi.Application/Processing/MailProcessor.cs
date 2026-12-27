@@ -1,6 +1,7 @@
 using MailEdi.Application.Mails;
 using MailEdi.Application.Ports;
 using MailEdi.Application.Profiles;
+using MailEdi.Domain;
 
 namespace MailEdi.Application.Processing;
 
@@ -38,7 +39,17 @@ public sealed class MailProcessor(
 
         var fileName = FilePrefix + stored.CaseId + exporter.FileExtension;
         await archive.AddExportAsync(stored.CaseId, fileName, content, cancellationToken);
-        await destination.DeliverAsync(fileName, content, assessment.Profile!.Stage, cancellationToken);
+        try
+        {
+            await destination.DeliverAsync(fileName, content, assessment.Profile!.Stage, cancellationToken);
+        }
+        catch (DeliveryFailedException exception)
+        {
+            var failed = new Issue(IssueCode.DeliveryFailed, exception.Message);
+            await archive.MarkFailedAsync(stored.CaseId, failed, cancellationToken);
+            return new(stored.CaseId, CaseStatus.Failed, [failed]);
+        }
+
         await archive.MarkDeliveredAsync(stored.CaseId, cancellationToken);
         return new(stored.CaseId, CaseStatus.Delivered, order.Notes);
     }

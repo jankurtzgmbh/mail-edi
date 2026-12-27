@@ -66,6 +66,7 @@ Mails without a profile stay where they are. Whether a notification is sent for 
 | no order line with an item number (also: expected file missing or ambiguous) | nothing usable to enter |
 | a doubtful order line: a quantity without item number, or an item number that does not fit `itemNumberPattern` (without a pattern: one without any digit) | a totals row, a page footer or swapped columns would be ordered |
 | a quantity above `maxQuantity` | points to swapped columns or a number that is no quantity |
+| control characters in a read value or item number | the file is damaged, and XML cannot hold them |
 | two different order numbers in one mail | two orders would be mixed into one |
 | order number or mail already delivered | would create a second order |
 | a mandatory field is empty and has no default | the ERP would reject the file |
@@ -173,7 +174,7 @@ A warehouse is a recipient the ERP system knows: the file carries only its deliv
 
 ## 6. Archive
 
-One folder per case, named by a unique case ID `<date>-<partner>-<number>`, on a configurable path:
+One folder per case, named by a unique case ID `<date>-<partner>-<number>`, on a configurable path. A folder appears only when it is complete.
 
 - the original mail as `.eml` (attachments included)
 - the import file
@@ -184,6 +185,9 @@ The administration app searches this archive by order number or customer.
 ## 7. Delivery to the ERP
 
 - The import folder is reached over WebDAV (HTTPS) with a client certificate, without a mapped network drive. A plain folder is the second option.
+- A delivery that certainly did not arrive is recorded as failed, and the mail can be processed again. If that is not certain (for example after a crash), the case stays unconfirmed: the same order or mail is then held until somebody has looked in the ERP system. Nothing is sent again blindly.
+- A mail is recognised as already delivered by its message ID or by a fingerprint of the whole message.
+- The import folder and the folder for partners on trial must be different.
 - File names carry the prefix `MAILEDI_` so they cannot collide with files of other systems. Existing files are never overwritten.
 - No test files go into a folder that the ERP imports from.
 - The service should use a technical ERP user with its own certificate, not a person's.

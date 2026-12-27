@@ -28,10 +28,12 @@ public sealed class FolderCaseArchive(string root, TimeProvider time) : ICaseArc
         }
 
         var caseId = NextCaseId(record.PartnerId);
-        var folder = Path.Combine(root, caseId);
-        Directory.CreateDirectory(folder);
-        await File.WriteAllBytesAsync(Path.Combine(folder, "mail.eml"), mail, cancellationToken);
-        await WriteRecordAsync(folder, record, cancellationToken);
+        // Built beside the cases and moved there when complete: a case folder is never seen half written.
+        var temporary = Path.Combine(root, ".new-" + Path.GetRandomFileName());
+        Directory.CreateDirectory(temporary);
+        await File.WriteAllBytesAsync(Path.Combine(temporary, "mail.eml"), mail, cancellationToken);
+        await WriteRecordAsync(temporary, record, cancellationToken);
+        Directory.Move(temporary, Path.Combine(root, caseId));
         return new(caseId, duplicate);
     }
 
@@ -45,10 +47,24 @@ public sealed class FolderCaseArchive(string root, TimeProvider time) : ICaseArc
         await WriteRecordAsync(folder, record with { Status = CaseStatus.Delivered }, cancellationToken);
     }
 
+    public async Task MarkFailedAsync(string caseId, Issue reason, CancellationToken cancellationToken)
+    {
+        var folder = Path.Combine(root, caseId);
+        var record = await ReadRecordAsync(folder, cancellationToken);
+        await WriteRecordAsync(
+            folder, record with { Status = CaseStatus.Failed, Issues = [.. record.Issues, reason] }, cancellationToken);
+    }
+
     private async Task<Issue?> FindDuplicateAsync(CaseRecord record, CancellationToken cancellationToken)
     {
         foreach (var folder in Directory.GetDirectories(root, $"*-{record.PartnerId}-*"))
         {
+            // A folder without record was left by a crash before anything was delivered.
+            if (!File.Exists(Path.Combine(folder, RecordFile)))
+            {
+                continue;
+            }
+
             var other = await ReadRecordAsync(folder, cancellationToken);
             if (other.Status is not (CaseStatus.Delivering or CaseStatus.Delivered)
                 || other.PartnerId != record.PartnerId
@@ -57,17 +73,23 @@ public sealed class FolderCaseArchive(string root, TimeProvider time) : ICaseArc
                 continue;
             }
 
-            if (record.OrderNumber is not null
-                && string.Equals(other.OrderNumber, record.OrderNumber, StringComparison.OrdinalIgnoreCase))
+            var sameOrder = record.OrderNumber is not null
+                && string.Equals(other.OrderNumber, record.OrderNumber, StringComparison.OrdinalIgnoreCase);
+
+            // Without an order number the mail itself must not be delivered twice; not every mail has a message ID.
+            var sameMail = (record.MessageId.Length > 0 && other.MessageId == record.MessageId)
+                || (record.MailHash is not null && other.MailHash == record.MailHash);
+            if (!sameOrder && !sameMail)
             {
-                return new(IssueCode.DuplicateOrder, record.OrderNumber);
+                continue;
             }
 
-            // Without an order number the mail itself must not be delivered twice.
-            if (record.MessageId.Length > 0 && other.MessageId == record.MessageId)
+            if (other.Status == CaseStatus.Delivering)
             {
-                return new(IssueCode.DuplicateMail);
+                return new(IssueCode.DeliveryUnconfirmed, Path.GetFileName(folder));
             }
+
+            return sameOrder ? new(IssueCode.DuplicateOrder, record.OrderNumber!) : new(IssueCode.DuplicateMail);
         }
 
         return null;
