@@ -1,11 +1,14 @@
 """Tests of the real-data check. Fixtures are built at run time from pieces, so this file itself contains
 no value the check would flag. Run: python3 -m unittest discover -s tools/hygiene"""
+import base64
 import contextlib
 import io
 import os
 import subprocess
 import tempfile
 import unittest
+import zipfile
+from email.message import EmailMessage
 from pathlib import Path
 
 import real_data_check as r
@@ -98,6 +101,14 @@ class Stage1(unittest.TestCase):
 
 
 
+def mail_with(attachment, maintype="text", subtype="csv"):
+    message = EmailMessage()
+    message["Subject"] = "Order"
+    message.set_content("see attachment")
+    message.add_attachment(attachment, maintype=maintype, subtype=subtype, filename="order.bin", cte="base64")
+    return message.as_string()
+
+
 class AiTrace(unittest.TestCase):
     def test_trailer_in_commit_message_and_pr_text_but_not_in_files(self):
         trailer = "Co-Authored-By: Claude <noreply@" + "anthropic" + ".com>"
@@ -187,6 +198,44 @@ class Stage2(unittest.TestCase):
         self.assertEqual(code, 0, out)
         code, _ = run_check({**files, "b.txt": f"customer {name}"}, env={"HYGIENE_DENYLIST": name})
         self.assertEqual(code, 1)
+
+    def test_base64_mail_attachment_is_decoded(self):
+        env = {"HYGIENE_DENYLIST": self.SECRET}
+        sheet = io.BytesIO()
+        with zipfile.ZipFile(sheet, "w", zipfile.ZIP_DEFLATED) as archive:
+            archive.writestr("xl/sharedStrings.xml", f"<t>{self.SECRET}</t>")
+        for mail in (mail_with(f"name;{self.SECRET}".encode()), mail_with(f"name;{self.SECRET}".encode("utf-16")),
+                     mail_with(sheet.getvalue(), "application", "octet-stream")):
+            self.assertNotIn(self.SECRET, mail)
+            code, out = run_check({"order.eml": mail}, env=env)
+            self.assertEqual(code, 1, out)
+            self.assertIn("order.eml (decoded)", out)
+            self.assertNotIn(self.SECRET, out)
+
+    def test_base64_mail_that_was_removed_again_is_found_in_its_commit(self):
+        code, out = run_check({"a.txt": "x"}, extra=["--range", "HEAD~2..HEAD"], env={"HYGIENE_DENYLIST": self.SECRET},
+                              commits=[("add", "b.eml", mail_with(self.SECRET.encode())), ("remove", "b.eml", "clean")])
+        self.assertEqual(code, 1, out)
+        self.assertIn("b.eml, decoded", out)
+
+    def test_added_line_starting_with_plus_signs_is_checked(self):
+        line = "++ " + self.SECRET
+        code, out = run_check({"a.txt": "x"}, extra=["--range", "HEAD~2..HEAD"], env={"HYGIENE_DENYLIST": self.SECRET},
+                              commits=[("add", "b.txt", line), ("remove", "b.txt", "clean")])
+        self.assertEqual(code, 1, out)
+        self.assertIn("(b.txt)", out)
+
+    def test_name_written_as_one_word_is_found_in_two(self):
+        env = {"HYGIENE_DENYLIST": self.SECRET}
+        for text in ("Zebrafink Werke", "Zebrafink-Werke", "zebrafink_werke"):
+            self.assertEqual(run_check({"a.txt": text}, env=env)[0], 1, text)
+
+    def test_listed_directory_name_is_not_shown(self):
+        iban_line = "IBAN " + iban()
+        code, out = run_check({f"{self.SECRET}/sub/a.txt": iban_line}, env={"HYGIENE_DENYLIST": self.SECRET})
+        self.assertEqual(code, 1)
+        self.assertIn("<name hidden>/sub/a.txt", out)
+        self.assertNotIn(self.SECRET, out)
 
     def test_missing_blocklist_fails_when_required(self):
         code, out = run_check({"a.txt": "x"}, extra=["--require-blocklist"])
