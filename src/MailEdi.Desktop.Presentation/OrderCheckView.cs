@@ -19,7 +19,11 @@ public sealed record ItemRow(int Position, string ItemNumber, string Quantity, P
 public sealed record SourceLine(int Number, string Text);
 
 /// <summary>One part of the original that can be shown as text: the mail text or an attachment.</summary>
-public sealed record SourceDocument(string Title, IReadOnlyList<SourceLine> Lines);
+public sealed record SourceDocument(string Title, IReadOnlyList<SourceLine> Lines)
+{
+    /// <summary>Set for a PDF that can be read: its pages can be shown as pictures.</summary>
+    public PdfSource? Pdf { get; init; }
+}
 
 /// <summary>Everything the order check screen shows. <paramref name="ImportFile"/> is null if the order is held.</summary>
 public sealed record OrderCheckView(

@@ -72,4 +72,6 @@ Betreff: {1}</value></data>
   <data name="Dialog_MailFilter" xml:space="preserve"><value>E-Mail-Dateien (*.eml)|*.eml|Alle Dateien (*.*)|*.*</value></data>
   <data name="Dialog_ConfigFolder" xml:space="preserve"><value>Konfigurationsordner mit global.json und partners</value></data>
   <data name="Preview_Title" xml:space="preserve"><value>Importdatei (Vorschau, wird nicht gesendet)</value></data>
+  <data name="Pdf_NoPicture" xml:space="preserve"><value>Die PDF-Seite kann nicht gezeigt werden. Hier steht ihr Text.</value></data>
+  <data name="Pdf_Page" xml:space="preserve"><value>Seite {0}</value></data>
 </root>

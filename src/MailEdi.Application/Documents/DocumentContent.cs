@@ -7,7 +7,23 @@ public sealed record TableRow(int Line, IReadOnlyList<string> Cells);
 public sealed record Sheet(string Name, IReadOnlyList<TableRow> Rows);
 
 /// <summary>A run of text of one PDF line that is set apart from its neighbours. Positions are horizontal, in points.</summary>
-public sealed record PdfSegment(double Left, double Right, string Text);
+public sealed record PdfSegment(double Left, double Right, string Text)
+{
+    /// <summary>The words of the run with their own places, to show where a value stands.</summary>
+    public IReadOnlyList<PdfWord> Words { get; init; } = [];
+}
+
+/// <summary>One word and its horizontal place, in points.</summary>
+public sealed record PdfWord(double Left, double Right, string Text);
+
+/// <summary>
+/// Where a line stands on its page, in points from the upper left corner of the page as it is shown.
+/// </summary>
+public sealed record PdfLinePlace(double Top, double Bottom, double PageWidth, double PageHeight);
 
 /// <summary>One line of a PDF, top to bottom. <paramref name="Number"/> counts across all pages.</summary>
-public sealed record PdfLine(int Number, int Page, IReadOnlyList<PdfSegment> Segments);
+public sealed record PdfLine(int Number, int Page, IReadOnlyList<PdfSegment> Segments)
+{
+    /// <summary>Null if the place cannot be told reliably, for example on a turned page.</summary>
+    public PdfLinePlace? Place { get; init; }
+}

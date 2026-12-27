@@ -157,8 +157,29 @@ public sealed class OrderCheck(Configuration configuration, IDocumentReader docu
             .Select((line, index) => new SourceLine(index + 1, line))
             .ToList();
         var sources = new List<SourceDocument> { new(DesktopTexts.Get("Source_MailText"), text) };
-        sources.AddRange(mail.Attachments.Select(a => new SourceDocument(a.FileName, Lines(a, profile?.Items.Delimiter ?? ';'))));
+        sources.AddRange(mail.Attachments.Select(a => Source(a, profile?.Items.Delimiter ?? ';')));
         return sources;
+    }
+
+    private SourceDocument Source(Attachment attachment, char delimiter)
+    {
+        if (!attachment.FileName.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase))
+        {
+            return new(attachment.FileName, Lines(attachment, delimiter));
+        }
+
+        try
+        {
+            var lines = documents.ReadPdf(attachment.Content);
+            return new(attachment.FileName, lines.Select(l => new SourceLine(l.Number, Join(l.Segments.Select(s => s.Text)))).ToList())
+            {
+                Pdf = new(attachment.Content, lines),
+            };
+        }
+        catch (DocumentException)
+        {
+            return new(attachment.FileName, [new(0, DesktopTexts.Get("Source_Unreadable"))]);
+        }
     }
 
     private List<SourceLine> Lines(Attachment attachment, char delimiter)
@@ -168,9 +189,6 @@ public sealed class OrderCheck(Configuration configuration, IDocumentReader docu
         {
             return extension switch
             {
-                "PDF" => documents.ReadPdf(attachment.Content)
-                    .Select(l => new SourceLine(l.Number, Join(l.Segments.Select(s => s.Text))))
-                    .ToList(),
                 "XLSX" or "XLS" => documents.ReadWorkbook(attachment.Content)
                     .SelectMany(s => s.Rows)
                     .Select(r => new SourceLine(r.Line, Join(r.Cells)))
