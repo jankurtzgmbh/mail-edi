@@ -1,0 +1,34 @@
+using MailEdi.Storage.Files;
+using Shouldly;
+using Xunit;
+
+namespace MailEdi.Cli.Tests;
+
+public sealed class ConfigurationLoaderTests : IDisposable
+{
+    private readonly string _root = Directory.CreateTempSubdirectory("mailedi-config-").FullName;
+
+    [Theory]
+    [InlineData("partners/MUSTER/profile.json", "\"90500\"", "\"\"", "rule without delivery number")]
+    [InlineData("global.json", "\"requiredFields\"", "\"itemNumberPattern\": \"[\",\n  \"requiredFields\"", "itemNumberPattern")]
+    public async Task AFaultyConfigurationIsRejected(string file, string old, string changed, string message)
+    {
+        var samples = Path.Combine(AppContext.BaseDirectory, "samples", "config");
+        foreach (var source in Directory.GetFiles(samples, "*.json", SearchOption.AllDirectories))
+        {
+            var target = Path.Combine(_root, Path.GetRelativePath(samples, source));
+            Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+            File.Copy(source, target);
+        }
+
+        var path = Path.Combine(_root, file);
+        File.WriteAllText(path, File.ReadAllText(path).Replace(old, changed, StringComparison.Ordinal));
+
+        var error = await Should.ThrowAsync<ConfigurationException>(
+            () => ConfigurationLoader.LoadAsync(_root, TestContext.Current.CancellationToken));
+
+        error.Message.ShouldContain(message);
+    }
+
+    public void Dispose() => Directory.Delete(_root, recursive: true);
+}

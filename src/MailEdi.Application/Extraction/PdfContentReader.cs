@@ -80,6 +80,7 @@ public static class PdfContentReader
     {
         var rows = new List<TableRow>();
         IReadOnlyList<PdfSegment>? header = null;
+        List<string> columns = [];
         foreach (var page in pdf.GroupBy(l => l.Page))
         {
             var lines = page.ToList();
@@ -92,7 +93,8 @@ public static class PdfContentReader
             if (repeated >= 0 && header is null)
             {
                 header = lines[repeated].Segments;
-                rows.Add(new(lines[repeated].Number, Texts(lines[repeated])));
+                columns = Texts(lines[repeated]);
+                rows.Add(new(lines[repeated].Number, columns));
             }
             else if (repeated >= 0)
             {
@@ -108,7 +110,7 @@ public static class PdfContentReader
 
                 if (!TableReader.IsHeader(Texts(line), source))
                 {
-                    Add(rows, line, header!, source, issues);
+                    Add(rows, line, header!, columns, repeated < 0, source, issues);
                 }
             }
         }
@@ -120,6 +122,8 @@ public static class PdfContentReader
         List<TableRow> rows,
         PdfLine line,
         IReadOnlyList<PdfSegment> header,
+        List<string> columns,
+        bool continued,
         ItemSource source,
         List<Issue> issues)
     {
@@ -147,7 +151,31 @@ public static class PdfContentReader
             return;
         }
 
-        rows.Add(new(line.Number, cells));
+        // A page without the header may start with a letterhead instead of the next order line.
+        if (quantity.Length == 0 && continued)
+        {
+            issues.Add(new(IssueCode.RowUnclear, item));
+        }
+
+        rows.Add(new(line.Number, Ordered(cells, names, columns)));
+    }
+
+    // The columns of a later page may be in another order: its cells are put under the names of the first header.
+    private static string[] Ordered(string[] cells, List<string> names, List<string> columns)
+    {
+        var unused = Enumerable.Range(0, names.Count).ToList();
+        return columns.Select(column =>
+        {
+            var index = unused.FindIndex(i => string.Equals(names[i], column, StringComparison.OrdinalIgnoreCase));
+            if (index < 0)
+            {
+                return "";
+            }
+
+            var cell = cells[unused[index]];
+            unused.RemoveAt(index);
+            return cell;
+        }).ToArray();
     }
 
     private static int Column(PdfSegment segment, IReadOnlyList<PdfSegment> header)

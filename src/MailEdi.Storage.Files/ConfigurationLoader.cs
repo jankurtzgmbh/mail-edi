@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using System.Xml;
 using MailEdi.Application.Profiles;
 using MailEdi.Domain;
@@ -28,7 +29,14 @@ public static class ConfigurationLoader
         }
 
         ValidateErpFormat(global.ErpFormat, Path.Combine(root, "global.json"));
-        return new(global.DeliveryRules, global.CountryNames, profiles, global.RequiredFields, global.ErpFormat);
+        ValidatePattern(global.ItemNumberPattern, Path.Combine(root, "global.json"));
+        if (global.MaxQuantity < 1)
+        {
+            throw new ConfigurationException($"{Path.Combine(root, "global.json")}: maxQuantity must be at least 1");
+        }
+
+        return new(global.DeliveryRules, global.CountryNames, profiles, global.RequiredFields, global.ErpFormat,
+            global.ItemNumberPattern, global.MaxQuantity);
     }
 
     internal static void Validate(PartnerProfile profile, string folderName, string path)
@@ -48,11 +56,34 @@ public static class ConfigurationLoader
                 .Any(string.IsNullOrWhiteSpace) ? "items need a file name pattern, an item column and a quantity column"
             : profile.Items.EndOfTable is { } end && string.IsNullOrWhiteSpace(end) ? "empty end of table"
             : profile.Rules.Any(r => r.Conditions.Count == 0) ? "rule without condition"
+            : profile.Rules.Any(r => string.IsNullOrWhiteSpace(r.DeliveryNumber)) ? "rule without delivery number"
             : profile.Rules.Any(r => r.Conditions.Values.Any(v => TextComparison.Normalize(v).Length == 0)) ? "empty condition"
             : null;
         if (problem is not null)
         {
             throw new ConfigurationException($"{path}: {problem}");
+        }
+    }
+
+    private static void ValidatePattern(string? pattern, string path)
+    {
+        if (pattern is null)
+        {
+            return;
+        }
+
+        try
+        {
+            _ = new Regex(pattern);
+        }
+        catch (ArgumentException exception)
+        {
+            throw new ConfigurationException($"{path}: itemNumberPattern is not a regular expression", exception);
+        }
+
+        if (string.IsNullOrWhiteSpace(pattern))
+        {
+            throw new ConfigurationException($"{path}: itemNumberPattern is empty");
         }
     }
 
@@ -123,5 +154,7 @@ public static class ConfigurationLoader
         DeliveryRules DeliveryRules,
         IReadOnlyDictionary<string, string> CountryNames,
         IReadOnlyList<string> RequiredFields,
-        ErpFormat ErpFormat);
+        ErpFormat ErpFormat,
+        string? ItemNumberPattern = null,
+        int? MaxQuantity = null);
 }

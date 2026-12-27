@@ -27,11 +27,13 @@ public sealed record PartnerProfile(
     string? ShippingMethod = null)
 {
     /// <summary>
-    /// An order without a single item, or with an empty mandatory field, is never usable; other problems hold it
-    /// only if the profile says so.
+    /// An order without a single item, with an empty mandatory field, with a doubtful order line, an implausible
+    /// quantity or several order numbers is never usable; other problems hold it only if the profile says so.
     /// </summary>
     public bool Holds(IssueCode code) =>
-        code is IssueCode.NoOrderLines or IssueCode.RequiredFieldEmpty || (HoldOn?.Contains(code) ?? false);
+        code is IssueCode.NoOrderLines or IssueCode.RequiredFieldEmpty or IssueCode.RowUnclear or IssueCode.SeveralOrderNumbers
+            or IssueCode.QuantityTooLarge
+        || (HoldOn?.Contains(code) ?? false);
 
     public bool Matches(string sender) => Senders.Contains(sender, StringComparer.OrdinalIgnoreCase);
 }

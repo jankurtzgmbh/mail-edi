@@ -84,7 +84,7 @@ public sealed class OrderCheck(Configuration configuration, IDocumentReader docu
 
         FieldRow FromMail(string field)
         {
-            var problem = read.Issues.Any(i => i.Subject == field);
+            var problem = read.Issues.Any(i => i.Concerns(field));
             var label = DesktopTexts.Get("Field_" + field);
             if (!read.Values.TryGetValue(field, out var value))
             {
@@ -144,7 +144,7 @@ public sealed class OrderCheck(Configuration configuration, IDocumentReader docu
         rows.Add(FromMail(OrderFields.Mail));
         rows.Add(FromMail(OrderFields.Mobile));
         var shipping = FromMail(OrderFields.ShippingMethod);
-        rows.Add(shipping.Value.Length == 0 && profile.ShippingMethod is { } method
+        rows.Add(shipping.State == FieldState.Empty && profile.ShippingMethod is { } method
             ? Fixed(OrderFields.ShippingMethod, method, DesktopTexts.Get("Origin_Profile"))
             : shipping);
         return rows;

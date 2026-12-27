@@ -26,6 +26,10 @@ public static class MailTextReader
             if (found.Count > 1)
             {
                 issues.Add(new(IssueCode.ValueAmbiguous, field));
+                if (field == OrderFields.OrderNumber)
+                {
+                    issues.Add(new(IssueCode.SeveralOrderNumbers));
+                }
             }
             else if (found.Count == 1)
             {

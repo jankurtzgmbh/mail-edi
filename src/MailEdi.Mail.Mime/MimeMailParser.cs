@@ -19,9 +19,20 @@ public sealed class MimeMailParser : IMailParser
         var isReply = !string.IsNullOrEmpty(mime.InReplyTo)
             || mime.References.Count > 0
             || ReplyPrefixes.Any(p => subject.StartsWith(p, StringComparison.OrdinalIgnoreCase));
-        var attachments = mime.Attachments.OfType<MimePart>().Select(Read).ToList();
-        return new(mime.MessageId ?? "", sender, subject, isReply, mime.TextBody ?? "", attachments, message);
+        var attachments = mime.BodyParts.OfType<MimePart>().Where(IsFile).Select(Read).ToList();
+        var text = mime.TextBody;
+        if (string.IsNullOrWhiteSpace(text) && mime.HtmlBody is { } html)
+        {
+            text = HtmlText.Read(html);
+        }
+
+        return new(mime.MessageId ?? "", sender, subject, isReply, text ?? "", attachments, message);
     }
+
+    // Some mail programs mark an attached order as shown inside the text ("inline"), so a file name is enough.
+    // Pictures shown in the text, such as logos, are left out.
+    private static bool IsFile(MimePart part) =>
+        part.IsAttachment || (!string.IsNullOrEmpty(part.FileName) && !part.ContentType.IsMimeType("image", "*"));
 
     private static Attachment Read(MimePart part)
     {

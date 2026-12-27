@@ -4,7 +4,10 @@ using MailEdi.Application.Documents;
 
 namespace MailEdi.Application.Extraction;
 
-/// <summary>Splits CSV text with quoted cells into rows. Empty rows are left out.</summary>
+/// <summary>
+/// Splits CSV text with quoted cells into rows. Empty rows are left out. A quoted cell that is not closed, or goes on
+/// after its closing quote, throws <see cref="DocumentException"/>: rows would be lost in it without a trace.
+/// </summary>
 public static class CsvText
 {
     public static IReadOnlyList<TableRow> Parse(string text, char delimiter)
@@ -47,9 +50,13 @@ public static class CsvText
                 {
                     cell.Append(text[++i]);
                 }
-                else
+                else if (i + 1 == text.Length || text[i + 1] == delimiter || char.IsWhiteSpace(text[i + 1]))
                 {
                     quoted = false;
+                }
+                else
+                {
+                    throw new DocumentException($"Line {line}: text after a closing quote.");
                 }
             }
             else if (c == '"' && cell.Length == 0)
@@ -70,6 +77,11 @@ public static class CsvText
             {
                 cell.Append(c);
             }
+        }
+
+        if (quoted)
+        {
+            throw new DocumentException($"Line {rowStart}: a quoted cell is not closed.");
         }
 
         EndRow();
