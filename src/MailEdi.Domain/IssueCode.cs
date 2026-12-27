@@ -26,4 +26,7 @@ public enum IssueCode
     AttachmentUnreadable,
     RowSkipped,
     DateInvalid,
+    SeveralOrderNumbers,
+    RowUnclear,
+    QuantityTooLarge,
 }

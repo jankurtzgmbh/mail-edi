@@ -3,10 +3,14 @@ using MailEdi.Domain;
 namespace MailEdi.Application.Profiles;
 
 /// <summary>The whole configuration. <paramref name="CountryNames"/> maps names as partners write them to ISO codes,
-/// <paramref name="RequiredFields"/> names the fields the ERP system does not accept empty, <paramref name="ErpFormat"/> describes its import file.</summary>
+/// <paramref name="RequiredFields"/> names the fields the ERP system does not accept empty, <paramref name="ErpFormat"/> describes its import file.
+/// <paramref name="ItemNumberPattern"/> is a regular expression that every item number of the ERP system matches,
+/// <paramref name="MaxQuantity"/> the largest quantity an order line can plausibly have.</summary>
 public sealed record Configuration(
     DeliveryRules DeliveryRules,
     IReadOnlyDictionary<string, string> CountryNames,
     IReadOnlyList<PartnerProfile> Profiles,
     IReadOnlyList<string> RequiredFields,
-    ErpFormat ErpFormat);
+    ErpFormat ErpFormat,
+    string? ItemNumberPattern = null,
+    int? MaxQuantity = null);

@@ -24,8 +24,16 @@ public static class FieldValues
             return;
         }
 
-        if (distinct.Count > 1 || (values.TryGetValue(field, out var other) && distinct[0].Value != other.Value))
+        var other = values.GetValueOrDefault(field);
+        if (distinct.Count > 1 || (other is not null && distinct[0].Value != other.Value))
         {
+            // Blank cells make a value uncertain; two different order numbers mean that two orders may be mixed.
+            var numbers = distinct.Append(other).Select(v => v?.Value).Where(v => !string.IsNullOrEmpty(v)).Distinct().Count();
+            if (field == OrderFields.OrderNumber && numbers > 1)
+            {
+                issues.Add(new(IssueCode.SeveralOrderNumbers));
+            }
+
             issues.Add(ambiguous);
             values.Remove(field);
         }

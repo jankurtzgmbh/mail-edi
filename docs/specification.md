@@ -64,11 +64,16 @@ Mails without a profile stay where they are. Whether a notification is sent for 
 | reply or question | not an order |
 | unknown sender, several matching profiles, profile in draft | the customer is not certain |
 | no order line with an item number (also: expected file missing or ambiguous) | nothing usable to enter |
+| a doubtful order line: a quantity without item number, or an item number that does not fit `itemNumberPattern` (without a pattern: one without any digit) | a totals row, a page footer or swapped columns would be ordered |
+| a quantity above `maxQuantity` | points to swapped columns or a number that is no quantity |
+| two different order numbers in one mail | two orders would be mixed into one |
 | order number or mail already delivered | would create a second order |
 | a mandatory field is empty and has no default | the ERP would reject the file |
 | a file the ERP does not accept | cannot arrive (see open points) |
 
 **Mandatory fields** are configuration (`requiredFields`): the fields the ERP does not accept empty. So far only the delivery country is known. The import schema marks every element as optional, so it does not tell; the list grows from what the ERP rejects.
+
+**Item numbers** of the ERP system can be described by a regular expression (`itemNumberPattern` in `global.json`). It does not apply to partners whose item column holds EANs (`items.identifier`). The largest plausible quantity of a line is `maxQuantity`.
 
 **Defaults** are per partner (`defaults`), for example the country. They apply only if the mail does not state the value at all, never if it is stated but unknown or contradictory, and every use is a note.
 
@@ -93,7 +98,13 @@ How tables are read:
 - The header row carries the item and the quantity column. In Excel it may stand below a title, on any visible sheet; two sheets with such a row are ambiguous.
 - The table ends before the first row that starts with the profile's `endOfTable`, for example the totals.
 - In a PDF the table may run over several pages. Rows with neither item nor quantity continue a description. A row without quantity whose item cell holds several words is taken for a footer or remark: it is left out and named in a note.
-- A damaged or password protected file holds the order.
+- A later PDF page that repeats the header may have the columns in another order; its cells are assigned by the column names. On a page without the header, a row without quantity is doubtful.
+- A damaged or password protected file holds the order, as does a CSV file with a quoted cell that is not closed or goes on after its closing quote.
+
+How mails are read:
+
+- The plain text part counts. A mail with HTML only is read from the HTML, a table row as one line.
+- Every part with a file name is an attachment, also one marked to be shown inside the text; pictures shown in the text are not.
 
 ### 3.5 Import file
 

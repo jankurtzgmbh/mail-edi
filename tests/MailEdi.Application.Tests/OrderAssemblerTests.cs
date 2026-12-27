@@ -1,5 +1,6 @@
 using System.Text;
 using MailEdi.Application.Documents;
+using MailEdi.Application.Extraction;
 using MailEdi.Application.Mails;
 using MailEdi.Application.Ports;
 using MailEdi.Application.Processing;
@@ -84,12 +85,12 @@ public sealed class OrderAssemblerTests
     [Fact]
     public void ValuesThatDisagreeStayEmptyWithANote()
     {
-        var csv = Csv + "B-2;\"Beispiel; Erika\";Weg 1;12345;Stadt;A-2;1\n";
+        var csv = Csv + "B-1;\"Beispiel; Erika\";Weg 1;12345;Dorf;A-2;1\n";
 
         var (order, _) = Assemble(("order.csv", csv));
 
         order.ShouldNotBeNull();
-        order.OrderNumber.ShouldBeNull();
+        order.ShipTo.City.ShouldBeEmpty();
         order.Notes.Select(n => n.Code).ShouldContain(IssueCode.ValueAmbiguous);
     }
 
@@ -194,6 +195,152 @@ public sealed class OrderAssemblerTests
 
         order!.OrderDate.ShouldBe(readable ? new DateOnly(2026, 1, 31) : null);
         order.Notes.Any(n => n.Code == IssueCode.DateInvalid).ShouldBe(!readable);
+    }
+
+    [Fact]
+    public void TwoOrderNumbersHoldTheOrder()
+    {
+        var csv = Csv + "B-2;\"Beispiel; Erika\";Weg 1;12345;Stadt;A-2;1\n";
+
+        var result = Assemble(("order.csv", csv));
+
+        result.Order.ShouldBeNull();
+        Codes(result).ShouldContain(IssueCode.SeveralOrderNumbers);
+    }
+
+    [Fact]
+    public void AnOrderNumberInTheFirstRowOnlyIsNotASecondOrder()
+    {
+        var csv = Csv + ";\"Beispiel; Erika\";Weg 1;12345;Stadt;A-2;1\n";
+
+        var (order, _) = Assemble(("order.csv", csv));
+
+        order.ShouldNotBeNull();
+        order.Notes.Select(n => n.Code).ShouldNotContain(IssueCode.SeveralOrderNumbers);
+    }
+
+    [Theory]
+    [InlineData("Summe;5")]
+    [InlineData(";5")]
+    public void ADoubtfulOrderLineHoldsTheOrder(string row)
+    {
+        var profile = Profile with { Items = Source with { Fields = new Dictionary<string, string>() } };
+
+        var result = Assemble(profile, ("order.csv", "Artikel;Menge\nA-1;2\n" + row + "\n"));
+
+        result.Order.ShouldBeNull();
+        Codes(result).ShouldContain(IssueCode.RowUnclear);
+    }
+
+    [Theory]
+    [InlineData("123456", true)]
+    [InlineData("1234567", true)]
+    [InlineData("12345", false)]
+    [InlineData("3", false)]
+    public void ItemNumbersFitTheConfiguredPattern(string number, bool fits)
+    {
+        var profile = Profile with { Items = Source with { Fields = new Dictionary<string, string>() } };
+        var mail = new InboundMail("id", "a@example.com", "Order", false, "", [new Attachment("order.csv", Encoding.UTF8.GetBytes($"Artikel;Menge\n{number};2\n"))], Array.Empty<byte>());
+        var configuration = Configuration with { ItemNumberPattern = @"\d{6,7}" };
+
+        var (order, _) = OrderAssembler.Assemble(mail, profile, configuration, new NoDocuments());
+
+        (order is not null).ShouldBe(fits);
+    }
+
+    [Theory]
+    [InlineData("99", true)]
+    [InlineData("100", false)]
+    public void AQuantityAboveTheConfiguredMaximumHoldsTheOrder(string quantity, bool plausible)
+    {
+        var csv = Csv.Replace(";A-1;2", ";A-1;" + quantity, StringComparison.Ordinal);
+        var mail = new InboundMail("id", "a@example.com", "Order", false, "", [new Attachment("order.csv", Encoding.UTF8.GetBytes(csv))], Array.Empty<byte>());
+
+        var (order, _) = OrderAssembler.Assemble(mail, Profile, Configuration with { MaxQuantity = 99 }, new NoDocuments());
+
+        (order is not null).ShouldBe(plausible);
+    }
+
+    [Fact]
+    public void ALaterPdfPageMayHaveTheColumnsInAnotherOrder()
+    {
+        static PdfLine Line(int number, int page, string first, string second) =>
+            new(number, page, [new(50, 90, first), new(250, 290, second)]);
+        var values = new Dictionary<string, ReadValue>();
+        var issues = new List<Issue>();
+
+        var lines = PdfContentReader.Read(
+            "order.pdf",
+            [Line(1, 1, "Artikel", "Menge"), Line(2, 1, "100", "1"), Line(3, 2, "Menge", "Artikel"), Line(4, 2, "3", "7105")],
+            Source with { Fields = new Dictionary<string, string>() },
+            values,
+            issues);
+
+        issues.ShouldBeEmpty();
+        lines.Select(l => (l.ItemNumber, l.Quantity)).ShouldBe([("100", 1), ("7105", 3)]);
+    }
+
+    [Fact]
+    public void ALetterheadOnAPageWithoutHeaderIsDoubtful()
+    {
+        static PdfLine Line(int number, int page, params (double Left, string Text)[] cells) =>
+            new(number, page, cells.Select(c => new PdfSegment(c.Left, c.Left + 40, c.Text)).ToList());
+        var issues = new List<Issue>();
+
+        PdfContentReader.Read(
+            "order.pdf",
+            [Line(1, 1, (50, "Artikel"), (250, "Menge")), Line(2, 1, (50, "A-1"), (250, "1")), Line(3, 2, (50, "Seite2"))],
+            Source with { Fields = new Dictionary<string, string>() },
+            new Dictionary<string, ReadValue>(),
+            issues);
+
+        issues.Select(i => i.Code).ShouldContain(IssueCode.RowUnclear);
+    }
+
+    [Theory]
+    [InlineData("Artikel;Menge;Text\nA-1;2;\"blau\nA-2;1;rot\n")]
+    [InlineData("Artikel;Menge;Text\nA-1;2;\"blau\nA-2;1;\"rot\n")]
+    public void ABrokenQuoteInCsvHoldsTheOrder(string csv)
+    {
+        var profile = Profile with { Items = Source with { Fields = new Dictionary<string, string>() } };
+
+        var result = Assemble(profile, ("order.csv", csv));
+
+        result.Order.ShouldBeNull();
+        Codes(result).ShouldContain(IssueCode.AttachmentUnreadable);
+    }
+
+    [Fact]
+    public void ContradictingShippingMethodsAreNotReplacedByTheProfile()
+    {
+        var profile = Profile with
+        {
+            ShippingMethod = "Spedition",
+            MailTextLabels = new Dictionary<string, string> { [OrderFields.ShippingMethod] = "Versand:" },
+        };
+
+        var (order, _) = Assemble(profile, "Versand: Express\nVersand: Paket", ("order.csv", Csv));
+
+        order!.ShippingMethod.ShouldBeNull();
+    }
+
+    [Fact]
+    public void ARequiredDateThatCannotBeReadHoldsTheOrder()
+    {
+        var profile = Profile with { MailTextLabels = new Dictionary<string, string> { [OrderFields.OrderDate] = "Datum:" } };
+        var mail = new InboundMail("id", "a@example.com", "Order", false, "Datum: 31.02.2026", [new Attachment("order.csv", Encoding.UTF8.GetBytes(Csv))], Array.Empty<byte>());
+
+        var (order, _) = OrderAssembler.Assemble(mail, profile, Configuration with { RequiredFields = [OrderFields.OrderDate] }, new NoDocuments());
+
+        order.ShouldBeNull();
+    }
+
+    [Fact]
+    public void AQuotedValueThatNamesAFieldChangesNothingElse()
+    {
+        var (_, read) = Assemble(("order.csv", Csv.Replace(";A-1;2", ";A-1;Country", StringComparison.Ordinal)));
+
+        read.CountryCode.ShouldBe("DE");
     }
 
     private static IEnumerable<IssueCode> Codes((Order? Order, Extraction.Extraction Read) result) =>

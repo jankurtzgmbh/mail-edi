@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.RegularExpressions;
 using MailEdi.Application.Extraction;
 using MailEdi.Application.Mails;
 using MailEdi.Application.Ports;
@@ -38,9 +39,13 @@ public static class OrderAssembler
         MailTextReader.Read(mail.TextBody, profile.MailTextLabels, values, issues);
         var lines = AttachmentReader.Read(mail.Attachments, profile.Items, documents, values, issues);
 
+        CheckItemNumbers(lines, profile.Items.Identifier, configuration.ItemNumberPattern, issues);
+        issues.AddRange(lines
+            .Where(l => l.Quantity > configuration.MaxQuantity)
+            .Select(l => new Issue(IssueCode.QuantityTooLarge, l.Quantity!.Value.ToString(CultureInfo.InvariantCulture))));
         ApplyDefaults(profile, values, issues);
         issues.AddRange(Mandatory
-            .Where(f => !values.ContainsKey(f) && !issues.Any(i => i.Subject == f))
+            .Where(f => !values.ContainsKey(f) && !issues.Any(i => i.Concerns(f)))
             .Select(f => new Issue(IssueCode.ValueMissing, f)));
         var country = ResolveCountry(values, configuration, issues);
         if (!lines.Any(l => l.ItemNumber.Length > 0))
@@ -72,7 +77,7 @@ public static class OrderAssembler
         var orderDate = ReadDate(values, issues);
         issues.AddRange(configuration.RequiredFields
             .Where(f => !(knownRecipient && AddressFields.Contains(f)))
-            .Where(f => IsEmpty(f, values, shipTo, result.Assignment, lines))
+            .Where(f => IsEmpty(f, values, shipTo, result.Assignment, lines, orderDate))
             .Select(f => new Issue(IssueCode.RequiredFieldEmpty, f)));
 
         var order = issues.Any(i => profile.Holds(i.Code))
@@ -80,8 +85,35 @@ public static class OrderAssembler
             : new Order(values.GetValueOrDefault(OrderFields.OrderNumber)?.Value, shipTo, result.Assignment, lines, issues, profile.OrderType,
                 profile.InvoicingPartyNumber, profile.CustomerGln, profile.Items.Identifier, orderDate,
                 new(Value(OrderFields.Phone), Value(OrderFields.Mail), Value(OrderFields.Mobile)),
-                profile.InvoicingPartyGln, values.GetValueOrDefault(OrderFields.ShippingMethod)?.Value ?? profile.ShippingMethod);
+                profile.InvoicingPartyGln, ShippingMethod(values, profile, issues));
         return (order, new(values, lines, issues) { Assignment = result.Assignment, CountryCode = country });
+    }
+
+    // The value of the profile applies only if the mail names none, never if it names several.
+    private static string? ShippingMethod(Dictionary<string, ReadValue> values, PartnerProfile profile, List<Issue> issues) =>
+        values.GetValueOrDefault(OrderFields.ShippingMethod)?.Value
+        ?? (issues.Any(i => i.Concerns(OrderFields.ShippingMethod)) ? null : profile.ShippingMethod);
+
+    // A number that cannot be an item number points to a totals row, a page footer or swapped columns.
+    private static void CheckItemNumbers(
+        IReadOnlyList<OrderLine> lines,
+        ItemIdentifier identifier,
+        string? pattern,
+        List<Issue> issues)
+    {
+        var expression = pattern is null || identifier != ItemIdentifier.ItemNumber
+            ? null
+            : new Regex($"^(?:{pattern})$", RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
+        foreach (var line in lines)
+        {
+            var doubtful = line.ItemNumber.Length == 0
+                ? line.Quantity is not null
+                : expression is null ? !line.ItemNumber.Any(char.IsAsciiDigit) : !expression.IsMatch(line.ItemNumber);
+            if (doubtful)
+            {
+                issues.Add(new(IssueCode.RowUnclear, line.ItemNumber.Length == 0 ? line.Source + " " + line.Line : line.ItemNumber));
+            }
+        }
     }
 
     // A default replaces only a value the mail does not state at all, never one that is contradictory.
@@ -89,7 +121,7 @@ public static class OrderAssembler
     {
         foreach (var (field, value) in profile.Defaults ?? new Dictionary<string, string>())
         {
-            if (!values.ContainsKey(field) && !issues.Any(i => i.Subject == field))
+            if (!values.ContainsKey(field) && !issues.Any(i => i.Concerns(field)))
             {
                 values[field] = new(value, "profile default", 0);
                 issues.Add(new(IssueCode.DefaultAssumed, $"{field} = {value}"));
@@ -102,8 +134,10 @@ public static class OrderAssembler
         Dictionary<string, ReadValue> values,
         Address shipTo,
         Assignment assignment,
-        IReadOnlyList<OrderLine> lines) => field switch
+        IReadOnlyList<OrderLine> lines,
+        DateOnly? orderDate) => field switch
         {
+            OrderFields.OrderDate => orderDate is null,
             OrderFields.Country => shipTo.CountryCode.Length == 0,
             OrderFields.DeliveryNumber => assignment.DeliveryNumber is null,
             OrderFields.ItemNumber => lines.Any(l => l.ItemNumber.Length == 0),
@@ -132,7 +166,7 @@ public static class OrderAssembler
         Configuration configuration,
         List<Issue> issues)
     {
-        if (issues.Any(i => i.Subject == OrderFields.Country))
+        if (issues.Any(i => i.Concerns(OrderFields.Country)))
         {
             return null;
         }
