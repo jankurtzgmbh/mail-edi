@@ -53,7 +53,7 @@ public sealed class DocumentReader : IDocumentReader
         {
             foreach (var words in Lines(page))
             {
-                lines.Add(new(lines.Count + 1, page.Number, Segments(words)));
+                lines.Add(new(lines.Count + 1, page.Number, Segments(words)) { Place = Place(page, words) });
             }
         }
 
@@ -84,6 +84,19 @@ public sealed class DocumentReader : IDocumentReader
         }
     }
 
+    // Only for an upright page that is not cut: otherwise a mark could end up beside its value.
+    private static PdfLinePlace? Place(Page page, List<Word> words)
+    {
+        var shown = page.CropBox.Bounds;
+        return page.Rotation.Value != 0 || Math.Abs(shown.Left) > 0.5 || Math.Abs(shown.Bottom) > 0.5
+            ? null
+            : new(
+                page.Height - words.Max(w => w.BoundingBox.Top),
+                page.Height - words.Min(w => w.BoundingBox.Bottom),
+                page.Width,
+                page.Height);
+    }
+
     private static List<PdfSegment> Segments(List<Word> words)
     {
         var segments = new List<PdfSegment>();
@@ -93,11 +106,14 @@ public sealed class DocumentReader : IDocumentReader
             if (segments.Count > 0 && box.Left - segments[^1].Right <= Size(word) * SegmentGap)
             {
                 var last = segments[^1];
-                segments[^1] = new(last.Left, box.Right, $"{last.Text} {word.Text}");
+                segments[^1] = new(last.Left, box.Right, $"{last.Text} {word.Text}")
+                {
+                    Words = [.. last.Words, new(box.Left, box.Right, word.Text)],
+                };
             }
             else
             {
-                segments.Add(new(box.Left, box.Right, word.Text));
+                segments.Add(new(box.Left, box.Right, word.Text) { Words = [new(box.Left, box.Right, word.Text)] });
             }
         }
 

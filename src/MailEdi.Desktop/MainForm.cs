@@ -20,6 +20,7 @@ internal sealed class MainForm : Form
     private readonly Label _header = new() { AutoSize = true, Dock = DockStyle.Top, Padding = new(0, 0, 0, 4) };
     private readonly TabControl _tabs = new() { Dock = DockStyle.Fill };
     private readonly SourceView _source = new() { Dock = DockStyle.Fill, AccessibleName = DesktopTexts.Get("Group_Original") };
+    private readonly PdfView _pdf = new() { Dock = DockStyle.Fill, AccessibleName = DesktopTexts.Get("Group_Original") };
     private readonly DataGridView _fields = Grid("Group_Values", ("Column_Field", 24), ("Column_Value", 40), ("Column_Origin", 36));
     private readonly DataGridView _items = Grid("Group_Items", ("Column_Position", 12), ("Column_Item", 68), ("Column_Quantity", 20));
     private readonly ListBox _notes = new() { Dock = DockStyle.Fill, IntegralHeight = false, HorizontalScrollbar = true, AccessibleName = DesktopTexts.Get("Group_Notes") };
@@ -29,6 +30,7 @@ internal sealed class MainForm : Form
     private InboundMail? _mail;
     private OrderCheckView? _view;
     private bool _filling;
+    private readonly HashSet<PdfSource> _unshown = [];
 
     public MainForm(DesktopSettings settings)
     {
@@ -90,6 +92,7 @@ internal sealed class MainForm : Form
         _profiles.SelectedIndexChanged += (_, _) => Check();
         _tabs.SelectedIndexChanged += (_, _) => ShowSource(null);
         _source.PlaceClicked += (_, place) => SelectRow(place);
+        _pdf.PlaceClicked += (_, place) => SelectRow(place);
         _fields.SelectionChanged += (_, _) => ShowSelected(_fields);
         _items.SelectionChanged += (_, _) => ShowSelected(_items);
         DragEnter += (_, e) => e.Effect = DroppedMail(e) is null ? DragDropEffects.None : DragDropEffects.Copy;
@@ -156,6 +159,9 @@ internal sealed class MainForm : Form
         Check();
     }
 
+    /// <summary>Completes when the PDF page that was asked for last is drawn.</summary>
+    internal Task Rendering { get; private set; } = Task.CompletedTask;
+
     internal void SelectField(string field)
     {
         var row = _fields.Rows.Cast<DataGridViewRow>().FirstOrDefault(r => r.Tag is FieldRow f && f.Field == field);
@@ -202,6 +208,7 @@ internal sealed class MainForm : Form
         _header.UseMnemonic = false;
         // The one source view moves to the selected page; it must not be disposed with a page that goes away.
         _source.Parent = null;
+        _pdf.Parent = null;
         _tabs.TabPages.Clear();
         _fields.Rows.Clear();
         _items.Rows.Clear();
@@ -256,12 +263,39 @@ internal sealed class MainForm : Form
 
         var index = _tabs.SelectedIndex;
         var document = _view is not null && index >= 0 && index < _view.Sources.Count ? _view.Sources[index] : null;
+        Place[] places = [.. Places().Where(p => p.Source == index)];
+        if (document?.Pdf is { } pdf && !_unshown.Contains(pdf))
+        {
+            _source.Parent = null;
+            _pdf.Parent = _tabs.TabPages[index];
+            Rendering = ShowPdfAsync(pdf, places, selected);
+            return;
+        }
+
+        _pdf.Parent = null;
         if (document is not null)
         {
             _source.Parent = _tabs.TabPages[index];
         }
 
-        _source.Show(document, [.. Places().Where(p => p.Source == index)], selected);
+        _source.Show(document, places, selected);
+    }
+
+    // A PDF that Windows cannot draw is shown as text, and the status line says so.
+    private async Task ShowPdfAsync(PdfSource pdf, IReadOnlyList<Place> places, Place? selected)
+    {
+        try
+        {
+            await _pdf.ShowAsync(pdf, places, selected);
+        }
+#pragma warning disable CA1031 // Windows reports a PDF it cannot draw with many different exception types.
+        catch (Exception exception) when (exception is not OperationCanceledException)
+#pragma warning restore CA1031
+        {
+            _unshown.Add(pdf);
+            _status.Text = DesktopTexts.Get("Pdf_NoPicture");
+            ShowSource(selected);
+        }
     }
 
     private void ShowSelected(DataGridView grid)

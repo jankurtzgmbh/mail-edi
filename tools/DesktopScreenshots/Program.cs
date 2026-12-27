@@ -78,6 +78,7 @@ static async Task DrawAsync(string samples, string output)
             form.SelectField(field);
         }
 
+        await form.Rendering;
         Application.DoEvents();
         using var image = new Bitmap(form.Width, form.Height);
         form.DrawToBitmap(image, new Rectangle(Point.Empty, form.Size));
