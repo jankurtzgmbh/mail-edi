@@ -29,4 +29,7 @@ public enum IssueCode
     SeveralOrderNumbers,
     RowUnclear,
     QuantityTooLarge,
+    DeliveryUnconfirmed,
+    DeliveryFailed,
+    UnreadableCharacters,
 }

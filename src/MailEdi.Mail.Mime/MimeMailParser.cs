@@ -13,8 +13,8 @@ public sealed class MimeMailParser : IMailParser
     {
         using var stream = new MemoryStream(message.ToArray(), writable: false);
         using var mime = MimeMessage.Load(stream);
-        var sender = mime.From.Mailboxes.FirstOrDefault()?.Address
-            ?? throw new FormatException("The message has no sender.");
+        // Without a sender no profile fits; the mail still gets its case in the archive.
+        var sender = mime.From.Mailboxes.FirstOrDefault()?.Address ?? "";
         var subject = mime.Subject?.Trim() ?? "";
         var isReply = !string.IsNullOrEmpty(mime.InReplyTo)
             || mime.References.Count > 0

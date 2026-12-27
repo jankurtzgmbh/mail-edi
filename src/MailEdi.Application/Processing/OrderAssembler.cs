@@ -43,6 +43,9 @@ public static class OrderAssembler
         issues.AddRange(lines
             .Where(l => l.Quantity > configuration.MaxQuantity)
             .Select(l => new Issue(IssueCode.QuantityTooLarge, l.Quantity!.Value.ToString(CultureInfo.InvariantCulture))));
+        issues.AddRange(values.Where(v => Unreadable(v.Value.Value)).Select(v => v.Key)
+            .Concat(lines.Where(l => Unreadable(l.ItemNumber)).Select(l => $"{l.Source} {l.Line}"))
+            .Select(subject => new Issue(IssueCode.UnreadableCharacters, subject)));
         ApplyDefaults(profile, values, issues);
         issues.AddRange(Mandatory
             .Where(f => !values.ContainsKey(f) && !issues.Any(i => i.Concerns(f)))
@@ -115,6 +118,9 @@ public static class OrderAssembler
             }
         }
     }
+
+    // Control characters come from a damaged file; no import file can hold them.
+    private static bool Unreadable(string value) => value.Any(c => c < ' ' && c is not ('\t' or '\r' or '\n'));
 
     // A default replaces only a value the mail does not state at all, never one that is contradictory.
     private static void ApplyDefaults(PartnerProfile profile, Dictionary<string, ReadValue> values, List<Issue> issues)

@@ -147,7 +147,7 @@ public sealed class SalesOrderXmlExporter(ErpFormat format, Func<Issue, string> 
                 Text("contentType", format.NoteContentType)));
     }
 
-    private string PlainText(IReadOnlyList<Issue> notes) => string.Join("\n", notes.Select(noteText));
+    private string PlainText(IReadOnlyList<Issue> notes) => string.Join("\n", notes.Select(Note));
 
     // Values quoted from a mail are only ever text content, so no markup of a sender reaches the ERP system.
     private XElement HtmlText(IReadOnlyList<Issue> notes)
@@ -167,13 +167,38 @@ public sealed class SalesOrderXmlExporter(ErpFormat format, Func<Issue, string> 
         notes.Select(note => new XElement(ns + "div", note.Code switch
         {
             IssueCode.ValueMissing or IssueCode.RequiredFieldEmpty =>
-                new XElement(ns + "font", new XAttribute("color", "#ff0000"), noteText(note)),
-            IssueCode.DefaultAssumed => new XElement(ns + "strong", noteText(note)),
-            _ => (object)noteText(note),
+                new XElement(ns + "font", new XAttribute("color", "#ff0000"), Note(note)),
+            IssueCode.DefaultAssumed => new XElement(ns + "strong", Note(note)),
+            _ => (object)Note(note),
         })));
 
     private XElement? Text(string name, string? value) =>
-        string.IsNullOrEmpty(value) ? null : new XElement(_ns + name, value);
+        string.IsNullOrEmpty(value) ? null : new XElement(_ns + name, Clean(value));
+
+    private string Note(Issue note) => Clean(noteText(note));
+
+    // A note may quote a mail; a character XML cannot hold must not stop the whole file.
+    private static string Clean(string value)
+    {
+        var clean = new StringBuilder(value.Length);
+        for (var i = 0; i < value.Length; i++)
+        {
+            if (XmlConvert.IsXmlChar(value[i]))
+            {
+                clean.Append(value[i]);
+            }
+            else if (i + 1 < value.Length && XmlConvert.IsXmlSurrogatePair(value[i + 1], value[i]))
+            {
+                clean.Append(value[i]).Append(value[++i]);
+            }
+            else
+            {
+                clean.Append(' ');
+            }
+        }
+
+        return clean.ToString();
+    }
 
     private XElement? Group(string name, params object?[] content)
     {
