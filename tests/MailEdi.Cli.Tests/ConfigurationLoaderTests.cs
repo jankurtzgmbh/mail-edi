@@ -11,6 +11,7 @@ public sealed class ConfigurationLoaderTests : IDisposable
     [Theory]
     [InlineData("partners/MUSTER/profile.json", "\"90500\"", "\"\"", "rule without delivery number")]
     [InlineData("global.json", "\"requiredFields\"", "\"itemNumberPattern\": \"[\",\n  \"requiredFields\"", "itemNumberPattern")]
+    [InlineData("partners/MUSTER/profile.json", "\"Name\": \"Muster Zentrallager\"", "\"Country\": \"Nirgendwo\"", "unknown country")]
     public async Task AFaultyConfigurationIsRejected(string file, string old, string changed, string message)
     {
         var samples = Path.Combine(AppContext.BaseDirectory, "samples", "config");

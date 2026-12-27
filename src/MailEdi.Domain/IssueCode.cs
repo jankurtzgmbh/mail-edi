@@ -32,4 +32,5 @@ public enum IssueCode
     DeliveryUnconfirmed,
     DeliveryFailed,
     UnreadableCharacters,
+    PostCodeUnclear,
 }

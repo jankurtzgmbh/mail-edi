@@ -21,6 +21,9 @@ public static class OrderAssembler
     private static readonly string[] AddressFields =
         [OrderFields.Name, OrderFields.Street, OrderFields.PostCode, OrderFields.City, OrderFields.Country];
 
+    private static readonly Regex CountryPrefix = new(
+        @"^\s*([A-Za-z]{1,3})\s*-?\s*(?=[0-9])", RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
+
     // As partners write dates, day before month.
     private static readonly string[] DateFormats = ["d.M.yyyy", "d.M.yy", "yyyy-MM-dd"];
 
@@ -56,6 +59,7 @@ public static class OrderAssembler
             issues.Add(new(IssueCode.NoOrderLines));
         }
 
+        RemoveCountryPrefix(values, country, configuration.CountryNames);
         string Value(string field) => values.GetValueOrDefault(field)?.Value ?? "";
         var shipTo = new Address(
             Value(OrderFields.Name),
@@ -64,7 +68,7 @@ public static class OrderAssembler
             Value(OrderFields.City),
             country ?? "");
         var result = AssignmentResolver.Resolve(
-            profile.CustomerNumber, profile.Rules, configuration.DeliveryRules, values, shipTo);
+            profile.CustomerNumber, profile.Rules, configuration.DeliveryRules, ForRules(values, country), shipTo);
         if (result.Issue is not null)
         {
             issues.Add(result.Issue);
@@ -91,6 +95,33 @@ public static class OrderAssembler
                 profile.InvoicingPartyGln, ShippingMethod(values, profile, issues));
         return (order, new(values, lines, issues) { Assignment = result.Assignment, CountryCode = country });
     }
+
+    // "D-27498" is the postcode 27498, provided the letters name the delivery country.
+    private static void RemoveCountryPrefix(
+        Dictionary<string, ReadValue> values,
+        string? country,
+        IReadOnlyDictionary<string, string> countryNames)
+    {
+        if (country is null || !values.TryGetValue(OrderFields.PostCode, out var read))
+        {
+            return;
+        }
+
+        var match = CountryPrefix.Match(read.Value);
+        var prefix = match.Groups[1].Value;
+        if (match.Success
+            && (string.Equals(prefix, country, StringComparison.OrdinalIgnoreCase)
+                || countryNames.Any(c => c.Value == country && TextComparison.AreEqual(c.Key, prefix))))
+        {
+            values[OrderFields.PostCode] = read with { Value = read.Value[match.Length..] };
+        }
+    }
+
+    // Rules compare the country by its code, however the mail writes it.
+    private static Dictionary<string, ReadValue> ForRules(Dictionary<string, ReadValue> values, string? country) =>
+        country is null || !values.TryGetValue(OrderFields.Country, out var read)
+            ? values
+            : new Dictionary<string, ReadValue>(values, StringComparer.Ordinal) { [OrderFields.Country] = read with { Value = country } };
 
     // The value of the profile applies only if the mail names none, never if it names several.
     private static string? ShippingMethod(Dictionary<string, ReadValue> values, PartnerProfile profile, List<Issue> issues) =>

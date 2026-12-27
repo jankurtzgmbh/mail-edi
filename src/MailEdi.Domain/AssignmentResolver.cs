@@ -42,6 +42,12 @@ public static class AssignmentResolver
             return Open(customerNumber, null);
         }
 
+        // A postcode that does not begin with a digit could hide a special territory.
+        if (mayBeSpecial && !char.IsAsciiDigit(shipTo.PostCode[0]))
+        {
+            return Open(customerNumber, new(IssueCode.PostCodeUnclear, shipTo.PostCode));
+        }
+
         var territory = central.FindSpecialTerritory(shipTo.CountryCode, shipTo.PostCode);
         if (territory is not null)
         {
