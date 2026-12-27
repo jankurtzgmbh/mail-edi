@@ -36,4 +36,5 @@
   <data name="Issue_DeliveryUnconfirmed" xml:space="preserve"><value>Die Ablage von Fall {0} ist nicht bestätigt: bitte zuerst im ERP prüfen.</value></data>
   <data name="Issue_DeliveryFailed" xml:space="preserve"><value>Ablage fehlgeschlagen, die E-Mail kann erneut verarbeitet werden: {0}</value></data>
   <data name="Issue_UnreadableCharacters" xml:space="preserve"><value>Unlesbare Zeichen in: {0}</value></data>
+  <data name="Issue_PostCodeUnclear" xml:space="preserve"><value>PLZ unklar, Liefernummer bitte prüfen: {0}</value></data>
 </root>

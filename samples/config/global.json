@@ -29,11 +29,11 @@
     "contact": { "element": "DELIVERY_CONTACT", "phone": "phone", "mail": "mail", "mobile": "mobile" }
   },
   "countryNames": {
-    "DE": "DE", "Deutschland": "DE",
-    "AT": "AT", "Österreich": "AT",
+    "DE": "DE", "D": "DE", "Deutschland": "DE",
+    "AT": "AT", "A": "AT", "Österreich": "AT",
     "CH": "CH", "Schweiz": "CH",
-    "ES": "ES", "Spanien": "ES",
-    "FR": "FR", "Frankreich": "FR",
+    "ES": "ES", "E": "ES", "Spanien": "ES",
+    "FR": "FR", "F": "FR", "Frankreich": "FR",
     "GB": "GB", "Großbritannien": "GB",
     "NL": "NL", "Niederlande": "NL",
     "NO": "NO", "Norwegen": "NO"

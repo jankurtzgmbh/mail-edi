@@ -73,6 +73,24 @@ public sealed class AssignmentResolverTests
     public void MissingCountryOrPostCodeGivesNoNumber(string country, string postCode) =>
         Resolve("Erika Beispiel", "Beispielweg 5", country, postCode).Assignment.DeliveryNumber.ShouldBeNull();
 
+    [Fact]
+    public void APostCodeThatStartsWithLettersGivesNoNumberWhereTerritoriesExist()
+    {
+        var result = Resolve("Erika Beispiel", "Beispielweg 5", "DE", "X-27498");
+
+        result.Assignment.DeliveryNumber.ShouldBeNull();
+        result.Issue!.Code.ShouldBe(IssueCode.PostCodeUnclear);
+    }
+
+    [Theory]
+    [InlineData("Testweg 1-2", "Testweg 12", false)]
+    [InlineData("Testweg 1/2", "Testweg 12", false)]
+    [InlineData("Testweg 1 - 2", "Testweg 1-2", true)]
+    [InlineData("Testweg 12 a", "Testweg 12a", true)]
+    [InlineData("Lager-Str. 1", "Lagerstraße 1", true)]
+    public void HouseNumbersKeepTheirSeparator(string left, string right, bool equal) =>
+        TextComparison.AreEqual(left, right).ShouldBe(equal);
+
     private static AssignmentResult Resolve(string name, string street, string country, string postCode)
     {
         var values = new Dictionary<string, ReadValue>

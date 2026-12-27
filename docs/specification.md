@@ -157,7 +157,7 @@ The numbers are determined from the values read, per partner.
 | only one of them matches | delivery number empty, note |
 | neither matches | direct shipment, central rule below |
 
-Before comparing, case, repeated blanks, punctuation and `str.`/`straße` are levelled. Rules may use any field that was read (GLN, country, subject, a keyword). The review view shows which rule applied. If a GLN is read, its check digit is verified, and a contradiction between GLN and customer number becomes a note.
+Before comparing, case, repeated blanks, punctuation and `str.`/`straße` are levelled; punctuation between two numbers stays, so house number `1-2` is not `12`. The country is compared by its code, however the mail writes it. Rules may use any field that was read (GLN, country, subject, a keyword). The review view shows which rule applied. If a GLN is read, its check digit is verified, and a contradiction between GLN and customer number becomes a note.
 
 A warehouse is a recipient the ERP system knows: the file carries only its delivery number, and a missing address is neither noted nor holds the order. A rule may name it by any field that was read, for example the recipient's GLN. All other orders carry name and address with the country.
 
@@ -171,6 +171,7 @@ A warehouse is a recipient the ERP system knows: the file carries only its deliv
 
 - A missing country is taken from the partner's default, with a note. An unknown or contradictory country is not replaced; as the country is mandatory, the order is held.
 - Special territories that belong to an EU country but differ for customs or tax (Helgoland, Büsingen, Canary Islands) are recognised by postcode; their delivery number stays empty, with a note. The list is configuration.
+- Country letters before the postcode (`D-27498`) are removed if `countryNames` maps them to the delivery country. A postcode that otherwise does not begin with a digit, in a country with special territories, leaves the delivery number empty with a note.
 
 ## 6. Archive
 

@@ -343,6 +343,40 @@ public sealed class OrderAssemblerTests
         read.CountryCode.ShouldBe("DE");
     }
 
+    [Theory]
+    [InlineData("D-27498", "DE", "27498")]
+    [InlineData("DE 27498", "Deutschland", "27498")]
+    [InlineData("X-27498", "DE", "X-27498")]
+    public void CountryLettersBeforeThePostCodeAreRemoved(string written, string country, string expected)
+    {
+        var profile = Profile with { MailTextLabels = new Dictionary<string, string> { [OrderFields.Country] = "Land:" } };
+        var csv = Csv.Replace("12345", written, StringComparison.Ordinal);
+        var attachments = new[] { new Attachment("order.csv", Encoding.UTF8.GetBytes(csv)) };
+        var mail = new InboundMail("id", "a@example.com", "Order", false, "Land: " + country, attachments, Array.Empty<byte>());
+        var configuration = Configuration with
+        {
+            CountryNames = new Dictionary<string, string> { ["Deutschland"] = "DE", ["DE"] = "DE", ["D"] = "DE" },
+        };
+
+        var (order, _) = OrderAssembler.Assemble(mail, profile, configuration, new NoDocuments());
+
+        order!.ShipTo.PostCode.ShouldBe(expected);
+    }
+
+    [Fact]
+    public void ARuleOnTheCountryComparesTheCode()
+    {
+        var profile = Profile with
+        {
+            MailTextLabels = new Dictionary<string, string> { [OrderFields.Country] = "Land:" },
+            Rules = [new("Inland", new Dictionary<string, string> { [OrderFields.Country] = "DE" }, "90500", OrderKind.Warehouse)],
+        };
+
+        var (order, _) = Assemble(profile, "Land: Deutschland", ("order.csv", Csv));
+
+        order!.Assignment.DeliveryNumber.ShouldBe("90500");
+    }
+
     private static IEnumerable<IssueCode> Codes((Order? Order, Extraction.Extraction Read) result) =>
         result.Read.Issues.Select(i => i.Code);
 

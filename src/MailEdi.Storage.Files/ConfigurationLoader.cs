@@ -25,7 +25,7 @@ public static class ConfigurationLoader
             var profile = await ReadAsync<PartnerProfile>(path, cancellationToken);
             Validate(profile, Path.GetFileName(folder), path);
             ValidateDefaults(profile, global.CountryNames, path);
-            profiles.Add(profile);
+            profiles.Add(profile with { Rules = [.. profile.Rules.Select(r => WithCountryCode(r, global.CountryNames, path))] });
         }
 
         ValidateErpFormat(global.ErpFormat, Path.Combine(root, "global.json"));
@@ -120,6 +120,22 @@ public static class ConfigurationLoader
         {
             throw new ConfigurationException($"{path}: erpFormat has an invalid element name", exception);
         }
+    }
+
+    // A condition on the country names it as partners do or by its code; rules compare the code.
+    private static AssignmentRule WithCountryCode(AssignmentRule rule, IReadOnlyDictionary<string, string> countryNames, string path)
+    {
+        if (!rule.Conditions.TryGetValue(OrderFields.Country, out var written))
+        {
+            return rule;
+        }
+
+        var code = countryNames.FirstOrDefault(c => TextComparison.AreEqual(c.Key, written) || TextComparison.AreEqual(c.Value, written)).Value
+            ?? throw new ConfigurationException($"{path}: unknown country in rule {rule.Name}");
+        return rule with
+        {
+            Conditions = new Dictionary<string, string>(rule.Conditions, StringComparer.Ordinal) { [OrderFields.Country] = code },
+        };
     }
 
     internal static void ValidateDefaults(PartnerProfile profile, IReadOnlyDictionary<string, string> countryNames, string path)
