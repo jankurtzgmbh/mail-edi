@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\MailEdi.Desktop.Presentation\MailEdi.Desktop.Presentation.csproj" />
+    <ProjectReference Include="..\..\src\MailEdi.Documents\MailEdi.Documents.csproj" />
+    <ProjectReference Include="..\..\src\MailEdi.Mail.Mime\MailEdi.Mail.Mime.csproj" />
+    <ProjectReference Include="..\..\src\MailEdi.Export.Xml\MailEdi.Export.Xml.csproj" />
+    <ProjectReference Include="..\..\src\MailEdi.Storage.Files\MailEdi.Storage.Files.csproj" />
+    <ProjectReference Include="..\..\src\MailEdi.Texts\MailEdi.Texts.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="..\..\samples\**" LinkBase="samples" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

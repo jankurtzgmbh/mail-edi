@@ -1,0 +1,82 @@
+using MailEdi.Application.Mails;
+using MailEdi.Application.Ports;
+using MailEdi.Application.Profiles;
+using MailEdi.Domain;
+
+namespace MailEdi.Application.Processing;
+
+/// <summary>
+/// What one mail is, decided without storing or delivering anything: the service and the preview of the
+/// administration app use the same decision. <paramref name="Order"/> is set only if it can be delivered.
+/// </summary>
+public sealed record MailAssessment(
+    PartnerProfile? Profile,
+    CaseStatus Status,
+    Order? Order,
+    Extraction.Extraction Read)
+{
+    /// <summary>
+    /// Without <paramref name="chosen"/> the profile is found by the sender, and a draft profile holds the mail, as
+    /// in the service. With it the mail is read by that profile, also a draft, to try the profile out.
+    /// </summary>
+    public static MailAssessment Assess(
+        InboundMail mail,
+        Configuration configuration,
+        IDocumentReader documents,
+        PartnerProfile? chosen = null)
+    {
+        ArgumentNullException.ThrowIfNull(mail);
+        ArgumentNullException.ThrowIfNull(configuration);
+
+        var profile = chosen;
+        if (profile is null)
+        {
+            var profiles = configuration.Profiles.Where(p => p.Matches(mail.Sender)).ToList();
+            if (profiles.Count == 0)
+            {
+                return Unread(null, CaseStatus.NoProfile);
+            }
+
+            if (profiles.Count > 1)
+            {
+                var names = string.Join(", ", profiles.Select(p => p.Id));
+                return Unread(null, CaseStatus.Review, new Issue(IssueCode.SeveralProfiles, names));
+            }
+
+            profile = profiles[0];
+        }
+
+        if (mail.IsReply)
+        {
+            return Unread(profile, CaseStatus.Query);
+        }
+
+        if (chosen is null && profile.Stage == ProfileStage.Draft)
+        {
+            return Unread(profile, CaseStatus.Review, new Issue(IssueCode.ProfileIsDraft, profile.Id));
+        }
+
+        var (order, read) = OrderAssembler.Assemble(mail, profile, configuration, documents);
+        return new(profile, order is null ? CaseStatus.Review : CaseStatus.Delivering, order, read);
+    }
+
+    /// <summary>The record that goes into the archive.</summary>
+    public CaseRecord ToRecord(InboundMail mail)
+    {
+        ArgumentNullException.ThrowIfNull(mail);
+        return new(
+            Profile?.Id ?? "UNKNOWN",
+            Profile?.Version ?? 0,
+            Profile?.Stage ?? ProfileStage.Draft,
+            Status,
+            mail.MessageId,
+            Read.Values.GetValueOrDefault(OrderFields.OrderNumber)?.Value,
+            Order?.Assignment,
+            Read.Values,
+            Read.Lines,
+            Read.Issues);
+    }
+
+    private static MailAssessment Unread(PartnerProfile? profile, CaseStatus status, Issue? issue = null) =>
+        new(profile, status, null, new(new Dictionary<string, ReadValue>(), [], issue is null ? [] : [issue]));
+}

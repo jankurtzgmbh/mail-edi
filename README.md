@@ -2,7 +2,7 @@
 
 Turns purchase orders that arrive by e-mail into import files for an ERP system.
 
-Early development. The command line turns an example mail (values in the mail text, order lines in CSV, Excel or PDF) into an ERP import file, with notes where a value could not be read; a first test import into the ERP system, the mailbox, the Windows service and the administration app are still to come.
+Early development. The command line turns an example mail (values in the mail text, order lines in CSV, Excel or PDF) into an ERP import file, with notes where a value could not be read; the administration app can check one mail file and preview its import file; a first test import into the ERP system, the mailbox, the Windows service and the rest of the app are still to come.
 
 - [Specification](docs/specification.md)
 - [Architecture decisions](docs/adr/)
@@ -17,6 +17,7 @@ dotnet build -c Release
 dotnet test -c Release
 dotnet run --project src/MailEdi.Cli -- profiles validate --config samples/config
 dotnet run --project src/MailEdi.Cli -- mail process samples/mails/direct-order.eml --config samples/config --archive out/archive --import out/import --trial out/trial
+dotnet run --project src/MailEdi.Desktop -- --config samples/config samples/mails/direct-order.eml
 ```
 
 ## Development and review

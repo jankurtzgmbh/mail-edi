@@ -2,17 +2,24 @@
   <Folder Name="/src/">
     <Project Path="src/MailEdi.Application/MailEdi.Application.csproj" />
     <Project Path="src/MailEdi.Cli/MailEdi.Cli.csproj" />
+    <Project Path="src/MailEdi.Desktop/MailEdi.Desktop.csproj" />
+    <Project Path="src/MailEdi.Desktop.Presentation/MailEdi.Desktop.Presentation.csproj" />
     <Project Path="src/MailEdi.Documents/MailEdi.Documents.csproj" />
     <Project Path="src/MailEdi.Domain/MailEdi.Domain.csproj" />
     <Project Path="src/MailEdi.Export.Xml/MailEdi.Export.Xml.csproj" />
     <Project Path="src/MailEdi.Mail.Mime/MailEdi.Mail.Mime.csproj" />
     <Project Path="src/MailEdi.Storage.Files/MailEdi.Storage.Files.csproj" />
+    <Project Path="src/MailEdi.Texts/MailEdi.Texts.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/MailEdi.Application.Tests/MailEdi.Application.Tests.csproj" />
     <Project Path="tests/MailEdi.Architecture.Tests/MailEdi.Architecture.Tests.csproj" />
     <Project Path="tests/MailEdi.Cli.Tests/MailEdi.Cli.Tests.csproj" />
+    <Project Path="tests/MailEdi.Desktop.Presentation.Tests/MailEdi.Desktop.Presentation.Tests.csproj" />
     <Project Path="tests/MailEdi.Documents.Tests/MailEdi.Documents.Tests.csproj" />
     <Project Path="tests/MailEdi.Domain.Tests/MailEdi.Domain.Tests.csproj" />
+  </Folder>
+  <Folder Name="/tools/">
+    <Project Path="tools/DesktopScreenshots/DesktopScreenshots.csproj" />
   </Folder>
 </Solution>

@@ -29,6 +29,15 @@ jobs:
         run: dotnet build --no-restore -c Release
       - name: Test
         run: dotnet test --no-build -c Release
+      # Screenshots of the desktop application in fixed states with the invented samples, for the UI review.
+      - name: Desktop screenshots
+        run: dotnet run --no-build -c Release --project tools/DesktopScreenshots -- samples artifacts/screenshots
+      - name: Upload desktop screenshots
+        uses: actions/upload-artifact@v4
+        with:
+          name: desktop-screenshots
+          path: artifacts/screenshots
+          if-no-files-found: error
       - name: Vulnerable packages
         shell: pwsh
         run: |

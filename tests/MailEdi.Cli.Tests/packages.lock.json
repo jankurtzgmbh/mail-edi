@@ -212,6 +212,7 @@
           "MailEdi.Export.Xml": "[0.0.0-dev, )",
           "MailEdi.Mail.Mime": "[0.0.0-dev, )",
           "MailEdi.Storage.Files": "[0.0.0-dev, )",
+          "MailEdi.Texts": "[0.0.0-dev, )",
           "System.CommandLine": "[3.0.1, )"
         }
       },
@@ -243,6 +244,13 @@
         }
       },
       "mailedi.storage.files": {
+        "type": "Project",
+        "dependencies": {
+          "MailEdi.Application": "[0.0.0-dev, )",
+          "MailEdi.Domain": "[0.0.0-dev, )"
+        }
+      },
+      "mailedi.texts": {
         "type": "Project",
         "dependencies": {
           "MailEdi.Application": "[0.0.0-dev, )",

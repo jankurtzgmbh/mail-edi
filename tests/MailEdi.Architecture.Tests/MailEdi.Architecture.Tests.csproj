@@ -7,6 +7,8 @@
     <ProjectReference Include="..\..\src\MailEdi.Export.Xml\MailEdi.Export.Xml.csproj" />
     <ProjectReference Include="..\..\src\MailEdi.Storage.Files\MailEdi.Storage.Files.csproj" />
     <ProjectReference Include="..\..\src\MailEdi.Cli\MailEdi.Cli.csproj" />
+    <ProjectReference Include="..\..\src\MailEdi.Texts\MailEdi.Texts.csproj" />
+    <ProjectReference Include="..\..\src\MailEdi.Desktop.Presentation\MailEdi.Desktop.Presentation.csproj" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="NetArchTest.Rules" />

@@ -19,5 +19,6 @@
     <ProjectReference Include="..\MailEdi.Mail.Mime\MailEdi.Mail.Mime.csproj" />
     <ProjectReference Include="..\MailEdi.Export.Xml\MailEdi.Export.Xml.csproj" />
     <ProjectReference Include="..\MailEdi.Storage.Files\MailEdi.Storage.Files.csproj" />
+    <ProjectReference Include="..\MailEdi.Texts\MailEdi.Texts.csproj" />
   </ItemGroup>
 </Project>

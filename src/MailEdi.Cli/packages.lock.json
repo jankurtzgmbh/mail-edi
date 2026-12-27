@@ -79,6 +79,13 @@
           "MailEdi.Domain": "[0.0.0-dev, )"
         }
       },
+      "mailedi.texts": {
+        "type": "Project",
+        "dependencies": {
+          "MailEdi.Application": "[0.0.0-dev, )",
+          "MailEdi.Domain": "[0.0.0-dev, )"
+        }
+      },
       "ExcelDataReader": {
         "type": "CentralTransitive",
         "requested": "[3.9.0, )",

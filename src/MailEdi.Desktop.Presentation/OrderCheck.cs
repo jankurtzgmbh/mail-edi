@@ -1,0 +1,203 @@
+using System.Globalization;
+using System.Text;
+using MailEdi.Application.Documents;
+using MailEdi.Application.Extraction;
+using MailEdi.Application.Mails;
+using MailEdi.Application.Ports;
+using MailEdi.Application.Processing;
+using MailEdi.Application.Profiles;
+using MailEdi.Domain;
+using MailEdi.Texts;
+
+namespace MailEdi.Desktop.Presentation;
+
+/// <summary>Reads one mail for the screen. Nothing is stored or delivered.</summary>
+public sealed class OrderCheck(Configuration configuration, IDocumentReader documents, IOrderExporter exporter)
+{
+    // The source names the extraction uses for values that do not come from an attachment.
+    private const string MailText = "mail text";
+    private const string ProfileDefault = "profile default";
+
+    public OrderCheckView Check(InboundMail mail, PartnerProfile? chosen = null)
+    {
+        ArgumentNullException.ThrowIfNull(mail);
+        var assessment = MailAssessment.Assess(mail, configuration, documents, chosen);
+        var read = assessment.Read;
+        var sources = Sources(mail, assessment.Profile);
+
+        Place? PlaceOf(string source, int line, string value)
+        {
+            var title = source == MailText ? DesktopTexts.Get("Source_MailText") : source;
+            var index = sources.FindIndex(s => s.Title == title);
+            return index < 0 ? null : new(index, line, value);
+        }
+
+        var fields = assessment.Profile is null || assessment.Status == CaseStatus.Query
+            || read.Assignment is null
+            ? []
+            : Fields(assessment, PlaceOf);
+        var items = read.Lines
+            .Select((line, index) => new ItemRow(
+                index + 1,
+                line.ItemNumber,
+                line.Quantity?.ToString(CultureInfo.CurrentCulture) ?? "",
+                PlaceOf(line.Source, line.Line, line.ItemNumber)))
+            .ToList();
+        var notes = read.Issues.Select(SharedTexts.Issue).ToList();
+        var importFile = assessment.Order is { } order ? Encoding.UTF8.GetString(exporter.Export(order)).TrimStart('\uFEFF') : null;
+
+        return new(
+            mail.Sender,
+            mail.Subject,
+            assessment.Profile?.Id,
+            Status(assessment, notes.Count),
+            Summary(assessment, notes.Count),
+            sources,
+            fields,
+            items,
+            notes,
+            importFile);
+    }
+
+    private static string Status(MailAssessment assessment, int notes) => assessment.Status switch
+    {
+        CaseStatus.Delivering => DesktopTexts.Get(notes == 0 ? "Status_Ready" : "Status_ReadyWithNotes"),
+        CaseStatus.Review => DesktopTexts.Get("Status_Held"),
+        _ => SharedTexts.Status(assessment.Status),
+    };
+
+    private static string Summary(MailAssessment assessment, int notes) => assessment.Status switch
+    {
+        CaseStatus.NoProfile => DesktopTexts.Get("Summary_NoProfile"),
+        CaseStatus.Query => DesktopTexts.Get("Summary_Query"),
+        CaseStatus.Review => DesktopTexts.Get("Summary_Held"),
+        _ when notes == 0 => DesktopTexts.Get("Summary_Ready"),
+        _ => DesktopTexts.Format("Summary_Notes", notes),
+    };
+
+    private static List<FieldRow> Fields(MailAssessment assessment, Func<string, int, string, Place?> placeOf)
+    {
+        var profile = assessment.Profile!;
+        var read = assessment.Read;
+        var assignment = read.Assignment!;
+        var rows = new List<FieldRow>();
+
+        FieldRow FromMail(string field)
+        {
+            var problem = read.Issues.Any(i => i.Subject == field);
+            var label = DesktopTexts.Get("Field_" + field);
+            if (!read.Values.TryGetValue(field, out var value))
+            {
+                var missing = problem
+                    || read.Issues.Any(i => i.Code is IssueCode.ValueMissing or IssueCode.RequiredFieldEmpty && i.Subject == field);
+                var why = DesktopTexts.Get(missing ? "Origin_Missing" : "Origin_NotStated");
+                return new(field, label, "", why, missing ? FieldState.Missing : FieldState.Empty, null);
+            }
+
+            if (value.Source == ProfileDefault)
+            {
+                return new(field, label, value.Value, DesktopTexts.Get("Origin_Default"), FieldState.Assumed, null);
+            }
+
+            var origin = value.Source == MailText
+                ? DesktopTexts.Format("Origin_Line", DesktopTexts.Get("Source_MailText"), value.Line)
+                : DesktopTexts.Format("Origin_Line", value.Source, value.Line);
+            return new(field, label, value.Value, origin, FieldState.Ok, placeOf(value.Source, value.Line, value.Value));
+        }
+
+        FieldRow Fixed(string field, string? value, string origin) => new(
+            field,
+            DesktopTexts.Get("Field_" + field),
+            value ?? "",
+            string.IsNullOrEmpty(value) ? DesktopTexts.Get("Origin_Missing") : origin,
+            string.IsNullOrEmpty(value) ? FieldState.Missing : FieldState.Ok,
+            null);
+
+        rows.Add(FromMail(OrderFields.OrderNumber));
+        rows.Add(string.IsNullOrEmpty(assignment.CustomerNumber) && profile.CustomerGln is not null
+            ? Fixed("CustomerGln", profile.CustomerGln, DesktopTexts.Get("Origin_Profile"))
+            : Fixed("CustomerNumber", assignment.CustomerNumber, DesktopTexts.Get("Origin_Profile")));
+        rows.Add(FromMail(OrderFields.Name));
+        rows.Add(FromMail(OrderFields.Street));
+        rows.Add(FromMail(OrderFields.PostCode));
+        rows.Add(FromMail(OrderFields.City));
+        var country = FromMail(OrderFields.Country);
+        if (read.CountryCode is { } code && country.Value.Length > 0 && code != country.Value)
+        {
+            country = country with { Value = $"{country.Value} → {code}" };
+        }
+        else if (read.CountryCode is null && country.Value.Length > 0)
+        {
+            country = country with { State = FieldState.Missing };
+        }
+
+        rows.Add(country);
+        rows.Add(Fixed(
+            OrderFields.DeliveryNumber,
+            assignment.DeliveryNumber,
+            // The central rule reports the country code as its name.
+            profile.Rules.Any(r => r.Name == assignment.Rule)
+                ? DesktopTexts.Format("Origin_Rule", assignment.Rule!)
+                : DesktopTexts.Get("Origin_Central")));
+        rows.Add(FromMail(OrderFields.OrderDate));
+        rows.Add(FromMail(OrderFields.Phone));
+        rows.Add(FromMail(OrderFields.Mail));
+        rows.Add(FromMail(OrderFields.Mobile));
+        var shipping = FromMail(OrderFields.ShippingMethod);
+        rows.Add(shipping.Value.Length == 0 && profile.ShippingMethod is { } method
+            ? Fixed(OrderFields.ShippingMethod, method, DesktopTexts.Get("Origin_Profile"))
+            : shipping);
+        return rows;
+    }
+
+    // The mail text, then each attachment the extraction can read, line by line as it counts them.
+    private List<SourceDocument> Sources(InboundMail mail, PartnerProfile? profile)
+    {
+        var text = mail.TextBody.ReplaceLineEndings("\n").Split('\n')
+            .Select((line, index) => new SourceLine(index + 1, line))
+            .ToList();
+        var sources = new List<SourceDocument> { new(DesktopTexts.Get("Source_MailText"), text) };
+        sources.AddRange(mail.Attachments.Select(a => new SourceDocument(a.FileName, Lines(a, profile?.Items.Delimiter ?? ';'))));
+        return sources;
+    }
+
+    private List<SourceLine> Lines(Attachment attachment, char delimiter)
+    {
+        var extension = attachment.FileName[(attachment.FileName.LastIndexOf('.') + 1)..].ToUpperInvariant();
+        try
+        {
+            return extension switch
+            {
+                "PDF" => documents.ReadPdf(attachment.Content)
+                    .Select(l => new SourceLine(l.Number, Join(l.Segments.Select(s => s.Text))))
+                    .ToList(),
+                "XLSX" or "XLS" => documents.ReadWorkbook(attachment.Content)
+                    .SelectMany(s => s.Rows)
+                    .Select(r => new SourceLine(r.Line, Join(r.Cells)))
+                    .ToList(),
+                "CSV" or "TXT" => CsvText.Parse(Decode(attachment.Content.Span), delimiter)
+                    .Select(r => new SourceLine(r.Line, Join(r.Cells)))
+                    .ToList(),
+                _ => [new(0, DesktopTexts.Get("Source_NotShown"))],
+            };
+        }
+        catch (DocumentException)
+        {
+            return [new(0, DesktopTexts.Get("Source_Unreadable"))];
+        }
+    }
+
+    private static string Join(IEnumerable<string> cells) => string.Join("    ", cells);
+
+    private static string Decode(ReadOnlySpan<byte> content)
+    {
+        try
+        {
+            return new UTF8Encoding(false, true).GetString(content).TrimStart('\uFEFF');
+        }
+        catch (DecoderFallbackException)
+        {
+            return Encoding.Latin1.GetString(content);
+        }
+    }
+}

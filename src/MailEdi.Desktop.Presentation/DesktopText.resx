@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="Window_Title" xml:space="preserve"><value>MailEDI – Bestellung prüfen</value></data>
+  <data name="Menu_File" xml:space="preserve"><value>&amp;Datei</value></data>
+  <data name="Command_OpenMail" xml:space="preserve"><value>E-Mail ö&amp;ffnen …</value></data>
+  <data name="Command_ChooseConfig" xml:space="preserve"><value>&amp;Konfigurationsordner wählen …</value></data>
+  <data name="Command_Exit" xml:space="preserve"><value>&amp;Beenden</value></data>
+  <data name="Command_Recheck" xml:space="preserve"><value>&amp;Neu prüfen</value></data>
+  <data name="Command_ImportFile" xml:space="preserve"><value>&amp;Importdatei ansehen …</value></data>
+  <data name="Command_Close" xml:space="preserve"><value>Schließen</value></data>
+  <data name="Label_Profile" xml:space="preserve"><value>Partner:</value></data>
+  <data name="Profile_Automatic" xml:space="preserve"><value>automatisch (nach Absender)</value></data>
+  <data name="Profile_Entry" xml:space="preserve"><value>{0} ({1})</value></data>
+  <data name="Stage_Draft" xml:space="preserve"><value>Entwurf</value></data>
+  <data name="Stage_Trial" xml:space="preserve"><value>Probebetrieb</value></data>
+  <data name="Stage_Active" xml:space="preserve"><value>aktiv</value></data>
+  <data name="Group_Original" xml:space="preserve"><value>Original</value></data>
+  <data name="Group_Values" xml:space="preserve"><value>Erkannte Werte</value></data>
+  <data name="Group_Items" xml:space="preserve"><value>Positionen</value></data>
+  <data name="Group_Notes" xml:space="preserve"><value>Hinweise</value></data>
+  <data name="Mail_Header" xml:space="preserve"><value>Von: {0}
+Betreff: {1}</value></data>
+  <data name="Column_Field" xml:space="preserve"><value>Feld</value></data>
+  <data name="Column_Value" xml:space="preserve"><value>Wert</value></data>
+  <data name="Column_Origin" xml:space="preserve"><value>Herkunft</value></data>
+  <data name="Column_Position" xml:space="preserve"><value>Pos.</value></data>
+  <data name="Column_Item" xml:space="preserve"><value>Artikel</value></data>
+  <data name="Column_Quantity" xml:space="preserve"><value>Menge</value></data>
+  <data name="Field_OrderNumber" xml:space="preserve"><value>Bestellnummer</value></data>
+  <data name="Field_CustomerNumber" xml:space="preserve"><value>Kundennummer</value></data>
+  <data name="Field_CustomerGln" xml:space="preserve"><value>Kunden-GLN</value></data>
+  <data name="Field_Name" xml:space="preserve"><value>Empfänger</value></data>
+  <data name="Field_Street" xml:space="preserve"><value>Straße</value></data>
+  <data name="Field_PostCode" xml:space="preserve"><value>PLZ</value></data>
+  <data name="Field_City" xml:space="preserve"><value>Ort</value></data>
+  <data name="Field_Country" xml:space="preserve"><value>Land</value></data>
+  <data name="Field_DeliveryNumber" xml:space="preserve"><value>Liefernummer</value></data>
+  <data name="Field_OrderDate" xml:space="preserve"><value>Bestelldatum</value></data>
+  <data name="Field_Phone" xml:space="preserve"><value>Telefon</value></data>
+  <data name="Field_Mail" xml:space="preserve"><value>E-Mail</value></data>
+  <data name="Field_Mobile" xml:space="preserve"><value>Mobil</value></data>
+  <data name="Field_ShippingMethod" xml:space="preserve"><value>Versandart</value></data>
+  <data name="State_Missing" xml:space="preserve"><value>fehlt</value></data>
+  <data name="State_Assumed" xml:space="preserve"><value>angenommen</value></data>
+  <data name="Source_MailText" xml:space="preserve"><value>E-Mail-Text</value></data>
+  <data name="Source_NotShown" xml:space="preserve"><value>Dieser Anhang wird nicht angezeigt.</value></data>
+  <data name="Source_Unreadable" xml:space="preserve"><value>Dieser Anhang kann nicht gelesen werden.</value></data>
+  <data name="Origin_Line" xml:space="preserve"><value>{0}, Zeile {1}</value></data>
+  <data name="Origin_Default" xml:space="preserve"><value>Standardwert des Profils</value></data>
+  <data name="Origin_Profile" xml:space="preserve"><value>Profil</value></data>
+  <data name="Origin_Rule" xml:space="preserve"><value>Regel „{0}“</value></data>
+  <data name="Origin_Central" xml:space="preserve"><value>zentrale Regel</value></data>
+  <data name="Origin_Missing" xml:space="preserve"><value>fehlt</value></data>
+  <data name="Origin_NotStated" xml:space="preserve"><value>nicht angegeben</value></data>
+  <data name="Status_Ready" xml:space="preserve"><value>✔ bereit</value></data>
+  <data name="Status_ReadyWithNotes" xml:space="preserve"><value>⚠ bereit mit Hinweisen</value></data>
+  <data name="Status_Held" xml:space="preserve"><value>⛔ angehalten</value></data>
+  <data name="Summary_Ready" xml:space="preserve"><value>Keine Hinweise. Es wird nichts an das ERP gesendet.</value></data>
+  <data name="Summary_Notes" xml:space="preserve"><value>Hinweise: {0}. Es wird nichts an das ERP gesendet.</value></data>
+  <data name="Summary_Held" xml:space="preserve"><value>Der Dienst würde diese Bestellung anhalten. Es entsteht keine Importdatei.</value></data>
+  <data name="Summary_NoProfile" xml:space="preserve"><value>Zu diesem Absender gibt es kein Profil. Oben lässt sich ein Profil zum Ausprobieren wählen.</value></data>
+  <data name="Summary_Query" xml:space="preserve"><value>Antwort oder Rückfrage, keine Bestellung.</value></data>
+  <data name="Empty_NoConfiguration" xml:space="preserve"><value>Bitte zuerst den Konfigurationsordner wählen (Menü Datei).</value></data>
+  <data name="Empty_NoMail" xml:space="preserve"><value>E-Mail öffnen oder eine .eml-Datei hierher ziehen.</value></data>
+  <data name="Error_Title" xml:space="preserve"><value>Das hat nicht geklappt</value></data>
+  <data name="Error_Configuration" xml:space="preserve"><value>Die Konfiguration kann nicht geladen werden.</value></data>
+  <data name="Error_Mail" xml:space="preserve"><value>Die E-Mail kann nicht gelesen werden.</value></data>
+  <data name="Dialog_MailFilter" xml:space="preserve"><value>E-Mail-Dateien (*.eml)|*.eml|Alle Dateien (*.*)|*.*</value></data>
+  <data name="Dialog_ConfigFolder" xml:space="preserve"><value>Konfigurationsordner mit global.json und partners</value></data>
+  <data name="Preview_Title" xml:space="preserve"><value>Importdatei (Vorschau, wird nicht gesendet)</value></data>
+</root>

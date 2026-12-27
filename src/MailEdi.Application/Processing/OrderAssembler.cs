@@ -81,7 +81,7 @@ public static class OrderAssembler
                 profile.InvoicingPartyNumber, profile.CustomerGln, profile.Items.Identifier, orderDate,
                 new(Value(OrderFields.Phone), Value(OrderFields.Mail), Value(OrderFields.Mobile)),
                 profile.InvoicingPartyGln, values.GetValueOrDefault(OrderFields.ShippingMethod)?.Value ?? profile.ShippingMethod);
-        return (order, new(values, lines, issues));
+        return (order, new(values, lines, issues) { Assignment = result.Assignment, CountryCode = country });
     }
 
     // A default replaces only a value the mail does not state at all, never one that is contradictory.
