@@ -8,8 +8,8 @@
     "specialTerritories": [
       { "countryCode": "DE", "postCodePrefix": "27498", "name": "Helgoland" },
       { "countryCode": "DE", "postCodePrefix": "78266", "name": "Büsingen" },
-      { "countryCode": "ES", "postCodePrefix": "35", "name": "Canary Islands" },
-      { "countryCode": "ES", "postCodePrefix": "38", "name": "Canary Islands" }
+      { "countryCode": "ES", "postCodePrefix": "35", "name": "Kanarische Inseln" },
+      { "countryCode": "ES", "postCodePrefix": "38", "name": "Kanarische Inseln" }
     ]
   },
   "requiredFields": ["Country"],

@@ -34,7 +34,7 @@ public sealed class DocumentReader : IDocumentReader
                 var cells = Enumerable.Range(0, reader.FieldCount).Select(i => Text(reader, i)).ToList();
                 if (cells.Any(c => c.Length > 0))
                 {
-                    rows.Add(new(line, cells));
+                    rows.Add(new(line, cells) { Hidden = reader.RowHeight == 0 });
                 }
             }
 

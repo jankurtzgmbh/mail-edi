@@ -1,7 +1,11 @@
 namespace MailEdi.Application.Documents;
 
 /// <summary>One row of a table. <paramref name="Line"/> is its place in the file.</summary>
-public sealed record TableRow(int Line, IReadOnlyList<string> Cells);
+public sealed record TableRow(int Line, IReadOnlyList<string> Cells)
+{
+    /// <summary>A row that Excel does not show, hidden by hand or by a filter.</summary>
+    public bool Hidden { get; init; }
+}
 
 /// <summary>One visible sheet of a workbook, without its empty rows.</summary>
 public sealed record Sheet(string Name, IReadOnlyList<TableRow> Rows);

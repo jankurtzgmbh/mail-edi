@@ -84,6 +84,12 @@ public static class TableReader
                 issues.Add(new(IssueCode.QuantityInvalid, quantity));
             }
 
+            // Whether a hidden row is meant to be ordered cannot be told from the file.
+            if (row.Hidden && count is not null)
+            {
+                issues.Add(new(IssueCode.HiddenRow, $"{fileName} {row.Line}"));
+            }
+
             lines.Add(new(item, count, fileName, row.Line));
         }
 

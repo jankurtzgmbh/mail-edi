@@ -25,7 +25,14 @@ public static class ConfigurationLoader
             var profile = await ReadAsync<PartnerProfile>(path, cancellationToken);
             Validate(profile, Path.GetFileName(folder), path);
             ValidateDefaults(profile, global.CountryNames, path);
+            ValidateFieldNames(profile, path);
             profiles.Add(profile with { Rules = [.. profile.Rules.Select(r => WithCountryCode(r, global.CountryNames, path))] });
+        }
+
+        var unknown = global.RequiredFields.FirstOrDefault(f => !KnownFields.Contains(f, StringComparer.Ordinal));
+        if (unknown is not null)
+        {
+            throw new ConfigurationException($"{Path.Combine(root, "global.json")}: unknown field in requiredFields: {unknown}");
         }
 
         ValidateErpFormat(global.ErpFormat, Path.Combine(root, "global.json"));
@@ -64,6 +71,35 @@ public static class ConfigurationLoader
             throw new ConfigurationException($"{path}: {problem}");
         }
     }
+
+    // A misspelled field would silently never be filled or never match.
+    private static void ValidateFieldNames(PartnerProfile profile, string path)
+    {
+        var read = profile.MailTextLabels.Keys
+            .Concat(profile.Items.Fields.Keys)
+            .Concat(profile.Items.Labels?.Keys ?? [])
+            .Concat(profile.Defaults?.Keys ?? [])
+            .ToList();
+        var misspelled = read.FirstOrDefault(name => !KnownFields.Contains(name, StringComparer.Ordinal)
+            && KnownFields.Contains(name, StringComparer.OrdinalIgnoreCase));
+        if (misspelled is not null)
+        {
+            throw new ConfigurationException($"{path}: field name differs only in case from a known field: {misspelled}");
+        }
+
+        var unread = profile.Rules.SelectMany(r => r.Conditions.Keys).FirstOrDefault(c => !read.Contains(c, StringComparer.Ordinal));
+        if (unread is not null)
+        {
+            throw new ConfigurationException($"{path}: a rule uses a field that the profile does not read: {unread}");
+        }
+    }
+
+    private static readonly string[] KnownFields =
+    [
+        OrderFields.OrderNumber, OrderFields.Name, OrderFields.Street, OrderFields.PostCode, OrderFields.City,
+        OrderFields.Country, OrderFields.OrderDate, OrderFields.Phone, OrderFields.Mail, OrderFields.Mobile,
+        OrderFields.ShippingMethod, OrderFields.DeliveryNumber, OrderFields.ItemNumber, OrderFields.Quantity,
+    ];
 
     private static void ValidatePattern(string? pattern, string path)
     {

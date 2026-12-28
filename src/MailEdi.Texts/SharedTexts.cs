@@ -13,8 +13,26 @@ public static class SharedTexts
     public static string Issue(Issue issue)
     {
         ArgumentNullException.ThrowIfNull(issue);
-        return string.Format(CultureInfo.CurrentCulture, Get("Issue_" + issue.Code), issue.Subject);
+        return string.Format(CultureInfo.CurrentCulture, Get("Issue_" + issue.Code), Subject(issue));
     }
+
+    // Field names are internal; the person reads the German ones. A field of a partner keeps its name.
+    private static string Subject(Issue issue)
+    {
+        switch (issue.Code)
+        {
+            case IssueCode.ValueMissing or IssueCode.ValueAmbiguous or IssueCode.RequiredFieldEmpty or IssueCode.UnreadableCharacters:
+                return Field(issue.Subject);
+            case IssueCode.DefaultAssumed:
+                var split = issue.Subject.IndexOf(" = ", StringComparison.Ordinal);
+                return split < 0 ? issue.Subject : Field(issue.Subject[..split]) + issue.Subject[split..];
+            default:
+                return issue.Subject;
+        }
+    }
+
+    private static string Field(string name) =>
+        Resources.GetString("Field_" + name, CultureInfo.CurrentUICulture) ?? name;
 
     public static string Status(CaseStatus status) => Get("Status_" + status);
 

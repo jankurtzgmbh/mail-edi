@@ -52,7 +52,7 @@ internal static class TestFiles
             foreach (var n in numbers)
             {
                 var rows = sheets[n - 1].Rows.Select((cells, r) =>
-                    $"""<row r="{r + 1}">{string.Concat(cells.Select((value, c) => Cell($"{(char)('A' + c)}{r + 1}", value)))}</row>""");
+                    $"""<row r="{r + 1}"{(cells is [Hide, ..] ? " hidden=\"1\"" : "")}>{string.Concat(cells.SkipWhile(v => v is Hide).Select((value, c) => Cell($"{(char)('A' + c)}{r + 1}", value)))}</row>""");
                 Add($"xl/worksheets/sheet{n}.xml", $"""<worksheet xmlns="{Main}"><sheetData>{string.Concat(rows)}</sheetData></worksheet>""");
             }
         }
@@ -67,6 +67,9 @@ internal static class TestFiles
         Padded padded => FormattableString.Invariant($"""<c r="{reference}" s="1"><v>{padded.Number}</v></c>"""),
         _ => FormattableString.Invariant($"""<c r="{reference}"><v>{value}</v></c>"""),
     };
+
+    /// <summary>As first cell it hides its row.</summary>
+    public sealed record Hide;
 
     /// <summary>A number shown with leading zeros.</summary>
     public sealed record Padded(int Number);
