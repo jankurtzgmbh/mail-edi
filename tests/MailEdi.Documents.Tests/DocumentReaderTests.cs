@@ -98,6 +98,16 @@ public sealed class DocumentReaderTests
     }
 
     [Fact]
+    public void LeadingZerosOfAFormatWithSectionsAreKept()
+    {
+        var xlsx = TestFiles.Xlsx(("Bestellung", [["Artikel", "Menge"], [new TestFiles.Padded(7123, Sections: true), 1]]));
+
+        var (lines, _, _) = Read("order.xlsx", xlsx);
+
+        lines.ShouldHaveSingleItem().ItemNumber.ShouldBe("007123");
+    }
+
+    [Fact]
     public void AHiddenRowWithAQuantityIsNoted()
     {
         var xlsx = TestFiles.Xlsx(("Bestellung", [["Artikel", "Menge"], ["A-1", 1], [new TestFiles.Hide(), "A-2", 2]]));

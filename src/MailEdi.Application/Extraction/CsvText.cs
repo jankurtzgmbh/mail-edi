@@ -17,6 +17,7 @@ public static class CsvText
         var cells = new List<string>();
         var cell = new StringBuilder();
         var quoted = false;
+        var closed = false;
         var line = 1;
         var rowStart = 1;
 
@@ -24,6 +25,7 @@ public static class CsvText
         {
             cells.Add(cell.ToString().Trim());
             cell.Clear();
+            closed = false;
             if (cells.Any(c => c.Length > 0))
             {
                 rows.Add(new(rowStart, cells.ToList()));
@@ -53,13 +55,14 @@ public static class CsvText
                 else if (i + 1 == text.Length || text[i + 1] == delimiter || char.IsWhiteSpace(text[i + 1]))
                 {
                     quoted = false;
+                    closed = true;
                 }
                 else
                 {
                     throw new DocumentException($"Line {line}: text after a closing quote.");
                 }
             }
-            else if (c == '"' && cell.Length == 0)
+            else if (c == '"' && cell.Length == 0 && !closed)
             {
                 quoted = true;
             }
@@ -67,13 +70,18 @@ public static class CsvText
             {
                 cells.Add(cell.ToString().Trim());
                 cell.Clear();
+                closed = false;
             }
             else if (c == '\n')
             {
                 EndRow();
                 rowStart = line;
             }
-            else if (c != '\r')
+            else if (closed && !char.IsWhiteSpace(c))
+            {
+                throw new DocumentException($"Line {line}: text after a closing quote.");
+            }
+            else if (c != '\r' && !closed)
             {
                 cell.Append(c);
             }

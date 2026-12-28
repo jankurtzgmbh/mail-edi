@@ -5,6 +5,12 @@ public sealed record TableRow(int Line, IReadOnlyList<string> Cells)
 {
     /// <summary>A row that Excel does not show, hidden by hand or by a filter.</summary>
     public bool Hidden { get; init; }
+
+    /// <summary>
+    /// Set by a reader that knows which row ends the table, for example because it has reordered the cells. Null if the
+    /// cells decide.
+    /// </summary>
+    public bool? EndsTable { get; init; }
 }
 
 /// <summary>One visible sheet of a workbook, without its empty rows.</summary>

@@ -133,11 +133,15 @@ public sealed class DocumentReader : IDocumentReader
         var other => Convert.ToString(other, CultureInfo.InvariantCulture)?.Trim() ?? "",
     };
 
-    // A number format of zeros only, such as 000000, shows leading zeros that are part of an item number.
-    private static string Number(double number, string? format) =>
-        format is { Length: > 1 } && format.All(c => c == '0') && number >= 0 && number == Math.Floor(number)
-            ? number.ToString(format, CultureInfo.InvariantCulture)
+    // A number format of zeros only, such as 000000, shows leading zeros that are part of an item number. The first
+    // section of a format, up to a ";", applies to numbers that are not negative.
+    private static string Number(double number, string? format)
+    {
+        var shown = format?.Split(';')[0];
+        return shown is { Length: > 1 } && shown.All(c => c == '0') && number >= 0 && number == Math.Floor(number)
+            ? number.ToString(shown, CultureInfo.InvariantCulture)
             : number.ToString("0.##########", CultureInfo.InvariantCulture);
+    }
 
     private static T Guard<T>(Func<T> read)
     {

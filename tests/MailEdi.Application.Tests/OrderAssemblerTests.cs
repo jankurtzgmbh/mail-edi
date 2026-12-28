@@ -165,6 +165,79 @@ public sealed class OrderAssemblerTests
         read.Lines.ShouldHaveSingleItem().ItemNumber.ShouldBe("A-1");
     }
 
+    [Theory]
+    [InlineData("Summe Seite 1;\nA-2;5", true)]
+    [InlineData("Summe A-2;3 Stk\nA-2;5", true)]
+    [InlineData("Summe;2\nVersand frei;", false)]
+    public void AnOrderLineBelowTheEndOfTheTableHoldsTheOrder(string rest, bool held)
+    {
+        var profile = Profile with { Items = Source with { Fields = new Dictionary<string, string>(), EndOfTable = "Summe" } };
+
+        var result = Assemble(profile, ("order.csv", "Artikel;Menge\nA-1;2\n" + rest + "\n"));
+
+        (result.Order is null).ShouldBe(held);
+        Codes(result).Contains(IssueCode.RowAfterTableEnd).ShouldBe(held);
+    }
+
+    [Fact]
+    public void AQuantityWithTooManyDigitsHoldsTheOrder()
+    {
+        var result = Assemble(("order.csv", Csv.Replace(";A-1;2", ";A-1;4001234567890", StringComparison.Ordinal)));
+
+        result.Order.ShouldBeNull();
+        Codes(result).ShouldContain(IssueCode.QuantityTooLarge);
+    }
+
+    [Theory]
+    [InlineData("A;B\n1;\"blue\n2;\" grey\n")]
+    [InlineData("A;B\n\"x\" y;1\n")]
+    public void TextAfterAClosingQuoteIsRejected(string csv) =>
+        Should.Throw<DocumentException>(() => CsvText.Parse(csv, ';'));
+
+    [Fact]
+    public void BlanksAfterAClosingQuoteAreAllowed() =>
+        CsvText.Parse("\"a\" ;\"\" ;c\r\n", ';').ShouldHaveSingleItem().Cells.ShouldBe(["a", "", "c"]);
+
+    [Fact]
+    public void TheEndOfAPdfTableIsDecidedOnTheLineAsItStands()
+    {
+        static PdfLine Line(int number, int page, params string[] cells) =>
+            new(number, page, cells.Select((c, i) => new PdfSegment((i * 100) + 50, (i * 100) + 90, c)).ToList());
+        var issues = new List<Issue>();
+
+        var lines = PdfContentReader.Read(
+            "order.pdf",
+            [
+                Line(1, 1, "Text", "Artikel", "Menge"), Line(2, 1, "Tisch", "100", "1"),
+                Line(3, 2, "Artikel", "Text", "Menge"), Line(4, 2, "200", "Gesamtset", "2"), Line(5, 2, "300", "Stuhl", "4"),
+                Line(6, 2, "Gesamt", "", "7"),
+            ],
+            Source with { Fields = new Dictionary<string, string>(), EndOfTable = "Gesamt" },
+            new Dictionary<string, ReadValue>(),
+            issues);
+
+        issues.ShouldBeEmpty();
+        lines.Select(l => l.ItemNumber).ShouldBe(["100", "200", "300"]);
+    }
+
+    [Fact]
+    public void AnOrderLineOnAPageBelowTheEndOfAPdfTableIsNoted()
+    {
+        static PdfLine Line(int number, int page, params string[] cells) =>
+            new(number, page, cells.Select((c, i) => new PdfSegment((i * 100) + 50, (i * 100) + 90, c)).ToList());
+        var issues = new List<Issue>();
+
+        var lines = PdfContentReader.Read(
+            "order.pdf",
+            [Line(1, 1, "Artikel", "Menge"), Line(2, 1, "100", "1"), Line(3, 1, "Summe Seite 1"), Line(4, 2, "200", "2")],
+            Source with { Fields = new Dictionary<string, string>(), EndOfTable = "Summe" },
+            new Dictionary<string, ReadValue>(),
+            issues);
+
+        lines.ShouldHaveSingleItem().ItemNumber.ShouldBe("100");
+        issues.ShouldHaveSingleItem().ShouldBe(new Issue(IssueCode.RowAfterTableEnd, "200"));
+    }
+
     [Fact]
     public void WarehouseNeedsNoAddress()
     {

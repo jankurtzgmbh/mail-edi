@@ -36,4 +36,5 @@ public enum IssueCode
     HiddenRow,
     ProfileBroken,
     AttachmentNotRead,
+    RowAfterTableEnd,
 }
