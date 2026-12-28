@@ -94,6 +94,17 @@ public sealed class DocumentReaderTests
 
         lines.Select(l => (l.ItemNumber, l.Quantity, l.Line)).ShouldBe([("007123", 4, 3), ("A-2", null, 4)]);
         issues.ShouldHaveSingleItem().ShouldBe(new Issue(IssueCode.QuantityInvalid, "1.5"));
+        lines[0].Source.ShouldBe("order.xlsx / Bestellung");
+    }
+
+    [Fact]
+    public void AHiddenRowWithAQuantityIsNoted()
+    {
+        var xlsx = TestFiles.Xlsx(("Bestellung", [["Artikel", "Menge"], ["A-1", 1], [new TestFiles.Hide(), "A-2", 2]]));
+
+        var (_, _, issues) = Read("order.xlsx", xlsx);
+
+        issues.ShouldHaveSingleItem().ShouldBe(new Issue(IssueCode.HiddenRow, "order.xlsx 3"));
     }
 
     [Fact]

@@ -86,6 +86,13 @@ public sealed class DeliveryTests : IDisposable
     }
 
     [Fact]
+    public void NotesNameFieldsInGerman()
+    {
+        SharedTexts.Issue(new(IssueCode.RequiredFieldEmpty, OrderFields.PostCode)).ShouldEndWith(": PLZ");
+        SharedTexts.Issue(new(IssueCode.DefaultAssumed, "Country = DE")).ShouldEndWith(": Land = DE");
+    }
+
+    [Fact]
     public void TrialAndImportFolderMustDiffer() =>
         Should.Throw<ConfigurationException>(() => new FolderOrderDestination(_work, _work + Path.DirectorySeparatorChar));
 

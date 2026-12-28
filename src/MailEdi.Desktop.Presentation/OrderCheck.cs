@@ -157,42 +157,64 @@ public sealed class OrderCheck(Configuration configuration, IDocumentReader docu
             .Select((line, index) => new SourceLine(index + 1, line))
             .ToList();
         var sources = new List<SourceDocument> { new(DesktopTexts.Get("Source_MailText"), text) };
-        sources.AddRange(mail.Attachments.Select(a => Source(a, profile?.Items.Delimiter ?? ';')));
+        sources.AddRange(mail.Attachments.SelectMany(a => Source(a, profile?.Items.Delimiter ?? ';')));
         return sources;
     }
 
-    private SourceDocument Source(Attachment attachment, char delimiter)
+    private List<SourceDocument> Source(Attachment attachment, char delimiter)
     {
-        if (!attachment.FileName.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase))
+        var extension = attachment.FileName[(attachment.FileName.LastIndexOf('.') + 1)..].ToUpperInvariant();
+        if (extension is "XLSX" or "XLS")
         {
-            return new(attachment.FileName, Lines(attachment, delimiter));
+            return Workbook(attachment);
+        }
+
+        if (extension != "PDF")
+        {
+            return [new(attachment.FileName, Lines(attachment, extension, delimiter))];
         }
 
         try
         {
             var lines = documents.ReadPdf(attachment.Content);
-            return new(attachment.FileName, lines.Select(l => new SourceLine(l.Number, Join(l.Segments.Select(s => s.Text)))).ToList())
-            {
-                Pdf = new(attachment.Content, lines),
-            };
+            return
+            [
+                new(attachment.FileName, lines.Select(l => new SourceLine(l.Number, Join(l.Segments.Select(s => s.Text)))).ToList())
+                {
+                    Pdf = new(attachment.Content, lines),
+                },
+            ];
         }
         catch (DocumentException)
         {
-            return new(attachment.FileName, [new(0, DesktopTexts.Get("Source_Unreadable"))]);
+            return [new(attachment.FileName, [new(0, DesktopTexts.Get("Source_Unreadable"))])];
         }
     }
 
-    private List<SourceLine> Lines(Attachment attachment, char delimiter)
+    // One source per sheet, named like the values the extraction reads from it.
+    private List<SourceDocument> Workbook(Attachment attachment)
     {
-        var extension = attachment.FileName[(attachment.FileName.LastIndexOf('.') + 1)..].ToUpperInvariant();
+        try
+        {
+            var sheets = documents.ReadWorkbook(attachment.Content);
+            return sheets
+                .Select(s => new SourceDocument(
+                    AttachmentReader.SheetSource(attachment.FileName, s, sheets.Count),
+                    s.Rows.Select(r => new SourceLine(r.Line, Join(r.Cells))).ToList()))
+                .ToList();
+        }
+        catch (DocumentException)
+        {
+            return [new(attachment.FileName, [new(0, DesktopTexts.Get("Source_Unreadable"))])];
+        }
+    }
+
+    private static List<SourceLine> Lines(Attachment attachment, string extension, char delimiter)
+    {
         try
         {
             return extension switch
             {
-                "XLSX" or "XLS" => documents.ReadWorkbook(attachment.Content)
-                    .SelectMany(s => s.Rows)
-                    .Select(r => new SourceLine(r.Line, Join(r.Cells)))
-                    .ToList(),
                 "CSV" or "TXT" => CsvText.Parse(Decode(attachment.Content.Span), delimiter)
                     .Select(r => new SourceLine(r.Line, Join(r.Cells)))
                     .ToList(),

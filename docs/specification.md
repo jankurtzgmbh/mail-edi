@@ -48,7 +48,7 @@ The tag is set only after the import file is safely in the folder. The subject o
 
 ### 3.2 Steps
 
-1. Find the partner profile by sender (and, if configured, subject or attachment).
+1. Find the partner profile by sender. (Choosing by subject or attachment is not built yet.)
 2. Recognise replies (`AW:`/`RE:` subject, reply headers). They become **query**, never an order, and can be forwarded to the sales office.
 3. Read the fields and order lines from the sources the profile names.
 4. Determine customer and delivery number (section 5).
@@ -67,6 +67,7 @@ Mails without a profile stay where they are. Whether a notification is sent for 
 | a doubtful order line: a quantity without item number, or an item number that does not fit `itemNumberPattern` (without a pattern: one without any digit) | a totals row, a page footer or swapped columns would be ordered |
 | a quantity above `maxQuantity` | points to swapped columns or a number that is no quantity |
 | control characters in a read value or item number | the file is damaged, and XML cannot hold them |
+| a hidden Excel row with a quantity | it cannot be told whether it is meant to be ordered |
 | two different order numbers in one mail | two orders would be mixed into one |
 | order number or mail already delivered | would create a second order |
 | a mandatory field is empty and has no default | the ERP would reject the file |
@@ -133,6 +134,8 @@ Namespace, root element, the note field, the shipping field (`shippingElement`) 
 
 ## 4. Partner profiles
 
+The configuration is checked at start: an unknown entry, a field name in `requiredFields` that does not exist, a field name that differs only in case and a rule on a field the profile does not read are rejected.
+
 One JSON file per partner: recognition, sources, field mapping, fixed values (customer number, order type, dispatch type), translation of partner item numbers, assignment rules, known exceptions.
 
 Stages:
@@ -157,7 +160,7 @@ The numbers are determined from the values read, per partner.
 | only one of them matches | delivery number empty, note |
 | neither matches | direct shipment, central rule below |
 
-Before comparing, case, repeated blanks, punctuation and `str.`/`straße` are levelled; punctuation between two numbers stays, so house number `1-2` is not `12`. The country is compared by its code, however the mail writes it. Rules may use any field that was read (GLN, country, subject, a keyword). The review view shows which rule applied. If a GLN is read, its check digit is verified, and a contradiction between GLN and customer number becomes a note.
+Before comparing, case, repeated blanks, punctuation and `str.`/`straße` are levelled; punctuation between two numbers stays, so house number `1-2` is not `12`. The country is compared by its code, however the mail writes it. Rules may use any field that was read (GLN, country, subject, a keyword). The review view shows which rule applied. Checking the check digit of a GLN that was read, and noting a contradiction with the customer number, is not built yet. Neither is a rule on the subject.
 
 A warehouse is a recipient the ERP system knows: the file carries only its delivery number, and a missing address is neither noted nor holds the order. A rule may name it by any field that was read, for example the recipient's GLN. All other orders carry name and address with the country.
 

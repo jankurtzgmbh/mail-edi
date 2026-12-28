@@ -37,4 +37,19 @@
   <data name="Issue_DeliveryFailed" xml:space="preserve"><value>Ablage fehlgeschlagen, die E-Mail kann erneut verarbeitet werden: {0}</value></data>
   <data name="Issue_UnreadableCharacters" xml:space="preserve"><value>Unlesbare Zeichen in: {0}</value></data>
   <data name="Issue_PostCodeUnclear" xml:space="preserve"><value>PLZ unklar, Liefernummer bitte prüfen: {0}</value></data>
+  <data name="Field_OrderNumber" xml:space="preserve"><value>Bestellnummer</value></data>
+  <data name="Field_Name" xml:space="preserve"><value>Empfänger</value></data>
+  <data name="Field_Street" xml:space="preserve"><value>Straße</value></data>
+  <data name="Field_PostCode" xml:space="preserve"><value>PLZ</value></data>
+  <data name="Field_City" xml:space="preserve"><value>Ort</value></data>
+  <data name="Field_Country" xml:space="preserve"><value>Land</value></data>
+  <data name="Field_OrderDate" xml:space="preserve"><value>Bestelldatum</value></data>
+  <data name="Field_Phone" xml:space="preserve"><value>Telefon</value></data>
+  <data name="Field_Mail" xml:space="preserve"><value>E-Mail</value></data>
+  <data name="Field_Mobile" xml:space="preserve"><value>Mobil</value></data>
+  <data name="Field_ShippingMethod" xml:space="preserve"><value>Versandart</value></data>
+  <data name="Field_DeliveryNumber" xml:space="preserve"><value>Liefernummer</value></data>
+  <data name="Field_ItemNumber" xml:space="preserve"><value>Artikelnummer</value></data>
+  <data name="Field_Quantity" xml:space="preserve"><value>Menge</value></data>
+  <data name="Issue_HiddenRow" xml:space="preserve"><value>Ausgeblendete Zeile mit Menge in der Tabelle: {0}</value></data>
 </root>

@@ -72,7 +72,7 @@ public sealed record MailAssessment(
             Status,
             mail.MessageId,
             Read.Values.GetValueOrDefault(OrderFields.OrderNumber)?.Value,
-            Order?.Assignment,
+            Read.Assignment,
             Read.Values,
             Read.Lines,
             Read.Issues,

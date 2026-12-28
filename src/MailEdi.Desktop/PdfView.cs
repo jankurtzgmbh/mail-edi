@@ -15,6 +15,7 @@ internal sealed class PdfView : ScrollableControl
 {
     private const int MaxFileBytes = 20 * 1024 * 1024;
     private const int MaxPages = 30;
+    private string? _note;
     private const int MaxWidth = 2000;
     private const double MaxShape = 4;
 
@@ -113,7 +114,9 @@ internal sealed class PdfView : ScrollableControl
 
         Clear();
         _pages.AddRange(pages);
-        AutoScrollMinSize = new(width + (2 * Gap), pages.Sum(p => p.Height + Gap) + Gap);
+        _note = pdf.PageCount > MaxPages ? DesktopTexts.Format("Pdf_MorePages", MaxPages, pdf.PageCount) : null;
+        var noteHeight = _note is null ? 0 : Font.Height + Gap;
+        AutoScrollMinSize = new(width + (2 * Gap), pages.Sum(p => p.Height + Gap) + Gap + noteHeight);
         Invalidate();
     }
 
@@ -132,6 +135,7 @@ internal sealed class PdfView : ScrollableControl
         _pages.ForEach(p => p.Dispose());
         _pages.Clear();
         _marks.Clear();
+        _note = null;
         AutoScrollMinSize = Size.Empty;
         Invalidate();
     }
@@ -182,6 +186,11 @@ internal sealed class PdfView : ScrollableControl
         {
             e.Graphics.DrawImage(page, Gap + AutoScrollPosition.X, top, page.Width, page.Height);
             top += page.Height + Gap;
+        }
+
+        if (_note is not null)
+        {
+            TextRenderer.DrawText(e.Graphics, _note, Font, new Point(Gap + AutoScrollPosition.X, top), ForeColor);
         }
 
         foreach (var place in _places.Distinct())

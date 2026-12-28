@@ -87,14 +87,14 @@ public static class AttachmentReader
     private static Content OpenWorkbook(string name, IReadOnlyList<Sheet> sheets, ItemSource source)
     {
         var tables = sheets
-            .Select(s => s.Rows.SkipWhile(r => !TableReader.IsHeader(r.Cells, source)).ToList())
-            .Where(rows => rows.Count > 0)
+            .Select(s => (Name: SheetSource(name, s, sheets.Count), Rows: s.Rows.SkipWhile(r => !TableReader.IsHeader(r.Cells, source)).ToList()))
+            .Where(t => t.Rows.Count > 0)
             .ToList();
         return new(tables.Count > 0, (values, issues) =>
         {
             if (tables.Count == 1)
             {
-                return TableReader.Read(name, tables[0], source, values, issues);
+                return TableReader.Read(tables[0].Name, tables[0].Rows, source, values, issues);
             }
 
             issues.Add(tables.Count == 0
@@ -102,6 +102,16 @@ public static class AttachmentReader
                 : new(IssueCode.AttachmentAmbiguous, name));
             return [];
         });
+    }
+
+    /// <summary>
+    /// The source name of the values of a sheet: line numbers start again on every sheet, so a workbook with several
+    /// needs the sheet in the name.
+    /// </summary>
+    public static string SheetSource(string fileName, Sheet sheet, int sheets)
+    {
+        ArgumentNullException.ThrowIfNull(sheet);
+        return sheets == 1 ? fileName : $"{fileName} / {sheet.Name}";
     }
 
     /// <summary>UTF-8, otherwise Latin-1 as older export tools write it.</summary>
