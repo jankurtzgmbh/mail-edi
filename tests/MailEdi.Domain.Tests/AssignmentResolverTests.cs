@@ -83,6 +83,30 @@ public sealed class AssignmentResolverTests
     }
 
     [Theory]
+    [InlineData("Muster Zentrallager", "DE", IssueCode.RuleOnlyPartlyMatches)]
+    [InlineData("Erika Beispiel", "DE", null)]
+    public void TheCountryAloneDoesNotMatchARulePartly(string name, string country, IssueCode? expected)
+    {
+        var rule = new AssignmentRule(
+            "Lager",
+            new Dictionary<string, string> { ["Country"] = "DE", ["Name"] = "Muster Zentrallager", ["City"] = "Lagerstadt" },
+            "90500",
+            OrderKind.Warehouse);
+        var values = new Dictionary<string, ReadValue> { ["Name"] = new(name, "test", 1), ["Country"] = new(country, "test", 2) };
+
+        var result = AssignmentResolver.Resolve("10001", [rule], Central, values, new(name, "Weg 1", "12345", "Stadt", country));
+
+        (result.Issue?.Code).ShouldBe(expected);
+        (result.Assignment.DeliveryNumber is null).ShouldBe(expected is not null);
+    }
+
+    [Fact]
+    public void ABlankInThePostCodeDoesNotHideASpecialTerritory() =>
+        Resolve("Erika Beispiel", "Beispielweg 5", "DE", "27 498").Issue!.Code.ShouldBe(IssueCode.SpecialTerritory);
+
+    [Theory]
+    [InlineData("Testweg 1-2", "Testweg 1/2", false)]
+    [InlineData("Testweg 1\u20132", "Testweg 1-2", true)]
     [InlineData("Testweg 1-2", "Testweg 12", false)]
     [InlineData("Testweg 1/2", "Testweg 12", false)]
     [InlineData("Testweg 1 - 2", "Testweg 1-2", true)]

@@ -164,7 +164,7 @@ The numbers are determined from the values read, per partner.
 | only one of them matches | delivery number empty, note |
 | neither matches | direct shipment, central rule below |
 
-Before comparing, case, repeated blanks, punctuation and `str.`/`straße` are levelled; punctuation between two numbers stays, so house number `1-2` is not `12`. The country is compared by its code, however the mail writes it. Rules may use any field that was read (GLN, country, subject, a keyword). The review view shows which rule applied. Checking the check digit of a GLN that was read, and noting a contradiction with the customer number, is not built yet. Neither is a rule on the subject.
+Before comparing, case, repeated blanks, punctuation and `str.`/`straße` are levelled; punctuation between two numbers stays as it is, so house number `1-2` is neither `12` nor `1/2`. A rule of which only the country matches does not apply and gives no note. The country is compared by its code, however the mail writes it. Rules may use any field that was read (GLN, country, subject, a keyword). The review view shows which rule applied. Checking the check digit of a GLN that was read, and noting a contradiction with the customer number, is not built yet. Neither is a rule on the subject.
 
 A warehouse is a recipient the ERP system knows: the file carries only its delivery number, and a missing address is neither noted nor holds the order. A rule may name it by any field that was read, for example the recipient's GLN. All other orders carry name and address with the country.
 
@@ -177,6 +177,7 @@ A warehouse is a recipient the ERP system knows: the file carries only its deliv
 | third country | 90030 |
 
 - A missing country is taken from the partner's default, with a note. An unknown or contradictory country is not replaced; as the country is mandatory, the order is held.
+- Blanks in a postcode do not matter for special territories.
 - Special territories that belong to an EU country but differ for customs or tax (Helgoland, Büsingen, Canary Islands) are recognised by postcode; their delivery number stays empty, with a note. The list is configuration.
 - Country letters before the postcode (`D-27498`) are removed if `countryNames` maps them to the delivery country. A postcode that otherwise does not begin with a digit, in a country with special territories, leaves the delivery number empty with a note.
 
@@ -194,7 +195,7 @@ The administration app searches this archive by order number or customer.
 
 - The import folder is reached over WebDAV (HTTPS) with a client certificate, without a mapped network drive. A plain folder is the second option.
 - A delivery that certainly did not arrive is recorded as failed, and the mail can be processed again. If that is not certain (for example after a crash), the case stays unconfirmed: the same order or mail is then held until somebody has looked in the ERP system. Nothing is sent again blindly.
-- A mail is recognised as already delivered by its message ID or by a fingerprint of the whole message.
+- A mail is recognised as already delivered by its message ID or by a fingerprint of the whole message, also under another partner. An order number counts per partner. A number that does not stand in every row of its column is left out of the order with a note, but still counts here.
 - The import folder and the folder for partners on trial must be different.
 - File names carry the prefix `MAILEDI_` so they cannot collide with files of other systems. Existing files are never overwritten.
 - No test files go into a folder that the ERP imports from.

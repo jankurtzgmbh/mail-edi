@@ -28,10 +28,15 @@ public static class FieldValues
         if (distinct.Count > 1 || (other is not null && distinct[0].Value != other.Value))
         {
             // Blank cells make a value uncertain; two different order numbers mean that two orders may be mixed.
-            var numbers = distinct.Append(other).Select(v => v?.Value).Where(v => !string.IsNullOrEmpty(v)).Distinct().Count();
-            if (field == OrderFields.OrderNumber && numbers > 1)
+            var numbers = distinct.Append(other).Select(v => v?.Value).Where(v => !string.IsNullOrEmpty(v)).Distinct().ToList();
+            if (field == OrderFields.OrderNumber && numbers.Count > 1)
             {
                 issues.Add(new(IssueCode.SeveralOrderNumbers));
+            }
+            else if (field == OrderFields.OrderNumber && numbers.Count == 1)
+            {
+                // Not sure enough for the order, but an order with this number must not be delivered twice.
+                issues.Add(new(IssueCode.OrderNumberIncomplete, numbers[0]!));
             }
 
             issues.Add(ambiguous);

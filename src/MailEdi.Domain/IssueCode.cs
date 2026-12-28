@@ -37,4 +37,5 @@ public enum IssueCode
     ProfileBroken,
     AttachmentNotRead,
     RowAfterTableEnd,
+    OrderNumberIncomplete,
 }
