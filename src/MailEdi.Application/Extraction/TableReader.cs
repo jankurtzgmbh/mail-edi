@@ -52,7 +52,7 @@ public static class TableReader
             .Where(column => Column(column) < 0)
             .ToList();
         issues.AddRange(missing.Select(column => new Issue(IssueCode.ColumnMissing, column)));
-        var body = rows.Skip(1).TakeWhile(r => !IsEnd(r.Cells, source)).ToList();
+        var body = rows.Skip(1).TakeWhile(r => !(r.EndsTable ?? IsEnd(r.Cells, source))).ToList();
         foreach (var (field, name) in source.Fields)
         {
             var index = Column(name);
@@ -68,6 +68,11 @@ public static class TableReader
             return [];
         }
 
+        // The end of the table may be wrong, for example a subtotal per page: what looks like an order line must not vanish.
+        issues.AddRange(rows.Skip(1 + body.Count)
+            .Where(r => LooksLikeOrderLine(Cell(r.Cells, Column(source.ItemNumberColumn)), Cell(r.Cells, Column(source.QuantityColumn))))
+            .Select(r => new Issue(IssueCode.RowAfterTableEnd, Cell(r.Cells, Column(source.ItemNumberColumn)))));
+
         var lines = new List<OrderLine>();
         foreach (var row in body)
         {
@@ -78,11 +83,7 @@ public static class TableReader
                 issues.Add(new(IssueCode.ValueMissing, source.ItemNumberColumn));
             }
 
-            int? count = int.TryParse(quantity, NumberStyles.None, CultureInfo.InvariantCulture, out var n) && n > 0 ? n : null;
-            if (count is null)
-            {
-                issues.Add(new(IssueCode.QuantityInvalid, quantity));
-            }
+            var count = Quantity(quantity, issues);
 
             // Whether a hidden row is meant to be ordered cannot be told from the file.
             if (row.Hidden && count is not null)
@@ -95,4 +96,22 @@ public static class TableReader
 
         return lines;
     }
+
+    /// <summary>A whole number above zero; otherwise null with a note.</summary>
+    internal static int? Quantity(string text, List<Issue> issues)
+    {
+        if (int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out var number) && number > 0)
+        {
+            return number;
+        }
+
+        // Digits only, but too many for a number: swapped columns, so the order must not pass as if it had no quantity.
+        var tooLarge = text.Length > 0 && text.All(char.IsAsciiDigit) && text.Any(c => c != '0');
+        issues.Add(new(tooLarge ? IssueCode.QuantityTooLarge : IssueCode.QuantityInvalid, text));
+        return null;
+    }
+
+    // One word with a digit where the item stands, and a number where the quantity stands.
+    private static bool LooksLikeOrderLine(string item, string quantity) =>
+        item.Any(char.IsAsciiDigit) && !item.Any(char.IsWhiteSpace) && quantity.Length > 0 && char.IsAsciiDigit(quantity[0]);
 }

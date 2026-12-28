@@ -65,9 +65,10 @@ Mails without a profile stay where they are. Whether a notification is sent for 
 | unknown sender, several matching profiles, profile in draft | the customer is not certain |
 | no order line with an item number (also: expected file missing or ambiguous) | nothing usable to enter |
 | a doubtful order line: a quantity without item number, or an item number that does not fit `itemNumberPattern` (without a pattern: one without any digit) | a totals row, a page footer or swapped columns would be ordered |
-| a quantity above `maxQuantity` | points to swapped columns or a number that is no quantity |
+| a quantity above `maxQuantity`, or one with too many digits to be a number of pieces | points to swapped columns or a number that is no quantity |
 | control characters in a read value or item number | the file is damaged, and XML cannot hold them |
 | a hidden Excel row with a quantity | it cannot be told whether it is meant to be ordered |
+| something that looks like an order line below the end of the table | the end was taken too early, for example at a subtotal per page |
 | two different order numbers in one mail | two orders would be mixed into one |
 | order number or mail already delivered | would create a second order |
 | a mandatory field is empty and has no default | the ERP would reject the file |
@@ -100,7 +101,8 @@ Order lines in the mail text are described by a template for one line (`items.ma
 How tables are read:
 
 - The header row carries the item and the quantity column. In Excel it may stand below a title, on any visible sheet; two sheets with such a row are ambiguous.
-- The table ends before the first row that starts with the profile's `endOfTable`, for example the totals.
+- The table ends before the first row that starts with the profile's `endOfTable`, for example the totals. In a PDF this is decided by the line as it stands. A row from there on with a single word containing a digit in the item column and a number in the quantity column holds the order.
+- In Excel a number format of zeros keeps its leading zeros, also as the first section of a format such as `000000;-000000`.
 - In a PDF the table may run over several pages. Rows with neither item nor quantity continue a description. A row without quantity whose item cell holds several words is taken for a footer or remark: it is left out and named in a note.
 - A later PDF page that repeats the header may have the columns in another order; its cells are assigned by the column names. On a page without the header, a row without quantity is doubtful.
 - A damaged or password protected file holds the order, as does a CSV file with a quoted cell that is not closed or goes on after its closing quote.

@@ -48,7 +48,7 @@ internal static class TestFiles
             Add("_rels/.rels", $"""<Relationships xmlns="{Package}/relationships"><Relationship Id="rId1" Type="{Relations}/officeDocument" Target="xl/workbook.xml"/></Relationships>""");
             Add("xl/workbook.xml", $"""<workbook xmlns="{Main}" xmlns:r="{Relations}"><sheets>{string.Concat(numbers.Select(n => $"""<sheet name="{sheets[n - 1].Name}" sheetId="{n}" r:id="rId{n}"/>"""))}</sheets></workbook>""");
             Add("xl/_rels/workbook.xml.rels", $"""<Relationships xmlns="{Package}/relationships">{string.Concat(numbers.Select(n => $"""<Relationship Id="rId{n}" Type="{Relations}/worksheet" Target="worksheets/sheet{n}.xml"/>"""))}<Relationship Id="rId99" Type="{Relations}/styles" Target="styles.xml"/></Relationships>""");
-            Add("xl/styles.xml", $"""<styleSheet xmlns="{Main}"><numFmts count="1"><numFmt numFmtId="164" formatCode="000000"/></numFmts><cellXfs count="2"><xf numFmtId="0"/><xf numFmtId="164" applyNumberFormat="1"/></cellXfs></styleSheet>""");
+            Add("xl/styles.xml", $"""<styleSheet xmlns="{Main}"><numFmts count="2"><numFmt numFmtId="164" formatCode="000000"/><numFmt numFmtId="165" formatCode="000000;\\-000000"/></numFmts><cellXfs count="3"><xf numFmtId="0"/><xf numFmtId="164" applyNumberFormat="1"/><xf numFmtId="165" applyNumberFormat="1"/></cellXfs></styleSheet>""");
             foreach (var n in numbers)
             {
                 var rows = sheets[n - 1].Rows.Select((cells, r) =>
@@ -64,7 +64,7 @@ internal static class TestFiles
     {
         null => "",
         string text => $"""<c r="{reference}" t="inlineStr"><is><t>{SecurityElement.Escape(text)}</t></is></c>""",
-        Padded padded => FormattableString.Invariant($"""<c r="{reference}" s="1"><v>{padded.Number}</v></c>"""),
+        Padded padded => FormattableString.Invariant($"""<c r="{reference}" s="{(padded.Sections ? 2 : 1)}"><v>{padded.Number}</v></c>"""),
         _ => FormattableString.Invariant($"""<c r="{reference}"><v>{value}</v></c>"""),
     };
 
@@ -72,5 +72,6 @@ internal static class TestFiles
     public sealed record Hide;
 
     /// <summary>A number shown with leading zeros.</summary>
-    public sealed record Padded(int Number);
+    /// <summary>With <paramref name="Sections"/> the format has a second section for negative numbers.</summary>
+    public sealed record Padded(int Number, bool Sections = false);
 }

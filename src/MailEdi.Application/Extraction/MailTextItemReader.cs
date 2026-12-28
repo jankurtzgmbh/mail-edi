@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.Text.RegularExpressions;
 using MailEdi.Application.Mails;
 using MailEdi.Application.Profiles;
@@ -57,12 +56,7 @@ public static class MailTextItemReader
             var match = line.Match(text);
             if (match.Success)
             {
-                var quantity = match.Groups["quantity"].Value;
-                int? count = int.TryParse(quantity, NumberStyles.None, CultureInfo.InvariantCulture, out var n) && n > 0 ? n : null;
-                if (count is null)
-                {
-                    issues.Add(new(IssueCode.QuantityInvalid, quantity));
-                }
+                var count = TableReader.Quantity(match.Groups["quantity"].Value, issues);
 
                 lines.Add(new(match.Groups["item"].Value, count, "mail text", i + 1));
             }

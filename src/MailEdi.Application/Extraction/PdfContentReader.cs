@@ -76,11 +76,13 @@ public static class PdfContentReader
     }
 
     // The header row followed by the rows below it, over all pages. A page that repeats the header starts below it.
+    // Rows below the end of the table are kept, so that an order line among them is noticed.
     private static List<TableRow> Table(IReadOnlyList<PdfLine> pdf, ItemSource source, List<Issue> issues)
     {
         var rows = new List<TableRow>();
         IReadOnlyList<PdfSegment>? header = null;
         List<string> columns = [];
+        var ended = false;
         foreach (var page in pdf.GroupBy(l => l.Page))
         {
             var lines = page.ToList();
@@ -103,14 +105,23 @@ public static class PdfContentReader
 
             foreach (var line in lines.Skip(repeated + 1))
             {
-                if (TableReader.IsEnd(Texts(line), source))
+                if (TableReader.IsHeader(Texts(line), source))
                 {
-                    return rows;
+                    continue;
                 }
 
-                if (!TableReader.IsHeader(Texts(line), source))
+                // Decided on the line as it stands: after the cells are reordered, another one would come first.
+                var ends = !ended && TableReader.IsEnd(Texts(line), source);
+                var (cells, names) = Cells(line, header!);
+                var row = new TableRow(line.Number, Ordered(cells, names, columns)) { EndsTable = ends };
+                if (ends || ended)
                 {
-                    Add(rows, line, header!, columns, repeated < 0, source, issues);
+                    rows.Add(row);
+                    ended = true;
+                }
+                else if (IsOrderLine(cells, names, repeated < 0, source, issues))
+                {
+                    rows.Add(row);
                 }
             }
         }
@@ -118,14 +129,7 @@ public static class PdfContentReader
         return rows;
     }
 
-    private static void Add(
-        List<TableRow> rows,
-        PdfLine line,
-        IReadOnlyList<PdfSegment> header,
-        List<string> columns,
-        bool continued,
-        ItemSource source,
-        List<Issue> issues)
+    private static (string[] Cells, List<string> Names) Cells(PdfLine line, IReadOnlyList<PdfSegment> header)
     {
         var cells = Enumerable.Repeat("", header.Count).ToArray();
         foreach (var segment in line.Segments)
@@ -134,21 +138,25 @@ public static class PdfContentReader
             cells[column] = cells[column].Length == 0 ? segment.Text : $"{cells[column]} {segment.Text}";
         }
 
-        var names = header.Select(h => h.Text).ToList();
+        return (cells, header.Select(h => h.Text).ToList());
+    }
+
+    private static bool IsOrderLine(string[] cells, List<string> names, bool continued, ItemSource source, List<Issue> issues)
+    {
         var item = cells[names.FindIndex(n => string.Equals(n, source.ItemNumberColumn, StringComparison.OrdinalIgnoreCase))];
         var quantity = cells[names.FindIndex(n => string.Equals(n, source.QuantityColumn, StringComparison.OrdinalIgnoreCase))];
 
         // Neither item nor quantity: a description that runs over several lines.
         if (item.Length == 0 && quantity.Length == 0)
         {
-            return;
+            return false;
         }
 
         // Words in the item column without a quantity are page footers or remarks, not an order line.
         if (quantity.Length == 0 && item.Contains(' ', StringComparison.Ordinal))
         {
             issues.Add(new(IssueCode.RowSkipped, item));
-            return;
+            return false;
         }
 
         // A page without the header may start with a letterhead instead of the next order line.
@@ -157,7 +165,7 @@ public static class PdfContentReader
             issues.Add(new(IssueCode.RowUnclear, item));
         }
 
-        rows.Add(new(line.Number, Ordered(cells, names, columns)));
+        return true;
     }
 
     // The columns of a later page may be in another order: its cells are put under the names of the first header.

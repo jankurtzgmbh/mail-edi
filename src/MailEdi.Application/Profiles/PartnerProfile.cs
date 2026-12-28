@@ -28,12 +28,12 @@ public sealed record PartnerProfile(
 {
     /// <summary>
     /// An order without a single item, with an empty mandatory field, with a doubtful order line, an implausible
-    /// quantity, unreadable characters, a hidden row with a quantity, an attachment that is not read or several order numbers is never usable; other problems hold it only if the profile says so.
+    /// quantity, unreadable characters, a hidden row with a quantity, an attachment that is not read, an order line below the end of its table or several order numbers is never usable; other problems hold it only if the profile says so.
     /// </summary>
     public bool Holds(IssueCode code) =>
         code is IssueCode.NoOrderLines or IssueCode.RequiredFieldEmpty or IssueCode.RowUnclear or IssueCode.SeveralOrderNumbers
             or IssueCode.QuantityTooLarge or IssueCode.UnreadableCharacters or IssueCode.HiddenRow
-            or IssueCode.AttachmentNotRead
+            or IssueCode.AttachmentNotRead or IssueCode.RowAfterTableEnd
         || (HoldOn?.Contains(code) ?? false);
 
     public bool Matches(string sender) => Senders.Contains(sender, StringComparer.OrdinalIgnoreCase);
