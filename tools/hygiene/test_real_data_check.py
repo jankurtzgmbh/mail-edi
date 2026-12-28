@@ -133,6 +133,17 @@ class FileNames(unittest.TestCase):
 
 
 class AiTrace(unittest.TestCase):
+    def test_only_the_exact_attribution_line_is_allowed_and_only_in_the_pr_body(self):
+        line = "<!-- claude-" + 'projects-attribution: {"github_login":"some-user"} -->'
+        code, out = run_check({"a.txt": "x"}, env={"PR_BODY": line + "\r\n## Summary"})
+        self.assertEqual(code, 0, out)
+        for var, text in (("PR_BODY", line + " and more"), ("PR_BODY", line.replace("}", ',"x":1}')),
+                          ("PR_TITLE", line)):
+            self.assertEqual(run_check({"a.txt": "x"}, env={var: text})[0], 1, (var, text))
+        code, _ = run_check({"a.txt": "x"}, extra=["--range", "HEAD~1..HEAD"],
+                            commits=[("work\n\n" + line, "b.txt", "y")])
+        self.assertEqual(code, 1)
+
     def test_trailer_in_commit_message_and_pr_text_but_not_in_files(self):
         trailer = "Co-Authored-By: Claude <noreply@" + "anthropic" + ".com>"
         code, out = run_check({"README.md": "Written with the help of Claude, see below."})

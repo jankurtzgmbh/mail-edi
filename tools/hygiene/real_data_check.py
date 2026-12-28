@@ -45,6 +45,8 @@ PHONE_CANDIDATE = re.compile(
 AI_TRACE = re.compile(r"anthropic\.com|//(?:[\w-]+\.)*claude\.(?:ai|com)\b|claude\.(?:ai|com)/|claude-session"
                       r"|claude-projects-attribution|Co-Authored-By:\s*Claude|Generated (?:with|by) \[?Claude",
                       re.IGNORECASE)
+# The one exception, agreed by the owner: this hidden line, on its own, in a PR description.
+ATTRIBUTION_LINE = re.compile(r'<!-- claude-projects-attribution: \{"github_login":"[A-Za-z0-9-]+"\} -->')
 # Branches of pull requests: feature/... and fix/..., plus those of Dependabot.
 BRANCH_NAME = re.compile(r"(?:feature|fix|dependabot)/\S+")
 # Addresses that are fine in a public repository (placeholders, platform addresses).
@@ -212,7 +214,8 @@ class Scanner:
     def scan_text(self, place: str, text: str, path: str = "", ai_trace: bool = False) -> None:
         for i, line in enumerate(text.splitlines(), 1):
             self.scan_line(place, i, line, path)
-            if ai_trace and AI_TRACE.search(line):
+            allowed = place == "PR body" and ATTRIBUTION_LINE.fullmatch(line)
+            if ai_trace and AI_TRACE.search(line) and not allowed:
                 self.findings.append(Finding(place, i, "Trace of AI tooling (trailer or link)"))
 
     def general_findings(self, text: str) -> list[Finding]:
