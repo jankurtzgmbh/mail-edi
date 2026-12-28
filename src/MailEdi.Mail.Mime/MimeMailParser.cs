@@ -19,7 +19,7 @@ public sealed class MimeMailParser : IMailParser
         var isReply = !string.IsNullOrEmpty(mime.InReplyTo)
             || mime.References.Count > 0
             || ReplyPrefixes.Any(p => subject.StartsWith(p, StringComparison.OrdinalIgnoreCase));
-        var attachments = mime.BodyParts.OfType<MimePart>().Where(IsFile).Select(Read).ToList();
+        var attachments = mime.BodyParts.Where(IsFile).Select(Read).ToList();
         var text = mime.TextBody;
         if (string.IsNullOrWhiteSpace(text) && mime.HtmlBody is { } html)
         {
@@ -29,15 +29,42 @@ public sealed class MimeMailParser : IMailParser
         return new(mime.MessageId ?? "", sender, subject, isReply, text ?? "", attachments, message);
     }
 
-    // Some mail programs mark an attached order as shown inside the text ("inline"), so a file name is enough.
-    // Pictures shown in the text, such as logos, are left out.
-    private static bool IsFile(MimePart part) =>
-        part.IsAttachment || (!string.IsNullOrEmpty(part.FileName) && !part.ContentType.IsMimeType("image", "*"));
+    // Some mail programs mark an attached order as shown inside the text ("inline"), so a file name or a type of
+    // its own is enough. Pictures shown in the text, such as logos, are left out.
+    private static bool IsFile(MimeEntity part) =>
+        part.IsAttachment
+        || (part is MimePart file && !file.ContentType.IsMimeType("image", "*")
+            && (!string.IsNullOrEmpty(file.FileName) || file.ContentType.IsMimeType("application", "*")));
 
-    private static Attachment Read(MimePart part)
+    private static Attachment Read(MimeEntity part)
     {
         using var content = new MemoryStream();
-        part.Content?.DecodeTo(content);
-        return new(part.FileName ?? "", content.ToArray());
+        if (part is MimePart file)
+        {
+            file.Content?.DecodeTo(content);
+        }
+        else if (part is MessagePart attached)
+        {
+            attached.Message?.WriteTo(content);
+        }
+
+        return new(Name(part), content.ToArray());
+    }
+
+    // A part without a name is named after its type, so that readers and checks see what it is.
+    private static string Name(MimeEntity part)
+    {
+        var name = part.ContentDisposition?.FileName ?? part.ContentType.Name;
+        if (!string.IsNullOrEmpty(name))
+        {
+            return name;
+        }
+
+        if (part is MessagePart)
+        {
+            return "unnamed.eml";
+        }
+
+        return MimeTypes.TryGetExtension(part.ContentType.MimeType, out var extension) ? "unnamed" + extension : "unnamed";
     }
 }

@@ -466,6 +466,59 @@ public sealed class OrderAssemblerTests
         read.Lines.Count.ShouldBe(count);
     }
 
+    [Theory]
+    // A blank between item and quantity must be there: a number alone is not split.
+    [InlineData("{item} {quantity}", "123456 3\n7000012", false, 1)]
+    [InlineData("{quantity} {item}", "3 123456\n7000012", false, 1)]
+    // "*" takes no part of a number.
+    [InlineData("* {quantity} x {item}", "Bitte 125 x 123456", false, 1)]
+    // A second line or position in the free text is not passed over.
+    [InlineData("{quantity} x {item} *", "2 x 123456 und 3 x 234567", false, 1)]
+    [InlineData("{quantity} x {item} *", "2 x 123456 und 234567", false, 1)]
+    // A line with a quantity but without a usable item number.
+    [InlineData("{quantity} x {item}", "2 x 123456\n3 x 40002 Stuhl", false, 1)]
+    [InlineData("{quantity} x {item}", "2 x 123456\n1 x Tisch rund", false, 1)]
+    [InlineData("{quantity} x {item}", "2 x 123456\nStuhl rund, 3 Stück", false, 1)]
+    [InlineData("{quantity} x {item}", "Guten Tag,\n2 x 123456\nMit freundlichen Grüßen", true, 1)]
+    public void NoPositionOfTheMailTextIsChangedOrLost(string template, string text, bool usable, int count)
+    {
+        var profile = Profile with { Items = new(MailTextLine: template) };
+        var configuration = Configuration with { ItemNumberPattern = @"\d{6,7}", MaxQuantity = 99 };
+        var mail = new InboundMail("id", "a@example.com", "Order", false, text, [], Array.Empty<byte>());
+
+        var (order, read) = OrderAssembler.Assemble(mail, profile, configuration, new NoDocuments());
+
+        (order is not null).ShouldBe(usable);
+        read.Lines.Count.ShouldBe(count);
+    }
+
+    [Fact]
+    public void AnAnchoredItemPatternStillFindsANumberWithinALine()
+    {
+        var profile = Profile with { Items = new(MailTextLine: "{quantity} x {item}") };
+        var configuration = Configuration with { ItemNumberPattern = @"^\d{6}$" };
+        var mail = new InboundMail("id", "a@example.com", "Order", false, "2 x 123456\nund zusätzlich 234567.", [], Array.Empty<byte>());
+
+        var (order, _) = OrderAssembler.Assemble(mail, profile, configuration, new NoDocuments());
+
+        order.ShouldBeNull();
+    }
+
+    [Theory]
+    [InlineData("order.xlsm", true)]
+    [InlineData("order.zip", true)]
+    [InlineData("logo.png", false)]
+    [InlineData("smime.p7s", false)]
+    public void AnyAttachmentButPicturesAndSignaturesHoldsAMailTextOrder(string name, bool held)
+    {
+        var profile = Profile with { Items = new(MailTextLine: "{quantity} x {item}") };
+        var mail = new InboundMail("id", "a@example.com", "Order", false, "1 x 123456", [new Attachment(name, Array.Empty<byte>())], Array.Empty<byte>());
+
+        var (order, _) = OrderAssembler.Assemble(mail, profile, Configuration, new NoDocuments());
+
+        (order is null).ShouldBe(held);
+    }
+
     [Fact]
     public void ADocumentBesideOrderLinesInTheTextHoldsTheOrder()
     {

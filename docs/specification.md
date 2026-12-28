@@ -96,7 +96,7 @@ A profile may combine several:
 
 If several attachments exist, the profile says which one counts: the file name pattern and, if several names match, the item and quantity columns. If the expected file is missing or matches more than once, no file is picked and the case is held. Partners who send only a mail without attachment are covered by the mail text source.
 
-Order lines in the mail text are described by a template for one line (`items.mailTextLine`), for example `{quantity} x {item}`; `*` stands for any text, and `items.endOfTable` names the line where reading stops. A line that does not fit the template but contains an item number holds the order, as does a document attached to such a mail. This needs `itemNumberPattern`.
+Order lines in the mail text are described by a template for one line (`items.mailTextLine`), for example `{quantity} x {item}`; `*` stands for any text, and `items.endOfTable` names the line where reading stops. A line that does not fit the template but contains an item number or a quantity (`3 x`, `3 Stück`, `3 Stk`, `3 St.`, `3 pcs`) holds the order, and so does such a sign of a second position in the text that `*` stands for. Between `{item}` and `{quantity}` a blank of the template needs a blank in the mail, and neither is read from within a number. Any attachment of such a mail other than a picture or a signature holds the order. This needs `itemNumberPattern`.
 
 How tables are read:
 
