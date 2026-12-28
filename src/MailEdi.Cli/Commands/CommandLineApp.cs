@@ -1,7 +1,9 @@
 using System.CommandLine;
 using MailEdi.Application.Processing;
+using MailEdi.Application.Profiles;
 using MailEdi.Cli.Resources;
 using MailEdi.Documents;
+using MailEdi.Domain;
 using MailEdi.Export.Xml;
 using MailEdi.Mail.Mime;
 using MailEdi.Storage.Files;
@@ -29,13 +31,15 @@ public static class CommandLineApp
                 output.WriteLine($"{profile.Id}  v{profile.Version}  {profile.Stage}");
             }
 
-            return ExitCodes.Success;
+            ReportBroken(configuration, error);
+            return configuration.BrokenProfiles is { Count: > 0 } ? ExitCodes.NeedsAttention : ExitCodes.Success;
         }));
 
         var process = new Command("process", "Eine E-Mail verarbeiten") { mail, config, archive, import, trial };
         process.SetAction((result, token) => GuardAsync(error, async () =>
         {
             var configuration = await ConfigurationLoader.LoadAsync(result.GetValue(config)!, token);
+            ReportBroken(configuration, error);
             var message = new MimeMailParser().Parse(await File.ReadAllBytesAsync(result.GetValue(mail)!, token));
             var processor = new MailProcessor(
                 new DocumentReader(),
@@ -61,6 +65,15 @@ public static class CommandLineApp
             new Command("mail", "E-Mails") { process },
         };
         return await root.Parse(args).InvokeAsync(new InvocationConfiguration { Output = output, Error = error });
+    }
+
+    private static void ReportBroken(Configuration configuration, TextWriter error)
+    {
+        foreach (var broken in configuration.BrokenProfiles ?? [])
+        {
+            error.WriteLine(SharedTexts.Issue(new(IssueCode.ProfileBroken, broken.Id)));
+            error.WriteLine("  " + broken.Problem);
+        }
     }
 
     private static Option<string> Required(string name, string description) =>

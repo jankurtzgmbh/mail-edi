@@ -190,7 +190,8 @@ public sealed partial class PartnerDraft
         {
             problems.Add(DesktopTexts.Get("Problem_Id"));
         }
-        else if (_configuration.Profiles.Any(p => p.Id.Equals(id, StringComparison.OrdinalIgnoreCase)))
+        else if (_configuration.Profiles.Select(p => p.Id).Concat((_configuration.BrokenProfiles ?? []).Select(b => b.Id))
+            .Contains(id, StringComparer.OrdinalIgnoreCase))
         {
             problems.Add(DesktopTexts.Format("Problem_IdUsed", id));
         }
@@ -202,6 +203,11 @@ public sealed partial class PartnerDraft
         else if (_configuration.Profiles.FirstOrDefault(p => p.Matches(sender)) is { } other)
         {
             problems.Add(DesktopTexts.Format("Problem_SenderUsed", other.Id));
+        }
+
+        else if (_configuration.BrokenProfiles?.FirstOrDefault(b => b.Senders.Contains(sender, StringComparer.OrdinalIgnoreCase)) is { } broken)
+        {
+            problems.Add(DesktopTexts.Format("Problem_SenderUsed", broken.Id));
         }
 
         if (string.IsNullOrWhiteSpace(CustomerNumber) && string.IsNullOrWhiteSpace(CustomerGln))

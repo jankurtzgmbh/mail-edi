@@ -34,4 +34,5 @@ public enum IssueCode
     UnreadableCharacters,
     PostCodeUnclear,
     HiddenRow,
+    ProfileBroken,
 }

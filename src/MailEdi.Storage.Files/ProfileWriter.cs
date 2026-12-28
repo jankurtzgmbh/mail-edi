@@ -18,7 +18,7 @@ public static class ProfileWriter
         var folder = Path.Combine(root, "partners", profile.Id);
         var path = Path.Combine(folder, "profile.json");
 
-        // The same checks as for loading, so that a saved profile never stops the service from starting.
+        // The same checks as for loading, so that a saved profile is always one that loads.
         ConfigurationLoader.Validate(profile, Path.GetFileName(folder), path);
         if (Directory.Exists(folder))
         {
