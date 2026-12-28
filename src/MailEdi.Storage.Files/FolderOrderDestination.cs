@@ -70,17 +70,10 @@ public sealed class FolderOrderDestination : IOrderDestination
             var target = new DirectoryInfo(here).ResolveLinkTarget(returnFinalTarget: true);
             return target is null ? here : Full(target.FullName);
         }
-        catch (DirectoryNotFoundException)
-        {
-            return here;
-        }
-        catch (FileNotFoundException)
-        {
-            return here;
-        }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
-            throw new ConfigurationException($"{here}: {exception.Message}", exception);
+            // Not there, or a file stands in the way: no link to follow, and a delivery there reports the failure.
+            return here;
         }
     }
 }
