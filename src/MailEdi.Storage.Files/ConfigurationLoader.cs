@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Xml;
+using MailEdi.Application.Extraction;
 using MailEdi.Application.Profiles;
 using MailEdi.Domain;
 
@@ -30,6 +31,7 @@ public static class ConfigurationLoader
                 Validate(profile, Path.GetFileName(folder), path);
                 ValidateDefaults(profile, global.CountryNames, path);
                 ValidateFieldNames(profile, path);
+                ValidateMailTextItems(profile, global.ItemNumberPattern, path);
                 profiles.Add(profile with { Rules = [.. profile.Rules.Select(r => WithCountryCode(r, global.CountryNames, path))] });
             }
             catch (ConfigurationException exception)
@@ -88,8 +90,12 @@ public static class ConfigurationLoader
             : profile.ShippingMethod is { } shipping && string.IsNullOrWhiteSpace(shipping) ? "empty shipping method"
             : profile.MailTextLabels.Values.Any(string.IsNullOrWhiteSpace) ? "empty label"
             : profile.Items.Labels?.Values.Any(string.IsNullOrWhiteSpace) == true ? "empty PDF label"
-            : new[] { profile.Items.FileNamePattern, profile.Items.ItemNumberColumn, profile.Items.QuantityColumn }
-                .Any(string.IsNullOrWhiteSpace) ? "items need a file name pattern, an item column and a quantity column"
+            : profile.Items.MailTextLine is null
+                && new[] { profile.Items.FileNamePattern, profile.Items.ItemNumberColumn, profile.Items.QuantityColumn }
+                    .Any(string.IsNullOrWhiteSpace) ? "items need a file name pattern, an item column and a quantity column"
+            : profile.Items.MailTextLine is { } line && !MailTextItemReader.IsTemplate(line) ? "mailTextLine needs {item} and {quantity} once each"
+            : profile.Items.MailTextLine is not null && (profile.Items.FileNamePattern.Length > 0 || profile.Items.Fields.Count > 0)
+                ? "items stand in the mail text or in an attachment, not both"
             : profile.Items.EndOfTable is { } end && string.IsNullOrWhiteSpace(end) ? "empty end of table"
             : profile.Rules.Any(r => r.Conditions.Count == 0) ? "rule without condition"
             : profile.Rules.Any(r => string.IsNullOrWhiteSpace(r.DeliveryNumber)) ? "rule without delivery number"
@@ -98,6 +104,15 @@ public static class ConfigurationLoader
         if (problem is not null)
         {
             throw new ConfigurationException($"{path}: {problem}");
+        }
+    }
+
+    // Without the pattern a line that the template misses could not be told from a greeting.
+    private static void ValidateMailTextItems(PartnerProfile profile, string? itemNumberPattern, string path)
+    {
+        if (profile.Items is { MailTextLine: not null, Identifier: ItemIdentifier.ItemNumber } && itemNumberPattern is null)
+        {
+            throw new ConfigurationException($"{path}: order lines in the mail text need itemNumberPattern in global.json");
         }
     }
 

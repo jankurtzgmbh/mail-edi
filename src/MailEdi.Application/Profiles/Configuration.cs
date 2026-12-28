@@ -15,4 +15,9 @@ public sealed record Configuration(
     ErpFormat ErpFormat,
     string? ItemNumberPattern = null,
     int? MaxQuantity = null,
-    IReadOnlyList<BrokenProfile>? BrokenProfiles = null);
+    IReadOnlyList<BrokenProfile>? BrokenProfiles = null)
+{
+    /// <summary>What a number that names an item looks like: the configured pattern, or an EAN.</summary>
+    public string ItemPattern(ItemIdentifier identifier) =>
+        identifier == ItemIdentifier.Ean ? @"\d{8}|\d{13}" : ItemNumberPattern ?? @"\d{6,}";
+}

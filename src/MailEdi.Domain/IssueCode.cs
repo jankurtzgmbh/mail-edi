@@ -35,4 +35,5 @@ public enum IssueCode
     PostCodeUnclear,
     HiddenRow,
     ProfileBroken,
+    AttachmentNotRead,
 }

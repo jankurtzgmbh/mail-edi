@@ -95,6 +95,8 @@ A profile may combine several:
 
 If several attachments exist, the profile says which one counts: the file name pattern and, if several names match, the item and quantity columns. If the expected file is missing or matches more than once, no file is picked and the case is held. Partners who send only a mail without attachment are covered by the mail text source.
 
+Order lines in the mail text are described by a template for one line (`items.mailTextLine`), for example `{quantity} x {item}`; `*` stands for any text, and `items.endOfTable` names the line where reading stops. A line that does not fit the template but contains an item number holds the order, as does a document attached to such a mail. This needs `itemNumberPattern`.
+
 How tables are read:
 
 - The header row carries the item and the quantity column. In Excel it may stand below a title, on any visible sheet; two sheets with such a row are ambiguous.

@@ -40,7 +40,10 @@ public static class OrderAssembler
         var values = new Dictionary<string, ReadValue>(StringComparer.Ordinal);
         var issues = new List<Issue>();
         MailTextReader.Read(mail.TextBody, profile.MailTextLabels, values, issues);
-        var lines = AttachmentReader.Read(mail.Attachments, profile.Items, documents, values, issues);
+        var lines = profile.Items.MailTextLine is null
+            ? AttachmentReader.Read(mail.Attachments, profile.Items, documents, values, issues)
+            : MailTextItemReader.Read(
+                mail, profile.Items, configuration.ItemPattern(profile.Items.Identifier), [.. profile.MailTextLabels.Values], issues);
 
         CheckItemNumbers(lines, profile.Items.Identifier, configuration.ItemNumberPattern, issues);
         issues.AddRange(lines
