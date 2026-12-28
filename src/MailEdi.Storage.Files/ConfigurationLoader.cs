@@ -19,16 +19,25 @@ public static class ConfigurationLoader
             throw new ConfigurationException($"{partners}: folder is missing");
         }
 
+        // A broken profile stops only its own partner; a broken global.json stops everything.
         var profiles = new List<PartnerProfile>();
+        var broken = new List<BrokenProfile>();
         foreach (var folder in Directory.GetDirectories(partners).Order(StringComparer.Ordinal))
         {
             var path = Path.Combine(folder, "profile.json");
-            var profile = await ReadAsync<PartnerProfile>(path, cancellationToken);
-            Validate(profile, Path.GetFileName(folder), path);
-            ValidateDefaults(profile, global.CountryNames, path);
-            ValidateFieldNames(profile, path);
-            ValidateMailTextItems(profile, global.ItemNumberPattern, path);
-            profiles.Add(profile with { Rules = [.. profile.Rules.Select(r => WithCountryCode(r, global.CountryNames, path))] });
+            try
+            {
+                var profile = await ReadAsync<PartnerProfile>(path, cancellationToken);
+                Validate(profile, Path.GetFileName(folder), path);
+                ValidateDefaults(profile, global.CountryNames, path);
+                ValidateFieldNames(profile, path);
+                ValidateMailTextItems(profile, global.ItemNumberPattern, path);
+                profiles.Add(profile with { Rules = [.. profile.Rules.Select(r => WithCountryCode(r, global.CountryNames, path))] });
+            }
+            catch (ConfigurationException exception)
+            {
+                broken.Add(new(Path.GetFileName(folder), exception.Message, await ReadSendersAsync(path, cancellationToken)));
+            }
         }
 
         var unknown = global.RequiredFields.FirstOrDefault(f => !KnownFields.Contains(f, StringComparer.Ordinal));
@@ -45,7 +54,27 @@ public static class ConfigurationLoader
         }
 
         return new(global.DeliveryRules, global.CountryNames, profiles, global.RequiredFields, global.ErpFormat,
-            global.ItemNumberPattern, global.MaxQuantity);
+            global.ItemNumberPattern, global.MaxQuantity, broken);
+    }
+
+    // As far as the file can be read at all, whatever else is wrong with it.
+    private static async Task<IReadOnlyList<string>> ReadSendersAsync(string path, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await using var stream = File.OpenRead(path);
+            var options = new JsonDocumentOptions { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true };
+            using var document = await JsonDocument.ParseAsync(stream, options, cancellationToken);
+            return document.RootElement.ValueKind == JsonValueKind.Object
+                && document.RootElement.TryGetProperty("senders", out var senders)
+                && senders.ValueKind == JsonValueKind.Array
+                    ? [.. senders.EnumerateArray().Where(s => s.ValueKind == JsonValueKind.String).Select(s => s.GetString()!)]
+                    : [];
+        }
+        catch (Exception exception) when (exception is JsonException or IOException or UnauthorizedAccessException)
+        {
+            return [];
+        }
     }
 
     internal static void Validate(PartnerProfile profile, string folderName, string path)

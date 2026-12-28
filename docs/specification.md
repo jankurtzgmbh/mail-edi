@@ -136,7 +136,7 @@ Namespace, root element, the note field, the shipping field (`shippingElement`) 
 
 ## 4. Partner profiles
 
-The configuration is checked at start: an unknown entry, a field name in `requiredFields` that does not exist, a field name that differs only in case and a rule on a field the profile does not read are rejected.
+The configuration is checked at start: an unknown entry, a field name in `requiredFields` that does not exist, a field name that differs only in case and a rule on a field the profile does not read are rejected. An error in `global.json` stops everything. A broken partner profile stops only that partner: mails from its senders are held with a note, and if its senders cannot be read, mails that no other profile takes are held instead.
 
 One JSON file per partner: recognition, sources, field mapping, fixed values (customer number, order type, dispatch type), translation of partner item numbers, assignment rules, known exceptions.
 
