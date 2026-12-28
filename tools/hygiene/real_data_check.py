@@ -215,13 +215,22 @@ class Scanner:
             if ai_trace and AI_TRACE.search(line):
                 self.findings.append(Finding(place, i, "Trace of AI tooling (trailer or link)"))
 
+    def general_findings(self, text: str) -> list[Finding]:
+        """What the general patterns alone find in a text."""
+        general = Scanner(self.allow, None)
+        general.scan_line("", 0, text)
+        return general.findings
+
+    def hits(self, text: str) -> bool:
+        return bool(self.block and self.block.match(text)) or bool(self.general_findings(text))
+
     def safe(self, path: str) -> str:
-        """A path that hits the blocklist is shown without the names that hit: the log must not repeat the value."""
-        if not (self.block and self.block.match(path)):
+        """A path with a finding is shown without the names that hit: the log must not repeat the value."""
+        if not self.hits(path):
             return path
-        shown = "/".join("<name hidden>" if self.block.match(part) else part for part in path.split("/"))
-        # An entry that spans directories is hit by no single part.
-        return "<name hidden>" if self.block.match(shown.replace("<name hidden>", "/")) else shown
+        shown = "/".join("<name hidden>" if self.hits(part) else part for part in path.split("/"))
+        # A value that spans directories is hit by no single part.
+        return "<name hidden>" if self.hits(shown.replace("<name hidden>", "/")) else shown
 
     def scan_mail(self, path: str, data: bytes, place: str) -> None:
         """What the transfer encoding of a mail hides: headers, bodies and attachments."""
@@ -229,10 +238,13 @@ class Scanner:
             for line in text.splitlines():
                 self.scan_line(place, 0, line, path)
 
-    def scan_path(self, path: str) -> None:
+    def scan_path(self, path: str, place: str = "") -> None:
+        place = place or self.safe(path)
+        for found in self.general_findings(path):
+            self.findings.append(Finding(place, 0, f"{found.rule} (in the file name)", found.shown))
         if self.block:
             for entry in self.block.match(self.allow.strip_public(path)):
-                self.findings.append(Finding(self.safe(path), 0, f"Blocklist entry no. {entry} (in the file name)"))
+                self.findings.append(Finding(place, 0, f"Blocklist entry no. {entry} (in the file name)"))
 
 
 def decode(data: bytes, charset: str | None = None) -> str | None:
@@ -330,10 +342,13 @@ def scan_history(scanner: Scanner, root: Path, rev_range: str) -> int:
                 if current and scanner.allow.skips_file(current):
                     continue
                 scanner.scan_line(f"commit {short} ({scanner.safe(current) or 'file'})", 0, raw[1:], current)
-        changed = git("diff-tree", "--root", "-r", "-z", "--no-commit-id", "--name-only", "--diff-filter=AMR", "-M",
+        changed = git("diff-tree", "--root", "-r", "-z", "--no-commit-id", "--name-only", "--diff-filter=ACMR", "-M",
                       sha, root=root).decode("utf-8", "replace")
         for path in changed.split("\0"):
-            if path.lower().endswith(".eml") and not scanner.allow.skips_file(path):
+            if not path or scanner.allow.skips_file(path):
+                continue
+            scanner.scan_path(path, f"commit {short} ({scanner.safe(path)})")
+            if path.lower().endswith(".eml"):
                 data = git("show", f"{sha}:{path}", root=root)
                 if len(data) <= MAX_FILE_BYTES:
                     scanner.scan_mail(path, data, f"commit {short} ({scanner.safe(path)}, decoded)")

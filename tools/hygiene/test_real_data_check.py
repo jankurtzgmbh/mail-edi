@@ -32,7 +32,10 @@ def run_check(files, extra=(), env=None, commits=None, author=("t", "t@example.c
         subprocess.run([*git, "commit", "-qm", "base"], cwd=root, check=True)
         git = ["git", "-c", f"user.name={author[0]}", "-c", f"user.email={author[1]}"]
         for message, name, content in commits or []:
-            (root / name).write_text(content, encoding="utf-8")
+            if content is None:
+                (root / name).unlink()
+            else:
+                (root / name).write_text(content, encoding="utf-8")
             subprocess.run(["git", "add", "-A"], cwd=root, check=True)
             subprocess.run([*git, "commit", "-qm", message], cwd=root, check=True)
         out = io.StringIO()
@@ -107,6 +110,26 @@ def mail_with(attachment, maintype="text", subtype="csv"):
     message.set_content("see attachment")
     message.add_attachment(attachment, maintype=maintype, subtype=subtype, filename="order.bin", cte="base64")
     return message.as_string()
+
+
+class FileNames(unittest.TestCase):
+    ADDRESS = "max.mustermann" + "@" + "firma.de"
+
+    def test_general_patterns_apply_to_file_names_without_printing_the_value(self):
+        for name in (f"mails/{self.ADDRESS}.txt", f"{self.ADDRESS}/a.txt", "tel " + "+49 221 " + "1234567.txt"):
+            code, out = run_check({name: "x"})
+            self.assertEqual(code, 1, (name, out))
+            self.assertIn("in the file name", out)
+            self.assertNotIn("mustermann", out)
+            self.assertNotIn("1234567", out)
+
+    def test_a_former_file_name_is_found_in_the_history(self):
+        name = self.ADDRESS + ".txt"
+        code, out = run_check({"a.txt": "x"}, extra=["--range", "HEAD~2..HEAD"],
+                              commits=[("add", name, "y"), ("remove", name, None)])
+        self.assertEqual(code, 1, out)
+        self.assertIn("in the file name", out)
+        self.assertNotIn("mustermann", out)
 
 
 class AiTrace(unittest.TestCase):
