@@ -408,6 +408,19 @@ public sealed class OrderAssemblerTests
         order.ShouldBeNull();
     }
 
+    [Theory]
+    [InlineData("Paket", true)]
+    [InlineData(null, false)]
+    public void ARequiredShippingMethodMayComeFromTheProfile(string? method, bool usable)
+    {
+        var profile = Profile with { ShippingMethod = method };
+        var mail = new InboundMail("id", "a@example.com", "Order", false, "", [new Attachment("order.csv", Encoding.UTF8.GetBytes(Csv))], Array.Empty<byte>());
+
+        var (order, _) = OrderAssembler.Assemble(mail, profile, Configuration with { RequiredFields = [OrderFields.ShippingMethod] }, new NoDocuments());
+
+        (order is not null).ShouldBe(usable);
+    }
+
     [Fact]
     public void AQuotedValueThatNamesAFieldChangesNothingElse()
     {

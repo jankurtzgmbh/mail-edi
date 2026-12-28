@@ -11,7 +11,7 @@ public sealed class FolderOrderDestination : IOrderDestination
 
     public FolderOrderDestination(string importFolder, string trialFolder)
     {
-        // Two names of one network folder are not recognised; the same path written differently is.
+        // Two names of one network folder are not recognised; the same path written differently or a link is.
         if (string.Equals(Full(importFolder), Full(trialFolder), StringComparison.OrdinalIgnoreCase))
         {
             throw new ConfigurationException("The import folder and the trial folder must be two different folders.");
@@ -54,5 +54,33 @@ public sealed class FolderOrderDestination : IOrderDestination
         }
     }
 
-    private static string Full(string folder) => Path.TrimEndingDirectorySeparator(Path.GetFullPath(folder));
+    // The folder a path leads to: links anywhere on the way are followed, also to folders not yet there.
+    private static string Full(string folder)
+    {
+        var path = Path.TrimEndingDirectorySeparator(Path.GetFullPath(folder));
+        var parent = Path.GetDirectoryName(path);
+        if (parent is null)
+        {
+            return path;
+        }
+
+        var here = Path.Combine(Full(parent), Path.GetFileName(path));
+        try
+        {
+            var target = new DirectoryInfo(here).ResolveLinkTarget(returnFinalTarget: true);
+            return target is null ? here : Full(target.FullName);
+        }
+        catch (DirectoryNotFoundException)
+        {
+            return here;
+        }
+        catch (FileNotFoundException)
+        {
+            return here;
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            throw new ConfigurationException($"{here}: {exception.Message}", exception);
+        }
+    }
 }

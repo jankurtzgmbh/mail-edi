@@ -81,6 +81,7 @@ public static class ConfigurationLoader
     {
         var problem =
             !string.Equals(profile.Id, folderName, StringComparison.Ordinal) ? "id differs from the folder name"
+            : HasEmptyEntry(profile) ? "empty entry (null) in a list"
             : profile.Senders.Count == 0 ? "no sender"
             : profile.OrderType is { } type && string.IsNullOrWhiteSpace(type) ? "empty order type"
             : string.IsNullOrWhiteSpace(profile.CustomerNumber) && profile.CustomerGln is null ? "no customer number or GLN"
@@ -106,6 +107,12 @@ public static class ConfigurationLoader
             throw new ConfigurationException($"{path}: {problem}");
         }
     }
+
+    // The serializer rejects a null property, but not a null within a list or a dictionary.
+    private static bool HasEmptyEntry(PartnerProfile profile) =>
+        profile.Senders.Any(s => s is null)
+        || profile.Items.Fields.Values.Any(v => v is null)
+        || profile.Rules.Any(r => r is null || r.Conditions.Values.Any(v => v is null));
 
     // Without the pattern a line that the template misses could not be told from a greeting.
     private static void ValidateMailTextItems(PartnerProfile profile, string? itemNumberPattern, string path)

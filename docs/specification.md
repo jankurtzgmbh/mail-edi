@@ -128,7 +128,7 @@ The ERP exporter writes one sales order per file. A value that is not known is l
 | order type (partner profile, `orderType`) | `Type/code` |
 | notes, one per line or paragraph | `EntityExtensions/<noteElement>` |
 | phone, mail, mobile of the recipient (`Phone`, `Mail`, `Mobile`) | the configured contact element |
-| shipping method, if the mail or the profile names one (`ShippingMethod`) | `EntityExtensions/<shippingElement>` |
+| shipping method, if the mail or the profile names one (`ShippingMethod`; either fills it as a required field) | `EntityExtensions/<shippingElement>` |
 | order lines: position, quantity, item number | `Details/number`, `…/totalQuantity/amount`, `…/Item/number` |
 | order lines with `items.identifier` = `Ean` | `Details/ean` instead of `…/Item/number` |
 
@@ -196,7 +196,7 @@ The administration app searches this archive by order number or customer.
 - The import folder is reached over WebDAV (HTTPS) with a client certificate, without a mapped network drive. A plain folder is the second option.
 - A delivery that certainly did not arrive is recorded as failed, and the mail can be processed again. If that is not certain (for example after a crash), the case stays unconfirmed: the same order or mail is then held until somebody has looked in the ERP system. Nothing is sent again blindly.
 - A mail is recognised as already delivered by its message ID or by a fingerprint of the whole message, also under another partner. An order number counts per partner. A number that does not stand in every row of its column is left out of the order with a note, but still counts here.
-- The import folder and the folder for partners on trial must be different.
+- The import folder and the folder for partners on trial must be different, also when one is reached through a link. Two share names of one network folder are not recognised.
 - File names carry the prefix `MAILEDI_` so they cannot collide with files of other systems. Existing files are never overwritten.
 - No test files go into a folder that the ERP imports from.
 - The service should use a technical ERP user with its own certificate, not a person's.
