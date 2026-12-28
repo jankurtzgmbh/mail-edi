@@ -128,6 +128,25 @@ public sealed class DeliveryTests : IDisposable
     public void TrialAndImportFolderMustDiffer() =>
         Should.Throw<ConfigurationException>(() => new FolderOrderDestination(_work, _work + Path.DirectorySeparatorChar));
 
+    [Theory]
+    [InlineData("link", "import")]
+    [InlineData("link/orders", "import/orders")]
+    public void ALinkToTheImportFolderIsNotATrialFolder(string trial, string import)
+    {
+        Directory.CreateDirectory(Path.Combine(_work, "import"));
+        try
+        {
+            Directory.CreateSymbolicLink(Path.Combine(_work, "link"), Path.Combine(_work, "import"));
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            Assert.Skip("Creating links needs a right this account does not have.");
+        }
+
+        Should.Throw<ConfigurationException>(
+            () => new FolderOrderDestination(Path.Combine(_work, import), Path.Combine(_work, trial)));
+    }
+
     public void Dispose() => Directory.Delete(_work, recursive: true);
 
     private static string Sample() => File.ReadAllText(Path.Combine(Samples, "mails", "direct-order.eml"));

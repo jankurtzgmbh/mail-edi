@@ -85,9 +85,10 @@ public static class OrderAssembler
         }
 
         var orderDate = ReadDate(values, issues);
+        var shippingMethod = ShippingMethod(values, profile, issues);
         issues.AddRange(configuration.RequiredFields
             .Where(f => !(knownRecipient && AddressFields.Contains(f)))
-            .Where(f => IsEmpty(f, values, shipTo, result.Assignment, lines, orderDate))
+            .Where(f => IsEmpty(f, values, shipTo, result.Assignment, lines, orderDate, shippingMethod))
             .Select(f => new Issue(IssueCode.RequiredFieldEmpty, f)));
 
         var order = issues.Any(i => profile.Holds(i.Code))
@@ -95,7 +96,7 @@ public static class OrderAssembler
             : new Order(values.GetValueOrDefault(OrderFields.OrderNumber)?.Value, shipTo, result.Assignment, lines, issues, profile.OrderType,
                 profile.InvoicingPartyNumber, profile.CustomerGln, profile.Items.Identifier, orderDate,
                 new(Value(OrderFields.Phone), Value(OrderFields.Mail), Value(OrderFields.Mobile)),
-                profile.InvoicingPartyGln, ShippingMethod(values, profile, issues));
+                profile.InvoicingPartyGln, shippingMethod);
         return (order, new(values, lines, issues) { Assignment = result.Assignment, CountryCode = country });
     }
 
@@ -175,8 +176,10 @@ public static class OrderAssembler
         Address shipTo,
         Assignment assignment,
         IReadOnlyList<OrderLine> lines,
-        DateOnly? orderDate) => field switch
+        DateOnly? orderDate,
+        string? shippingMethod) => field switch
         {
+            OrderFields.ShippingMethod => shippingMethod is null,
             OrderFields.OrderDate => orderDate is null,
             OrderFields.Country => shipTo.CountryCode.Length == 0,
             OrderFields.DeliveryNumber => assignment.DeliveryNumber is null,
