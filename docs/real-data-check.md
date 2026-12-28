@@ -6,7 +6,7 @@ The repository is public. No real company, partner or customer data may enter it
 
 | Scope | Content |
 |-------|---------|
-| Files | All tracked text files (binary files and files over 2 MB are skipped) and all file paths |
+| Files | All tracked text files (binary files and files over 2 MB are skipped) and all file paths, also former ones in the range; a name with a finding is not printed |
 | Mails (`.eml`) | Also decoded: headers, text parts and the text inside zipped attachments such as Excel, both in the files and in every commit of the PR |
 | Commits | Message, author and committer of each commit of the PR, and every line the PR commits add (a value that was added and removed again is still found) |
 | PR | Title, description and branch name |
