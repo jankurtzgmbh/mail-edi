@@ -13,4 +13,9 @@ public sealed record Configuration(
     IReadOnlyList<string> RequiredFields,
     ErpFormat ErpFormat,
     string? ItemNumberPattern = null,
-    int? MaxQuantity = null);
+    int? MaxQuantity = null)
+{
+    /// <summary>What a number that names an item looks like: the configured pattern, or an EAN.</summary>
+    public string ItemPattern(ItemIdentifier identifier) =>
+        identifier == ItemIdentifier.Ean ? @"\d{8}|\d{13}" : ItemNumberPattern ?? @"\d{6,}";
+}

@@ -377,6 +377,34 @@ public sealed class OrderAssemblerTests
         order!.Assignment.DeliveryNumber.ShouldBe("90500");
     }
 
+    [Theory]
+    [InlineData("2 x 123456\n10x 234567 (blau)\nViele Grüße\nTel. 1234567", true, 2)]
+    [InlineData("2 x 123456\nund bitte noch 3 Stück 234567", false, 1)]
+    [InlineData("1,5 x 123456\n123456", false, 1)]
+    public void OrderLinesCanStandInTheMailText(string text, bool usable, int count)
+    {
+        var profile = Profile with { Items = new(MailTextLine: "{quantity} x {item} *", EndOfTable: "Viele Grüße") };
+        var configuration = Configuration with { ItemNumberPattern = @"\d{6,7}" };
+        var mail = new InboundMail("id", "a@example.com", "Order", false, text, [], Array.Empty<byte>());
+
+        var (order, read) = OrderAssembler.Assemble(mail, profile, configuration, new NoDocuments());
+
+        (order is not null).ShouldBe(usable);
+        read.Lines.Count.ShouldBe(count);
+    }
+
+    [Fact]
+    public void ADocumentBesideOrderLinesInTheTextHoldsTheOrder()
+    {
+        var profile = Profile with { Items = new(MailTextLine: "{quantity} x {item}") };
+        var mail = new InboundMail("id", "a@example.com", "Order", false, "1 x 123456", [new Attachment("more.pdf", Array.Empty<byte>())], Array.Empty<byte>());
+
+        var (order, read) = OrderAssembler.Assemble(mail, profile, Configuration, new NoDocuments());
+
+        order.ShouldBeNull();
+        read.Issues.ShouldContain(new Issue(IssueCode.AttachmentNotRead, "more.pdf"));
+    }
+
     private static IEnumerable<IssueCode> Codes((Order? Order, Extraction.Extraction Read) result) =>
         result.Read.Issues.Select(i => i.Code);
 
