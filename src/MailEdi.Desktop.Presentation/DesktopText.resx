@@ -109,4 +109,6 @@ Betreff: {1}</value></data>
   <data name="Problem_NoLines" xml:space="preserve"><value>Aus dieser E-Mail werden noch keine Positionen gelesen.</value></data>
   <data name="Error_Save" xml:space="preserve"><value>Der Partner kann nicht gespeichert werden.</value></data>
   <data name="Pdf_MorePages" xml:space="preserve"><value>Nur die ersten {0} von {1} Seiten werden angezeigt.</value></data>
+  <data name="Profiles_Broken" xml:space="preserve"><value>Diese Partnerprofile sind fehlerhaft und werden nicht verwendet:
+{0}</value></data>
 </root>

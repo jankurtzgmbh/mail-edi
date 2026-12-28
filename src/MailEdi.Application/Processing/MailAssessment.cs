@@ -33,6 +33,17 @@ public sealed record MailAssessment(
         if (profile is null)
         {
             var profiles = configuration.Profiles.Where(p => p.Matches(mail.Sender)).ToList();
+
+            // A broken profile of this sender holds the mail. So does one whose senders are unknown, if no other profile fits.
+            var broken = (configuration.BrokenProfiles ?? [])
+                .Where(b => b.Senders.Contains(mail.Sender, StringComparer.OrdinalIgnoreCase) || (profiles.Count == 0 && b.Senders.Count == 0))
+                .Select(b => b.Id)
+                .ToList();
+            if (broken.Count > 0)
+            {
+                return Unread(null, CaseStatus.Review, new Issue(IssueCode.ProfileBroken, string.Join(", ", broken)));
+            }
+
             if (profiles.Count == 0)
             {
                 return Unread(null, CaseStatus.NoProfile);

@@ -377,6 +377,22 @@ public sealed class OrderAssemblerTests
         order!.Assignment.DeliveryNumber.ShouldBe("90500");
     }
 
+    [Theory]
+    [InlineData("a@example.com", true)]
+    [InlineData("other@example.com", false)]
+    [InlineData("", false)]
+    public void ABrokenProfileHoldsTheMailsOfItsSenders(string brokenSender, bool held)
+    {
+        IReadOnlyList<string> senders = brokenSender.Length == 0 ? [] : [brokenSender];
+        var configuration = Configuration with { BrokenProfiles = [new("X", "broken", senders)] };
+        var mail = new InboundMail("id", "a@example.com", "Order", false, "", [new Attachment("order.csv", Encoding.UTF8.GetBytes(Csv))], Array.Empty<byte>());
+
+        var assessment = MailAssessment.Assess(mail, configuration, new NoDocuments());
+
+        assessment.Read.Issues.Any(i => i.Code == IssueCode.ProfileBroken).ShouldBe(held);
+        (assessment.Order is null).ShouldBe(held);
+    }
+
     private static IEnumerable<IssueCode> Codes((Order? Order, Extraction.Extraction Read) result) =>
         result.Read.Issues.Select(i => i.Code);
 

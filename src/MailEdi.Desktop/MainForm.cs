@@ -146,6 +146,19 @@ internal sealed class MainForm : Form
         _profiles.SelectedIndex = 0;
         _filling = false;
         Check();
+        ReportBrokenProfiles();
+    }
+
+    // The other partners work; this says which do not, and why.
+    private void ReportBrokenProfiles()
+    {
+        if (_configuration?.BrokenProfiles is not { Count: > 0 } broken)
+        {
+            return;
+        }
+
+        var text = string.Join(Environment.NewLine, broken.Select(b => $"{b.Id}: {b.Problem}"));
+        MessageBox.Show(this, DesktopTexts.Format("Profiles_Broken", text), Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
     }
 
     internal async Task OpenMailAsync(string path)

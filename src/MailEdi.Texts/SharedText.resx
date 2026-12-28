@@ -52,4 +52,5 @@
   <data name="Field_ItemNumber" xml:space="preserve"><value>Artikelnummer</value></data>
   <data name="Field_Quantity" xml:space="preserve"><value>Menge</value></data>
   <data name="Issue_HiddenRow" xml:space="preserve"><value>Ausgeblendete Zeile mit Menge in der Tabelle: {0}</value></data>
+  <data name="Issue_ProfileBroken" xml:space="preserve"><value>Fehlerhaftes Partnerprofil, bitte korrigieren: {0}</value></data>
 </root>

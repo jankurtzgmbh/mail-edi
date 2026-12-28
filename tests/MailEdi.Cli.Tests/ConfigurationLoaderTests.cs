@@ -28,10 +28,23 @@ public sealed class ConfigurationLoaderTests : IDisposable
         var path = Path.Combine(_root, file);
         File.WriteAllText(path, File.ReadAllText(path).Replace(old, changed, StringComparison.Ordinal));
 
-        var error = await Should.ThrowAsync<ConfigurationException>(
-            () => ConfigurationLoader.LoadAsync(_root, TestContext.Current.CancellationToken));
+        string error;
+        if (file == "global.json")
+        {
+            error = (await Should.ThrowAsync<ConfigurationException>(
+                () => ConfigurationLoader.LoadAsync(_root, TestContext.Current.CancellationToken))).Message;
+        }
+        else
+        {
+            var configuration = await ConfigurationLoader.LoadAsync(_root, TestContext.Current.CancellationToken);
+            var broken = configuration.BrokenProfiles!.ShouldHaveSingleItem();
+            broken.Id.ShouldBe("MUSTER");
+            broken.Senders.ShouldBe(["bestellung@muster.example.com"]);
+            configuration.Profiles.ShouldNotBeEmpty();
+            error = broken.Problem;
+        }
 
-        error.Message.ShouldContain(message);
+        error.ShouldContain(message);
     }
 
     public void Dispose() => Directory.Delete(_root, recursive: true);
