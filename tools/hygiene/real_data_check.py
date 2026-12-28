@@ -7,6 +7,7 @@ Stage 2: a private blocklist, read from the environment variable HYGIENE_DENYLIS
 
 Scanned: all tracked text files (mails also decoded), their paths, and, when a commit range is given, the commit messages and
 the added lines of that range, plus the PR title and body (environment variables PR_TITLE, PR_BODY).
+The name of the PR branch (PR_BRANCH) must follow the rules of the organization.
 
 Findings are reported as file:line and rule name only, never with the matched text of stage 2.
 Exit code: 0 clean, 1 findings, 2 setup error (for example the blocklist is missing).
@@ -41,8 +42,11 @@ PHONE_CANDIDATE = re.compile(
 )
 # Traces of the AI tooling. Only commit messages, authors and PR text are checked for them (the README may
 # disclose the use of AI); the project rule is: no such trailers or tool links in the public history.
-AI_TRACE = re.compile(r"anthropic\.com|claude\.ai/code|claude-session|Co-Authored-By:\s*Claude|Generated with \[?Claude",
+AI_TRACE = re.compile(r"anthropic\.com|//(?:[\w-]+\.)*claude\.(?:ai|com)\b|claude\.(?:ai|com)/|claude-session"
+                      r"|claude-projects-attribution|Co-Authored-By:\s*Claude|Generated (?:with|by) \[?Claude",
                       re.IGNORECASE)
+# Branches of pull requests: feature/... and fix/..., plus those of Dependabot.
+BRANCH_NAME = re.compile(r"(?:feature|fix|dependabot)/\S+")
 # Addresses that are fine in a public repository (placeholders, platform addresses).
 BUILTIN_EMAIL_DOMAINS = ("example.com", "example.org", "example.net", "example.invalid", "invalid", "localhost",
                          "users.noreply.github.com", "noreply.github.com")
@@ -373,6 +377,9 @@ def main(argv: list[str] | None = None) -> int:
     for label, var in (("PR title", "PR_TITLE"), ("PR body", "PR_BODY")):
         if os.environ.get(var):
             scanner.scan_text(label, os.environ[var], ai_trace=True)
+    branch = os.environ.get("PR_BRANCH")
+    if branch and not BRANCH_NAME.fullmatch(branch):
+        scanner.findings.append(Finding("PR branch", 0, "Branch name (allowed: feature/... or fix/...)"))
 
     stage2 = f"{len(block)} blocklist entries" if block else "no blocklist"
     print(f"Scanned {files} files, {commits} commits; stage 1 patterns, {stage2}.")
