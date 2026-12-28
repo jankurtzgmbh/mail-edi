@@ -33,6 +33,18 @@ public sealed class MimeMailParserTests
         mail.Attachments.ShouldHaveSingleItem().FileName.ShouldBe("order.csv");
     }
 
+    [Fact]
+    public void AnAttachmentWithoutANameIsNamedByItsType()
+    {
+        var mail = Parse(Head + "Content-Type: multipart/mixed; boundary=\"p\"\n\n"
+            + "--p\nContent-Type: text/plain\n\nHello\n"
+            + "--p\nContent-Type: application/pdf\nContent-Disposition: attachment\n\nx\n"
+            + "--p\nContent-Type: message/rfc822\nContent-Disposition: attachment\n\nSubject: Inner\n\ny\n"
+            + "--p--\n");
+
+        mail.Attachments.Select(a => a.FileName).ShouldBe(["unnamed.pdf", "unnamed.eml"]);
+    }
+
     private static Application.Mails.InboundMail Parse(string message) =>
         new MimeMailParser().Parse(Encoding.UTF8.GetBytes(message));
 }
