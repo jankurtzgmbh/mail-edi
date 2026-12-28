@@ -68,6 +68,38 @@ public sealed class DeliveryTests : IDisposable
     }
 
     [Fact]
+    public async Task AnOrderNumberInTheFirstRowOnlyIsDeliveredOnce()
+    {
+        // The second mail repeats the order with another message ID; only the first row names the number.
+        var mail = Sample()
+            .Replace("Bestellnummer: B-0001", "", StringComparison.Ordinal)
+            .Replace("Artikelnummer;Bezeichnung;Menge", "Artikelnummer;Bezeichnung;Menge;Bestellung", StringComparison.Ordinal)
+            .Replace("A-100;Stuhl;4", "A-100;Stuhl;4;B-4711", StringComparison.Ordinal);
+        var again = mail.Replace("direct-order@", "again@", StringComparison.Ordinal);
+        var configuration = Configured(p => p.Replace("\"fields\": {}", "\"fields\": { \"OrderNumber\": \"Bestellung\" }", StringComparison.Ordinal));
+
+        var first = await ProcessAsync(mail, configuration: configuration);
+        var second = await ProcessAsync(again, configuration: configuration);
+
+        first.Status.ShouldBe(CaseStatus.Delivered);
+        first.Issues.ShouldContain(new Issue(IssueCode.OrderNumberIncomplete, "B-4711"));
+        second.Issues.ShouldContain(new Issue(IssueCode.DuplicateOrder, "B-4711"));
+    }
+
+    [Fact]
+    public async Task ARenamedPartnerDoesNotDeliverTheSameMailAgain()
+    {
+        var renamed = Configured(p => p.Replace("\"id\": \"MUSTER\"", "\"id\": \"NEU\"", StringComparison.Ordinal), "NEU");
+
+        var first = await ProcessAsync(Sample());
+        var second = await ProcessAsync(Sample(), configuration: renamed);
+
+        first.Status.ShouldBe(CaseStatus.Delivered);
+        second.Status.ShouldBe(CaseStatus.Review);
+        second.Issues.ShouldContain(new Issue(IssueCode.DuplicateMail));
+    }
+
+    [Fact]
     public async Task ControlCharactersHoldTheOrder()
     {
         var result = await ProcessAsync(Sample().Replace("Erika Beispiel", "Erika\u000bBeispiel", StringComparison.Ordinal));
@@ -100,15 +132,26 @@ public sealed class DeliveryTests : IDisposable
 
     private static string Sample() => File.ReadAllText(Path.Combine(Samples, "mails", "direct-order.eml"));
 
-    private async Task<ProcessingResult> ProcessAsync(string mail, string? import = null, string? trial = null)
+    // A copy of the sample configuration with only its partner MUSTER, changed.
+    private string Configured(Func<string, string> change, string id = "MUSTER")
+    {
+        var folder = Path.Combine(_work, "config-" + id);
+        Directory.CreateDirectory(Path.Combine(folder, "partners", id));
+        File.Copy(Path.Combine(Samples, "config", "global.json"), Path.Combine(folder, "global.json"));
+        var profile = File.ReadAllText(Path.Combine(Samples, "config", "partners", "MUSTER", "profile.json"));
+        File.WriteAllText(Path.Combine(folder, "partners", id, "profile.json"), change(profile));
+        return folder;
+    }
+
+    private async Task<ProcessingResult> ProcessAsync(string mail, string? import = null, string? trial = null, string? configuration = null)
     {
         var token = TestContext.Current.CancellationToken;
-        var configuration = await ConfigurationLoader.LoadAsync(Path.Combine(Samples, "config"), token);
+        var loaded = await ConfigurationLoader.LoadAsync(configuration ?? Path.Combine(Samples, "config"), token);
         var processor = new MailProcessor(
             new DocumentReader(),
-            new SalesOrderXmlExporter(configuration.ErpFormat, SharedTexts.Issue),
+            new SalesOrderXmlExporter(loaded.ErpFormat, SharedTexts.Issue),
             new FolderCaseArchive(Path.Combine(_work, "archive"), TimeProvider.System),
             new FolderOrderDestination(import ?? Path.Combine(_work, "import"), trial ?? Path.Combine(_work, "trial")));
-        return await processor.ProcessAsync(new MimeMailParser().Parse(Encoding.UTF8.GetBytes(mail)), configuration, token);
+        return await processor.ProcessAsync(new MimeMailParser().Parse(Encoding.UTF8.GetBytes(mail)), loaded, token);
     }
 }

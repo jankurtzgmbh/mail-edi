@@ -82,7 +82,8 @@ public sealed record MailAssessment(
             Profile?.Stage ?? ProfileStage.Draft,
             Status,
             mail.MessageId,
-            Read.Values.GetValueOrDefault(OrderFields.OrderNumber)?.Value,
+            Read.Values.GetValueOrDefault(OrderFields.OrderNumber)?.Value
+                ?? Read.Issues.FirstOrDefault(i => i.Code == IssueCode.OrderNumberIncomplete)?.Subject,
             Read.Assignment,
             Read.Values,
             Read.Lines,

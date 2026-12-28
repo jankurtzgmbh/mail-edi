@@ -54,5 +54,6 @@
   <data name="Issue_HiddenRow" xml:space="preserve"><value>Ausgeblendete Zeile mit Menge in der Tabelle: {0}</value></data>
   <data name="Issue_ProfileBroken" xml:space="preserve"><value>Fehlerhaftes Partnerprofil, bitte korrigieren: {0}</value></data>
   <data name="Issue_RowAfterTableEnd" xml:space="preserve"><value>Position unterhalb des Tabellenendes: {0}</value></data>
+  <data name="Issue_OrderNumberIncomplete" xml:space="preserve"><value>Bestellnummer steht nicht in jeder Zeile: {0}</value></data>
   <data name="Issue_AttachmentNotRead" xml:space="preserve"><value>Die Positionen kommen aus dem Mailtext, dieser Anhang wurde nicht gelesen: {0}</value></data>
 </root>

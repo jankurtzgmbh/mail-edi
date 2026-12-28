@@ -57,23 +57,34 @@ public sealed class FolderCaseArchive(string root, TimeProvider time) : ICaseArc
 
     private async Task<Issue?> FindDuplicateAsync(CaseRecord record, CancellationToken cancellationToken)
     {
-        foreach (var folder in Directory.GetDirectories(root, $"*-{record.PartnerId}-*"))
+        foreach (var folder in Directory.GetDirectories(root))
         {
-            // A folder without record was left by a crash before anything was delivered.
-            if (!File.Exists(Path.Combine(folder, RecordFile)))
+            // A folder without record, or one still being built, was left by a crash before anything was delivered.
+            if (Path.GetFileName(folder).StartsWith('.') || !File.Exists(Path.Combine(folder, RecordFile)))
             {
                 continue;
             }
 
-            var other = await ReadRecordAsync(folder, cancellationToken);
-            if (other.Status is not (CaseStatus.Delivering or CaseStatus.Delivered)
-                || other.PartnerId != record.PartnerId
-                || other.Stage != record.Stage)
+            CaseRecord other;
+            try
+            {
+                other = await ReadRecordAsync(folder, cancellationToken);
+            }
+            catch (Exception exception) when (exception is JsonException or InvalidDataException
+                && !Path.GetFileName(folder).Contains($"-{record.PartnerId}-", StringComparison.Ordinal))
+            {
+                // A damaged case of another partner must not stop this one.
+                continue;
+            }
+
+            if (other.Status is not (CaseStatus.Delivering or CaseStatus.Delivered) || other.Stage != record.Stage)
             {
                 continue;
             }
 
+            // Order numbers are unique only per partner. A mail is the same mail whatever the partner is called now.
             var sameOrder = record.OrderNumber is not null
+                && other.PartnerId == record.PartnerId
                 && string.Equals(other.OrderNumber, record.OrderNumber, StringComparison.OrdinalIgnoreCase);
 
             // Without an order number the mail itself must not be delivered twice; not every mail has a message ID.
