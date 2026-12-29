@@ -65,15 +65,39 @@ public sealed class FolderOrderDestination : IOrderDestination
         }
 
         var here = Path.Combine(Full(parent), Path.GetFileName(path));
+        if (IsBelowAFile(here))
+        {
+            // Nothing can be there, so there is no link to follow; a delivery reports the failure.
+            return here;
+        }
+
         try
         {
             var target = new DirectoryInfo(here).ResolveLinkTarget(returnFinalTarget: true);
             return target is null ? here : Full(target.FullName);
         }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        catch (Exception exception) when (exception is DirectoryNotFoundException or FileNotFoundException)
         {
-            // Not there, or a file stands in the way: no link to follow, and a delivery there reports the failure.
+            // Not there yet: the delivery creates it.
             return here;
         }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            // It could be a link to the other folder, so it is not taken on trust.
+            throw new ConfigurationException($"{here}: this folder cannot be checked: {exception.Message}", exception);
+        }
+    }
+
+    private static bool IsBelowAFile(string path)
+    {
+        for (var above = Path.GetDirectoryName(path); above is not null; above = Path.GetDirectoryName(above))
+        {
+            if (File.Exists(above))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 }
