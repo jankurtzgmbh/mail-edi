@@ -147,6 +147,39 @@ public sealed class DeliveryTests : IDisposable
             () => new FolderOrderDestination(Path.Combine(_work, import), Path.Combine(_work, trial)));
     }
 
+    // Links that lead to each other stand for any folder that cannot be checked, such as one without the right to.
+    [Fact]
+    public void AFolderThatCannotBeCheckedStopsWithItsNameAndTheReason()
+    {
+        var first = Path.Combine(_work, "first");
+        var second = Path.Combine(_work, "second");
+        try
+        {
+            Directory.CreateSymbolicLink(first, second);
+            Directory.CreateSymbolicLink(second, first);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            Assert.Skip("Creating links needs a right this account does not have.");
+        }
+
+        var error = Should.Throw<ConfigurationException>(() => new FolderOrderDestination(Path.Combine(_work, "import"), first));
+
+        error.Message.ShouldContain(first);
+        error.InnerException.ShouldNotBeNull();
+    }
+
+    [Theory]
+    [InlineData("missing/import")]
+    [InlineData("file/import")]
+    [InlineData("file/deeper/import")]
+    public async Task AFolderThatIsNotThereYetIsNoConfigurationError(string import)
+    {
+        await File.WriteAllTextAsync(Path.Combine(_work, "file"), "in the way", TestContext.Current.CancellationToken);
+
+        Should.NotThrow(() => new FolderOrderDestination(Path.Combine(_work, import), Path.Combine(_work, "trial")));
+    }
+
     public void Dispose() => Directory.Delete(_work, recursive: true);
 
     private static string Sample() => File.ReadAllText(Path.Combine(Samples, "mails", "direct-order.eml"));
