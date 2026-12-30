@@ -20,6 +20,13 @@ dotnet run --project src/MailEdi.Cli -- mail process samples/mails/direct-order.
 dotnet run --project src/MailEdi.Desktop -- --config samples/config samples/mails/direct-order.eml
 ```
 
+The mailbox needs a real app registration and a `mailbox.json` outside the repository (the one in `samples/config` is invented). `mailbox check` signs in and counts the waiting mails without changing anything; `mail fetch` processes them once:
+
+```
+dotnet run --project src/MailEdi.Cli -- mailbox check --config <folder>
+dotnet run --project src/MailEdi.Cli -- mail fetch --config <folder> --archive out/archive --import out/import --trial out/trial
+```
+
 ## Development and review
 
 AI tools are used in the development of this project. Every domain decision, such as field mappings, assignment rules and codes, is reviewed and approved by a responsible person of the company before it is merged.

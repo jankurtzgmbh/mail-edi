@@ -17,6 +17,7 @@ public sealed class LayerRulesTests
     {
         { Domain, [] },
         { Application, ["MailEdi.Domain"] },
+        { MailEdi.Mail.Graph.AssemblyReference.Assembly, Inner },
         { MailEdi.Mail.Mime.AssemblyReference.Assembly, Inner },
         { MailEdi.Documents.AssemblyReference.Assembly, Inner },
         { MailEdi.Export.Xml.AssemblyReference.Assembly, Inner },

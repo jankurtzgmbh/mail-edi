@@ -31,5 +31,5 @@ public sealed class ShippedLicensesTests
 
     private static bool IsFramework(string name) =>
         name is "System.Runtime" or "System.Console" or "System.Linq" or "System.Collections"
-            or "System.Resources.ResourceManager" or "System.Memory";
+            or "System.Resources.ResourceManager" or "System.Memory" or "System.Net.Http" or "System.Security.Cryptography";
 }

@@ -51,7 +51,7 @@ public sealed class MailProcessor(
         }
 
         await archive.MarkDeliveredAsync(stored.CaseId, cancellationToken);
-        return new(stored.CaseId, CaseStatus.Delivered, order.Notes);
+        return new(stored.CaseId, CaseStatus.Delivered, order.Notes, assessment.Profile.Stage);
     }
 
     private async Task<ProcessingResult> StoreAsync(CaseRecord record, InboundMail mail, CancellationToken cancellationToken)

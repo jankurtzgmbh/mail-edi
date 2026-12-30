@@ -64,6 +64,12 @@
           "MailEdi.Domain": "[0.0.0-dev, )"
         }
       },
+      "mailedi.mail.graph": {
+        "type": "Project",
+        "dependencies": {
+          "MailEdi.Application": "[0.0.0-dev, )"
+        }
+      },
       "mailedi.mail.mime": {
         "type": "Project",
         "dependencies": {
