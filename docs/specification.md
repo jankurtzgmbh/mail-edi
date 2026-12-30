@@ -35,16 +35,19 @@ The application is **neutral**: nothing company- or partner-specific is in the c
 
 - One dedicated mailbox in Microsoft 365, read through Microsoft Graph. The mails arrive there already decrypted.
 - The app registration authenticates with a certificate and is limited to this mailbox (Exchange role assignment `Application Mail.ReadWrite` with a management scope, no tenant-wide permission). Forwarding queries additionally needs `Application Mail.Send` with the same scope.
-- The service decides by **tag**, not by read state, so that a mail somebody has opened is not skipped.
+- The service decides by **tag**, not by read state, so that a mail somebody has opened is not skipped. A mail that carries one of the tags is left alone; removing the tag lets the next run take it up again.
+- Only the inbox is read, and only mails received at or after `receivedSince`, so that the first run does not deliver orders that have long been entered.
+- `mailbox.json` in the configuration folder names tenant, application, mailbox, certificate (thumbprint in the Windows certificate store), `receivedSince` and the category names.
 
 | Tag | Meaning | Mail marked as read |
 |-----|---------|---------------------|
-| processed | import file delivered, with or without notes | yes |
+| processed | import file delivered to the import folder, with or without notes | yes |
+| trial | import file written to the test folder (partner on trial): the order still has to be entered | no |
 | review | the order is held (section 3.3) | no |
 | query | a reply or question, not an order | no |
 | no profile | unknown sender | no |
 
-The tag is set only after the import file is safely in the folder. The subject of a received mail cannot be changed through Graph and stays untouched. Category names are configurable.
+The tag is set only after the import file is safely in the folder. If the delivery certainly failed, the mail gets no tag and the run ends, so that the next run tries again. If a tag cannot be written after a delivery, the next run holds the mail as already delivered; nothing is sent twice. The subject of a received mail cannot be changed through Graph and stays untouched. Category names are configurable.
 
 ### 3.2 Steps
 
@@ -224,7 +227,7 @@ The configuration lies in a shared folder that both the service and the app can 
 |------|---------|-------|
 | 1 | Core and command line: an example mail becomes an import file | in place |
 | 2 | Real ERP format, PDF and Excel readers, first two partners | readers and import file in place; test import and partners open |
-| 3 | Mailbox and ERP delivery | |
+| 3 | Mailbox and ERP delivery | mailbox read and tagged by one run of the command line; not yet tried against a real mailbox; forwarding queries and ERP delivery over WebDAV open |
 | 4 | Windows service with signed installer, trial run | |
 | 5 | Administration app | begun ahead of steps 3 and 4: checking one mail file (split view and preview), setting up a new partner as a draft |
 | 6 | Optional: reading unknown mails with an AI service | |

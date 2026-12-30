@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\MailEdi.Mail.Graph\MailEdi.Mail.Graph.csproj" />
+    <ProjectReference Include="..\..\src\MailEdi.Application\MailEdi.Application.csproj" />
+  </ItemGroup>
+</Project>

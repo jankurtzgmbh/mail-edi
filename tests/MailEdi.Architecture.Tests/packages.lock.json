@@ -224,6 +224,7 @@
           "MailEdi.Documents": "[0.0.0-dev, )",
           "MailEdi.Domain": "[0.0.0-dev, )",
           "MailEdi.Export.Xml": "[0.0.0-dev, )",
+          "MailEdi.Mail.Graph": "[0.0.0-dev, )",
           "MailEdi.Mail.Mime": "[0.0.0-dev, )",
           "MailEdi.Storage.Files": "[0.0.0-dev, )",
           "MailEdi.Texts": "[0.0.0-dev, )",
@@ -255,6 +256,12 @@
         "dependencies": {
           "MailEdi.Application": "[0.0.0-dev, )",
           "MailEdi.Domain": "[0.0.0-dev, )"
+        }
+      },
+      "mailedi.mail.graph": {
+        "type": "Project",
+        "dependencies": {
+          "MailEdi.Application": "[0.0.0-dev, )"
         }
       },
       "mailedi.mail.mime": {

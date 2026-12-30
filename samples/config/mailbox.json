@@ -1,0 +1,14 @@
+{
+  "tenantId": "00000000-0000-0000-0000-000000000001",
+  "clientId": "00000000-0000-0000-0000-000000000002",
+  "address": "bestellungen@example.com",
+  "certificateThumbprint": "0000000000000000000000000000000000000000",
+  "receivedSince": "2026-12-01T00:00:00+01:00",
+  "tags": {
+    "processed": "MailEDI verarbeitet",
+    "review": "MailEDI prüfen",
+    "query": "MailEDI Rückfrage",
+    "noProfile": "MailEDI ohne Profil",
+    "trial": "MailEDI Probebetrieb"
+  }
+}
