@@ -9,7 +9,10 @@ namespace MailEdi.Application.Profiles;
 /// <paramref name="Delimiter"/> applies to CSV only. <paramref name="EndOfTable"/> is the start of the first row
 /// after the table, for example the totals or the greeting.
 /// <paramref name="Identifier"/> says what the item column holds. <paramref name="MailTextLine"/> is the template of an
-/// order line in the mail text, for example <c>{quantity} x {item}</c>; file name and columns are then left out.
+/// order line in the mail text, for example <c>{quantity} x {item}</c>; <paramref name="MailTextBlock"/> instead names
+/// the labels of positions that stand as labelled lines. With either, file name and columns are left out.
+/// <paramref name="IgnoredAttachments"/> names files a mail with its positions in the text may carry without being
+/// read, for example a delivery note.
 /// </summary>
 public sealed record ItemSource(
     string FileNamePattern = "",
@@ -20,7 +23,12 @@ public sealed record ItemSource(
     IReadOnlyDictionary<string, string>? Labels = null,
     string? EndOfTable = null,
     ItemIdentifier Identifier = ItemIdentifier.ItemNumber,
-    string? MailTextLine = null)
+    string? MailTextLine = null,
+    MailTextBlock? MailTextBlock = null,
+    IReadOnlyList<string>? IgnoredAttachments = null)
 {
+    /// <summary>Whether the order lines stand in the mail text.</summary>
+    public bool InMailText => MailTextLine is not null || MailTextBlock is not null;
+
     public IReadOnlyDictionary<string, string> Fields { get; init; } = Fields ?? new Dictionary<string, string>();
 }

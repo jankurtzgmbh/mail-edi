@@ -15,6 +15,11 @@ public static class OrderFields
     public const string Mobile = "Mobile";
     public const string ShippingMethod = "ShippingMethod";
 
+    // Parts of a name or a street that a partner states on separate lines; they are joined to Name and Street.
+    public const string FirstName = "FirstName";
+    public const string LastName = "LastName";
+    public const string HouseNumber = "HouseNumber";
+
     // Not read from the mail, but the configuration can require them as well.
     public const string DeliveryNumber = "DeliveryNumber";
     public const string ItemNumber = "ItemNumber";

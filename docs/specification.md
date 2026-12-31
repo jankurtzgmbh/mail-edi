@@ -101,6 +101,14 @@ If several attachments exist, the profile says which one counts: the file name p
 
 Order lines in the mail text are described by a template for one line (`items.mailTextLine`), for example `{quantity} x {item}`; `*` stands for any text, and `items.endOfTable` names the line where reading stops. A line that does not fit the template but contains an item number or a quantity (`3 x`, `3 Stück`, `3 Stk`, `3 St.`, `3 pcs`) holds the order, and so does such a sign of a second position in the text that `*` stands for. Between `{item}` and `{quantity}` a blank of the template needs a blank in the mail, and neither is read from within a number. Any attachment of such a mail other than a picture or a signature holds the order. This needs `itemNumberPattern`.
 
+A position may instead take several labelled lines (`items.mailTextBlock` with the labels `item`, `quantity` and optionally `description`), for example `Menge:` and `Artikelnummer:`. Both lines are needed, in the same order for every position; a half position, also one cut off by another label of the order or a ruled line, holds the order, and so does a position below `endOfTable`. Other lines up to the end are checked for item numbers and quantities as above, except the order number itself; the description is checked for item numbers only, since it may name sizes.
+
+A mail with its positions in the text may carry files that are not read, for example delivery notes. The profile names them (`items.ignoredAttachments`, for example `*.pdf`); any other file still holds the order.
+
+A name stated as first and last name (`FirstName`, `LastName`) and a house number beside the street (`HouseNumber`) are joined to `Name` and `Street`. A missing part is a note; a contradictory one leaves the whole field empty.
+
+A mail with two orders is held because of its two order numbers; splitting it is not built.
+
 How tables are read:
 
 - The header row carries the item and the quantity column. In Excel it may stand below a title, on any visible sheet; two sheets with such a row are ambiguous.

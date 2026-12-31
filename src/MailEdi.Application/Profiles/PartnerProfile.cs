@@ -36,5 +36,9 @@ public sealed record PartnerProfile(
             or IssueCode.AttachmentNotRead or IssueCode.RowAfterTableEnd
         || (HoldOn?.Contains(code) ?? false);
 
+    /// <summary>Whether a label or a column of this profile reads the field.</summary>
+    public bool Reads(string field) =>
+        MailTextLabels.ContainsKey(field) || Items.Fields.ContainsKey(field) || Items.Labels?.ContainsKey(field) == true;
+
     public bool Matches(string sender) => Senders.Contains(sender, StringComparer.OrdinalIgnoreCase);
 }
