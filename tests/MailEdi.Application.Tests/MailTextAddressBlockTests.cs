@@ -35,7 +35,7 @@ public sealed class MailTextAddressBlockTests
 
     [Theory]
     [InlineData("Erika Beispiel\nWeg 1\n12345 Stadt")]
-    [InlineData("Kontaktdaten:\nFirma\nErika Beispiel\nHinterhaus\nWeg 1\n12345 Stadt")]
+    [InlineData("Kontaktdaten:\nFirma\nErika Beispiel\nWeg 1\nHinterhaus\n12345 Stadt")]
     [InlineData("Kontaktdaten:\nErika BeispielWeg 112345 StadtTel.:01")]
     [InlineData("Kontaktdaten:\nErika Beispiel\nWeg 1\n1010 Wien")]
     [InlineData("Kontaktdaten:\nErika Beispiel\nWeg 1\n12345 Stadt\nViele Grüße\nMax")]

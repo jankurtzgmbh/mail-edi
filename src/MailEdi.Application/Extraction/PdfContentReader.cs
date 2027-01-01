@@ -104,8 +104,8 @@ public static class PdfContentReader
             : new(IssueCode.ShopUnclear, string.Join(", ", codes.Count == 0 ? shops.Values.Distinct() : codes)));
     }
 
-    // The lines below the anchor that start where it starts and follow each other without a gap. Anything but name,
-    // street, postcode with city and an optional country is not guessed at.
+    // The lines below the anchor that start where it starts and follow each other without a gap. The name may take several
+    // lines; any other shape is not guessed at.
     private static void ReadAddressBlock(
         string fileName,
         IReadOnlyList<PdfLine> pdf,
@@ -239,7 +239,30 @@ public static class PdfContentReader
             TakeItemNumbers(rows, numbers, columns, source, issues);
         }
 
+        if (source.Shops is { } shops && !pdf.Any(l => shops.Keys.Contains(string.Join(' ', Texts(l)), StringComparer.OrdinalIgnoreCase)))
+        {
+            DropFooter(rows, columns, source);
+        }
+
         return rows;
+    }
+
+    // Without its shop line the end of the table is not known, and the page footer follows the positions. The order is
+    // held for the unknown shop anyway; a row with neither a quantity in figures nor an item number is not shown as a
+    // position.
+    private static void DropFooter(List<TableRow> rows, List<string> columns, ItemSource source)
+    {
+        var item = columns.FindIndex(c => string.Equals(c, source.ItemNumberColumn, StringComparison.OrdinalIgnoreCase));
+        var quantity = columns.FindIndex(c => string.Equals(c, source.QuantityColumn, StringComparison.OrdinalIgnoreCase));
+        for (var i = rows.Count - 1; i > 0; i--)
+        {
+            var count = rows[i].Cells[quantity];
+            var numbered = source.ItemNumberLabel is not null && rows[i].Cells[item].Length > 0;
+            if (!numbered && (count.Length == 0 || !count.All(char.IsAsciiDigit)))
+            {
+                rows.RemoveAt(i);
+            }
+        }
     }
 
     private static string? LabelledItemNumber(PdfLine line, ItemSource source)
