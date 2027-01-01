@@ -50,9 +50,20 @@ public sealed class PdfAddressBlockTests
         values[OrderFields.Country].Value.ShouldBe("Österreich");
     }
 
+    [Fact]
+    public void SeveralLinesAboveTheStreetAreTheNameAsTheyStand()
+    {
+        var (_, values, issues) = Read(["Erika Beispiel", "Beispiel Elektro", "Weg 1", "12345 Stadt"]);
+
+        issues.ShouldNotContain(i => i.Code == IssueCode.AddressBlockUnclear);
+        values[OrderFields.Name].Value.ShouldBe("Erika Beispiel\nBeispiel Elektro");
+        values[OrderFields.Street].Value.ShouldBe("Weg 1");
+        values.ContainsKey(OrderFields.Country).ShouldBeFalse();
+    }
+
     [Theory]
     [InlineData("Erika Beispiel", "12345 Stadt")]
-    [InlineData("Firma", "Erika Beispiel", "Hinterhaus", "Weg 1", "12345 Stadt")]
+    [InlineData("Erika Beispiel", "Weg 1", "Hinterhaus", "12345 Stadt")]
     [InlineData("Erika Beispiel", "Weg 1", "1010 Wien")]
     [InlineData("Erika Beispiel", "Weg 1", "Stadt")]
     public void AnAddressThatCannotBeToldForSureIsNotTaken(params string[] address)
