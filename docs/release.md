@@ -14,7 +14,7 @@ A wrong release is corrected by a new version; a tag is never moved. A run of th
 
 ## Setting up signing (once)
 
-Signing uses Azure Artifact Signing. A script does the whole setup. It takes the signing account and the validated identity from an existing certificate profile of the same publisher (parameter `-ReferenceProfile`), so no ids have to be looked up. It needs the right to create app registrations and role assignments in Azure and administrator rights on the repository.
+Signing uses Azure Artifact Signing. A script does the whole setup. It finds the signing account by the publisher's certificate profile `zoll-ausfuhr-public`, so no ids have to be looked up. It needs the right to create app registrations and role assignments in Azure and administrator rights on the repository.
 
 1. Open [Azure Cloud Shell](https://shell.azure.com) and choose PowerShell. It has the Azure CLI and the GitHub CLI and is already signed in to Azure.
 2. Run:
@@ -33,7 +33,7 @@ The same steps without the script; the names are the ones the workflow expects.
 
 **Azure portal**
 
-1. In the Artifact Signing account (region North Europe), create a certificate profile `mail-edi-public` of type *Public Trust* for the validated identity of the publisher (`Jan Kurtz GmbH`).
+1. Use the certificate profile `zoll-ausfuhr-public` (type *Public Trust*, publisher `Jan Kurtz GmbH`) of the Artifact Signing account (region North Europe). The publisher's repositories share it, because an account of the Basic tier holds only one profile of each type. Nothing on the profile itself changes.
 2. Create an app registration for the releases of this repository (or take the one used for another repository).
 3. In that app registration: *Certificates & secrets* > *Federated credentials* > *Add* > scenario *Other issuer*:
    - Issuer: `https://token.actions.githubusercontent.com`
