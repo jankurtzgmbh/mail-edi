@@ -396,6 +396,8 @@ def main(argv: list[str] | None = None) -> int:
         if os.environ.get(var):
             scanner.scan_text(label, os.environ[var], ai_trace=True)
     branch = os.environ.get("PR_BRANCH")
+    if branch:
+        scanner.scan_text("PR branch", branch)
     if branch and not BRANCH_NAME.fullmatch(branch):
         scanner.findings.append(Finding("PR branch", 0, "Branch name (allowed: feature/... or fix/...)"))
 

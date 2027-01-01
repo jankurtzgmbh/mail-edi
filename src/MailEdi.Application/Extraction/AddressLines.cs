@@ -41,7 +41,13 @@ internal static class AddressLines
 
         void Merge(string field, string value, int line) =>
             FieldValues.Merge(field, [new ReadValue(value, source, line)], values, issues);
-        Merge(OrderFields.Name, string.Join('\n', block.Take(postLine - 1).Select(l => l.Text)), block[0].Line);
+        // A name on several lines does not stand in the original as a whole: each line keeps its place.
+        var name = block.Take(postLine - 1).Select(l => new ReadValue(l.Text, source, l.Line)).ToList();
+        var whole = new ReadValue(string.Join('\n', name.Select(n => n.Value)), source, block[0].Line)
+        {
+            Parts = name.Count > 1 ? name : null,
+        };
+        FieldValues.Merge(OrderFields.Name, [whole], values, issues);
         Merge(OrderFields.Street, block[postLine - 1].Text, block[postLine - 1].Line);
         Merge(OrderFields.PostCode, post, block[postLine].Line);
         Merge(OrderFields.City, postAndCity.Groups["city"].Value, block[postLine].Line);
