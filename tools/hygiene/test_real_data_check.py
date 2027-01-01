@@ -179,6 +179,14 @@ class BranchName(unittest.TestCase):
             self.assertIn("Branch name", out)
 
 
+class BranchNameContent(unittest.TestCase):
+    def test_a_blocked_word_in_the_branch_name_fails_without_showing_it(self):
+        code, out = run_check({"a.txt": "x"}, env={"PR_BRANCH": "feature/acmecorp-profile", "HYGIENE_DENYLIST": "acmecorp"})
+        self.assertEqual(code, 1, out)
+        self.assertIn("PR branch", out)
+        self.assertNotIn("acmecorp", out)
+
+
 class Stage2(unittest.TestCase):
     SECRET = "Zebrafink" + "Werke"
 
