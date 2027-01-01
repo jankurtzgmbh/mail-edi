@@ -35,6 +35,19 @@ public sealed class MimeMailParserTests
         mail.TextBody.ShouldBe("vorher\nnachher");
     }
 
+    [Theory]
+    [InlineData("div")]
+    [InlineData("table")]
+    [InlineData("ul")]
+    [InlineData("h2")]
+    public void ABlockEndsAHiddenParagraphLeftOpen(string block)
+    {
+        var mail = Parse(Head + "Content-Type: text/html; charset=utf-8\n\n"
+            + $"<body><div><p style=\"display:none\">versteckt<{block}>sichtbar</{block}></div></body>\n");
+
+        mail.TextBody.ShouldBe("sichtbar");
+    }
+
     [Fact]
     public void AHiddenElementWithoutContentHidesNothing()
     {

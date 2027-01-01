@@ -67,6 +67,18 @@ internal static class HtmlText
             return;
         }
 
+        // A block also ends a paragraph left open.
+        if (tag.Id is HtmlTagId.Div or HtmlTagId.Table or HtmlTagId.UL or HtmlTagId.OL or HtmlTagId.H1 or HtmlTagId.H2
+            or HtmlTagId.H3 or HtmlTagId.H4 or HtmlTagId.H5 or HtmlTagId.H6 or HtmlTagId.BlockQuote or HtmlTagId.Pre
+            or HtmlTagId.HR or HtmlTagId.Form)
+        {
+            var paragraph = open.FindLastIndex(e => e.Id == HtmlTagId.P);
+            if (paragraph >= 0)
+            {
+                open.RemoveRange(paragraph, open.Count - paragraph);
+            }
+        }
+
         // A paragraph, list item, row or cell ends the one before it, whose end tag may be left out.
         if (tag.Id is HtmlTagId.P or HtmlTagId.LI or HtmlTagId.TR or HtmlTagId.TD or HtmlTagId.TH)
         {
