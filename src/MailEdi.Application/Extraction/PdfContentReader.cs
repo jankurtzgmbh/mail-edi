@@ -1,4 +1,3 @@
-using System.Text.RegularExpressions;
 using MailEdi.Application.Documents;
 using MailEdi.Application.Profiles;
 using MailEdi.Domain;
@@ -10,11 +9,6 @@ public static class PdfContentReader
 {
     // Text starting this close to the left edge of a column header belongs to that column.
     private const double LeftAlignTolerance = 3;
-
-    private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(1);
-
-    private static readonly Regex PostAndCity = new(
-        @"^(?<post>(?:[A-Za-z]{1,3}\s*-\s*)?\d{4,6}(?:\s?[A-Z]{2}\b)?)\s+(?<city>\D.*)$", RegexOptions.CultureInvariant, Timeout);
 
     public static IReadOnlyList<OrderLine> Read(
         string fileName,
@@ -126,34 +120,7 @@ public static class PdfContentReader
                 .Select(s => (Line: l, Segment: s)))
             .ToList();
         var block = anchors.Count == 1 ? Block(pdf, anchors[0].Line, anchors[0].Segment) : [];
-
-        // Read from the bottom: an optional country, postcode with city, street, and above it the name.
-        var hasCountry = block.Count > 0 && !PostAndCity.IsMatch(block[^1].Text);
-        var postLine = block.Count - (hasCountry ? 2 : 1);
-        var postAndCity = postLine >= 2 ? PostAndCity.Match(block[postLine].Text) : Match.Empty;
-        var post = postAndCity.Groups["post"].Value;
-
-        // With several lines above, the one taken as the street needs a house number: otherwise a floor or a
-        // building below the street would move the street into the name. Without a country line the default of the
-        // partner applies, so the postcode must be one of that country.
-        if (!postAndCity.Success
-            || (postLine > 2 && !block[postLine - 1].Text.Any(char.IsAsciiDigit))
-            || (!hasCountry && !Regex.IsMatch(post, $"^(?:{address.PostCodePattern})$", RegexOptions.CultureInvariant, Timeout)))
-        {
-            issues.Add(new(IssueCode.AddressBlockUnclear, address.After));
-            return;
-        }
-
-        void Take(string field, string value, int line) =>
-            FieldValues.Merge(field, [new ReadValue(value, fileName, line)], values, issues);
-        Take(OrderFields.Name, string.Join('\n', block.Take(postLine - 1).Select(l => l.Text)), block[0].Line);
-        Take(OrderFields.Street, block[postLine - 1].Text, block[postLine - 1].Line);
-        Take(OrderFields.PostCode, post, block[postLine].Line);
-        Take(OrderFields.City, postAndCity.Groups["city"].Value, block[postLine].Line);
-        if (hasCountry)
-        {
-            Take(OrderFields.Country, block[^1].Text, block[^1].Line);
-        }
+        AddressLines.Take(block, address, fileName, values, issues);
     }
 
     // Text further right than the anchor reaches, such as dates beside the address, does not belong to the block.
