@@ -186,7 +186,10 @@ public sealed partial class PartnerDraft
     public string Status(OrderCheckView view, string? message)
     {
         ArgumentNullException.ThrowIfNull(view);
+        // The text stands below the fields to fill in, so it must stay short whatever the example contains.
         const int Shown = 6;
+        const int ShownWarnings = 3;
+        static string Short(string text) => text.Length <= 24 ? text : text[..23] + "…";
         var lines = new List<string>();
         if (message is not null)
         {
@@ -197,7 +200,7 @@ public sealed partial class PartnerDraft
         if (view.Items.Count > 0)
         {
             var items = view.Items.Take(Shown).Select(i =>
-                $"{(i.ItemNumber.Length == 0 ? DesktopTexts.Get("Partner_NoNumber") : i.ItemNumber)} × {(i.Quantity.Length == 0 ? "?" : i.Quantity)}");
+                $"{(i.ItemNumber.Length == 0 ? DesktopTexts.Get("Partner_NoNumber") : Short(i.ItemNumber))} × {(i.Quantity.Length == 0 ? "?" : i.Quantity)}");
             var list = string.Join(" · ", items);
             if (view.Items.Count > Shown)
             {
@@ -208,10 +211,10 @@ public sealed partial class PartnerDraft
         }
 
         var warnings = view.ItemWarnings.Distinct().ToList();
-        lines.AddRange(warnings.Take(Shown).Select(w => "⚠ " + w));
-        if (warnings.Count > Shown)
+        lines.AddRange(warnings.Take(ShownWarnings).Select(w => "⚠ " + (w.Length <= 100 ? w : w[..99] + "…")));
+        if (warnings.Count > ShownWarnings)
         {
-            lines.Add("⚠ " + DesktopTexts.Format("Partner_MoreWarnings", warnings.Count - Shown));
+            lines.Add("⚠ " + DesktopTexts.Format("Partner_MoreWarnings", warnings.Count - ShownWarnings));
         }
 
         lines.AddRange(Problems(view).Select(p => "⚠ " + p));
