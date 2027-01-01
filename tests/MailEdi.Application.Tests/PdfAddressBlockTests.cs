@@ -120,6 +120,18 @@ public sealed class PdfAddressBlockTests
         issues.ShouldContain(new Issue(IssueCode.ShopUnclear, subject));
     }
 
+    [Fact]
+    public void TheFooterBelowAnUnknownShopIsNotReadAsPositions()
+    {
+        var (lines, issues) = ReadWithShops(
+            Row(23, ("SHOP-C.EXAMPLE", 50)),
+            Row(24, ("Bank", 50), ("Telefon 1", 400)),
+            Row(25, ("Gasse 2", 50), ("Internet", 400)));
+
+        lines.ShouldHaveSingleItem().ItemNumber.ShouldBe("499001");
+        issues.ShouldContain(new Issue(IssueCode.ShopUnclear, "A, B"));
+    }
+
     private static (IReadOnlyList<OrderLine> Lines, List<Issue> Issues) ReadWithShops(params PdfLine[] footer)
     {
         var source = Source with
