@@ -41,7 +41,11 @@ public static class AttachmentReader
         {
             try
             {
-                files.Add((attachment.FileName, Open(attachment, source, documents, itemPattern)));
+                var content = Open(attachment, source, documents, itemPattern);
+                files.Add((attachment.FileName, content));
+
+                // Positions on a scanned page would be missing from the order without anybody noticing.
+                issues.AddRange(content.ScanPages.Select(page => new Issue(IssueCode.ScanPage, $"{attachment.FileName}, {page}")));
             }
             catch (DocumentException)
             {
@@ -76,6 +80,7 @@ public static class AttachmentReader
                 (values, issues) => PdfContentReader.Read(name, pdf, source, values, issues, itemPattern))
             {
                 Empty = pdf.Count == 0,
+                ScanPages = documents.ScanPages(attachment.Content),
             };
         }
 
@@ -140,5 +145,8 @@ public static class AttachmentReader
     {
         /// <summary>A PDF without any text, such as a scanned page.</summary>
         public bool Empty { get; init; }
+
+        /// <summary>The pages of a PDF that are only a picture.</summary>
+        public IReadOnlyList<int> ScanPages { get; init; } = [];
     }
 }

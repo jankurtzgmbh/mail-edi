@@ -127,6 +127,8 @@ public sealed class ClickTestFindingsTests
 
     private sealed class FixedPdf(params PdfLine[] lines) : IDocumentReader
     {
+        public IReadOnlyList<int> ScanPages(ReadOnlyMemory<byte> content) => [];
+
         public IReadOnlyList<PdfLine> ReadPdf(ReadOnlyMemory<byte> content) => lines;
 
         public IReadOnlyList<Sheet> ReadWorkbook(ReadOnlyMemory<byte> content) => [];

@@ -42,6 +42,7 @@ public sealed record PartnerProfile(
             or IssueCode.QuantityTooLarge or IssueCode.UnreadableCharacters or IssueCode.HiddenRow
             or IssueCode.AttachmentNotRead or IssueCode.RowAfterTableEnd or IssueCode.AddressBlockUnclear
             or IssueCode.ShopUnclear or IssueCode.AttachmentWithoutText
+            or IssueCode.ScanPage
         || (HoldOn?.Contains(code) ?? false);
 
     /// <summary>Whether a label or a column of this profile reads the field.</summary>

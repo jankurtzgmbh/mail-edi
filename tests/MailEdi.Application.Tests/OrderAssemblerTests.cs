@@ -117,6 +117,31 @@ public sealed class OrderAssemblerTests
         order.Notes.ShouldBeEmpty();
     }
 
+    [Theory]
+    [InlineData("Weg 1", OrderFields.Street)]
+    [InlineData("12345", OrderFields.PostCode)]
+    [InlineData("Stadt", OrderFields.City)]
+    public void ADirectShipmentWithAnIncompleteAddressIsHeld(string value, string field)
+    {
+        var (order, read) = Assemble(("order.csv", Csv.Replace(value, "", StringComparison.Ordinal)));
+
+        order.ShouldBeNull();
+        read.Issues.ShouldContain(new Issue(IssueCode.RequiredFieldEmpty, field));
+    }
+
+    [Fact]
+    public void APdfWithAScannedPageIsHeld()
+    {
+        var profile = Profile with { Items = new("*.pdf", "Artikel", "Menge") };
+        var mail = new InboundMail(
+            "id", "a@example.com", "Order", false, "", [new Attachment("1.pdf", new byte[] { 1 })], Array.Empty<byte>());
+
+        var (order, read) = OrderAssembler.Assemble(mail, profile, Configuration, new TwoPdfs(true, scanPage: 2));
+
+        order.ShouldBeNull();
+        read.Issues.ShouldContain(new Issue(IssueCode.ScanPage, "1.pdf, 2"));
+    }
+
     [Fact]
     public void MissingFileGivesNoOrder()
     {
@@ -141,7 +166,7 @@ public sealed class OrderAssemblerTests
     [InlineData(true, IssueCode.AttachmentIgnored, true)]
     public void ASecondMatchingFileIsNeverPassedOverSilently(bool hasText, IssueCode code, bool usable)
     {
-        var profile = Profile with { Items = new("*.pdf", "Artikel", "Menge") };
+        var profile = Profile with { Items = new("*.pdf", "Artikel", "Menge"), DefaultWarehouse = true };
         var mail = new InboundMail(
             "id", "a@example.com", "Order", false, "", [new Attachment("1.pdf", new byte[] { 1 }), new Attachment("2.pdf", new byte[] { 2 })], Array.Empty<byte>());
 
@@ -194,11 +219,11 @@ public sealed class OrderAssemblerTests
     {
         var csv = Csv + "B-1;\"Beispiel; Erika\";Weg 1;12345;Dorf;A-2;1\n";
 
-        var (order, _) = Assemble(("order.csv", csv));
+        var (order, read) = Assemble(("order.csv", csv));
 
-        order.ShouldNotBeNull();
-        order.ShipTo.City.ShouldBeEmpty();
-        order.Notes.Select(n => n.Code).ShouldContain(IssueCode.ValueAmbiguous);
+        order.ShouldBeNull();
+        read.Values.ShouldNotContainKey(OrderFields.City);
+        read.Issues.Select(n => n.Code).ShouldContain(IssueCode.ValueAmbiguous);
     }
 
     [Fact]
@@ -256,10 +281,10 @@ public sealed class OrderAssemblerTests
     {
         var profile = Profile with { MailTextLabels = new Dictionary<string, string> { [OrderFields.City] = "Ort:" } };
 
-        var (order, _) = Assemble(profile, "Ort: Stadt\nOrt: Dorf", ("order.csv", Csv));
+        var (order, read) = Assemble(profile, "Ort: Stadt\nOrt: Dorf", ("order.csv", Csv));
 
-        order!.ShipTo.City.ShouldBeEmpty();
-        order.Notes.ShouldContain(new Issue(IssueCode.ValueAmbiguous, OrderFields.City));
+        order.ShouldBeNull();
+        read.Issues.ShouldContain(new Issue(IssueCode.ValueAmbiguous, OrderFields.City));
     }
 
     [Fact]
@@ -278,7 +303,7 @@ public sealed class OrderAssemblerTests
     [InlineData("Summe;2\nVersand frei;", false)]
     public void AnOrderLineBelowTheEndOfTheTableHoldsTheOrder(string rest, bool held)
     {
-        var profile = Profile with { Items = Source with { Fields = new Dictionary<string, string>(), EndOfTable = "Summe" } };
+        var profile = Profile with { Items = Source with { Fields = new Dictionary<string, string>(), EndOfTable = "Summe" }, DefaultWarehouse = true };
 
         var result = Assemble(profile, ("order.csv", "Artikel;Menge\nA-1;2\n" + rest + "\n"));
 
@@ -456,7 +481,7 @@ public sealed class OrderAssemblerTests
     [InlineData("3", false)]
     public void ItemNumbersFitTheConfiguredPattern(string number, bool fits)
     {
-        var profile = Profile with { Items = Source with { Fields = new Dictionary<string, string>() } };
+        var profile = Profile with { Items = Source with { Fields = new Dictionary<string, string>() }, DefaultWarehouse = true };
         var mail = new InboundMail("id", "a@example.com", "Order", false, "", [new Attachment("order.csv", Encoding.UTF8.GetBytes($"Artikel;Menge\n{number};2\n"))], Array.Empty<byte>());
         var configuration = Configuration with { ItemNumberPattern = @"\d{6,7}" };
 
@@ -613,7 +638,7 @@ public sealed class OrderAssemblerTests
     [InlineData("1,5 x 123456\n123456", false, 1)]
     public void OrderLinesCanStandInTheMailText(string text, bool usable, int count)
     {
-        var profile = Profile with { Items = new(MailTextLine: "{quantity} x {item} *", EndOfTable: "Viele Grüße") };
+        var profile = Profile with { Items = new(MailTextLine: "{quantity} x {item} *", EndOfTable: "Viele Grüße"), DefaultWarehouse = true };
         var configuration = Configuration with { ItemNumberPattern = @"\d{6,7}" };
         var mail = new InboundMail("id", "a@example.com", "Order", false, text, [], Array.Empty<byte>());
 
@@ -644,7 +669,7 @@ public sealed class OrderAssemblerTests
     [InlineData("{quantity} x *{item}", "2 x Stuhl AB123456", false, 1)]
     public void NoPositionOfTheMailTextIsChangedOrLost(string template, string text, bool usable, int count)
     {
-        var profile = Profile with { Items = new(MailTextLine: template) };
+        var profile = Profile with { Items = new(MailTextLine: template), DefaultWarehouse = true };
         var configuration = Configuration with { ItemNumberPattern = @"\d{6,7}", MaxQuantity = 99 };
         var mail = new InboundMail("id", "a@example.com", "Order", false, text, [], Array.Empty<byte>());
 
@@ -657,7 +682,7 @@ public sealed class OrderAssemblerTests
     [Fact]
     public void AnItemAfterFreeTextIsNotCutShort()
     {
-        var profile = Profile with { Items = new(MailTextLine: "{quantity} x * {item}") };
+        var profile = Profile with { Items = new(MailTextLine: "{quantity} x * {item}"), DefaultWarehouse = true };
         var configuration = Configuration with { ItemNumberPattern = @"(?:[A-Z]{2})?\d{6}" };
         var mail = new InboundMail("id", "a@example.com", "Order", false, "2 x Stuhl AB123456", [], Array.Empty<byte>());
 
@@ -672,7 +697,7 @@ public sealed class OrderAssemblerTests
     [InlineData("1 x 123456\nViele Grüße\nTel. 1234567", true)]
     public void APositionBelowTheEndOfTheTextHoldsTheOrder(string text, bool usable)
     {
-        var profile = Profile with { Items = new(MailTextLine: "{quantity} x {item}", EndOfTable: "Viele Grüße") };
+        var profile = Profile with { Items = new(MailTextLine: "{quantity} x {item}", EndOfTable: "Viele Grüße"), DefaultWarehouse = true };
         var configuration = Configuration with { ItemNumberPattern = @"\d{6,7}" };
         var mail = new InboundMail("id", "a@example.com", "Order", false, text, [], Array.Empty<byte>());
 
@@ -799,11 +824,11 @@ public sealed class OrderAssemblerTests
     [Fact]
     public void AContradictoryPartLeavesTheWholeFieldEmpty()
     {
-        var (order, _) = AssembleBlock(BlockMail.Replace("Number: 5", "Number: 5\nNumber: 7", StringComparison.Ordinal));
+        var (order, read) = AssembleBlock(BlockMail.Replace("Number: 5", "Number: 5\nNumber: 7", StringComparison.Ordinal));
 
-        order.ShouldNotBeNull();
-        order.ShipTo.Street.ShouldBeEmpty();
-        order.Notes.ShouldContain(new Issue(IssueCode.ValueAmbiguous, OrderFields.Street));
+        order.ShouldBeNull();
+        read.Values.ShouldNotContainKey(OrderFields.Street);
+        read.Issues.ShouldContain(new Issue(IssueCode.ValueAmbiguous, OrderFields.Street));
     }
 
     [Fact]
@@ -825,7 +850,7 @@ public sealed class OrderAssemblerTests
     [InlineData("smime.p7s", false)]
     public void AnyAttachmentButPicturesAndSignaturesHoldsAMailTextOrder(string name, bool held)
     {
-        var profile = Profile with { Items = new(MailTextLine: "{quantity} x {item}") };
+        var profile = Profile with { Items = new(MailTextLine: "{quantity} x {item}"), DefaultWarehouse = true };
         var mail = new InboundMail("id", "a@example.com", "Order", false, "1 x 123456", [new Attachment(name, Array.Empty<byte>())], Array.Empty<byte>());
 
         var (order, _) = OrderAssembler.Assemble(mail, profile, Configuration, new NoDocuments());
@@ -883,8 +908,10 @@ public sealed class OrderAssemblerTests
 }
 
 // The first PDF has the item table, the second one some other text or none at all.
-internal sealed class TwoPdfs(bool secondHasText) : IDocumentReader
+internal sealed class TwoPdfs(bool secondHasText, int scanPage = 0) : IDocumentReader
 {
+    public IReadOnlyList<int> ScanPages(ReadOnlyMemory<byte> content) => scanPage == 0 ? [] : [scanPage];
+
     public IReadOnlyList<Sheet> ReadWorkbook(ReadOnlyMemory<byte> content) => throw new DocumentException();
 
     public IReadOnlyList<PdfLine> ReadPdf(ReadOnlyMemory<byte> content) => content.Span[0] == 1
@@ -898,6 +925,8 @@ internal sealed class TwoPdfs(bool secondHasText) : IDocumentReader
 // The CSV tests never reach a PDF or Excel reader.
 internal sealed class NoDocuments : IDocumentReader
 {
+    public IReadOnlyList<int> ScanPages(ReadOnlyMemory<byte> content) => throw new DocumentException();
+
     public IReadOnlyList<Sheet> ReadWorkbook(ReadOnlyMemory<byte> content) => throw new DocumentException();
 
     public IReadOnlyList<PdfLine> ReadPdf(ReadOnlyMemory<byte> content) => throw new DocumentException();

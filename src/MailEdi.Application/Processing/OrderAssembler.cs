@@ -113,7 +113,9 @@ public static class OrderAssembler
 
         var orderDate = ReadDate(values, issues);
         var shippingMethod = ShippingMethod(values, profile, issues);
+        // Without street, postcode or city the ERP system cannot import a direct shipment.
         issues.AddRange(configuration.RequiredFields
+            .Union(knownRecipient ? [] : [OrderFields.Street, OrderFields.PostCode, OrderFields.City])
             .Where(f => !(knownRecipient && (AddressFields.Contains(f)
                 || (f == OrderFields.DeliveryNumber && result.Assignment.DeliveryNumber is null))))
             .Where(f => IsEmpty(f, values, shipTo, result.Assignment, lines, orderDate, shippingMethod))
