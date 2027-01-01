@@ -7,10 +7,15 @@ namespace MailEdi.Application.Processing;
 /// <summary>One pass over the mailbox: every mail without a tag is processed, oldest first, and then tagged.</summary>
 public sealed class MailboxProcessor(IMailbox mailbox, IMailParser parser, MailProcessor processor)
 {
+    /// <summary>
+    /// <paramref name="stop"/> ends the run between two mails: the mail in work is finished, so that stopping never
+    /// leaves a delivery of which nobody knows whether it arrived.
+    /// </summary>
     public async Task<IReadOnlyList<MailboxOutcome>> RunAsync(
         Configuration configuration,
         MailboxSettings settings,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        CancellationToken stop = default)
     {
         ArgumentNullException.ThrowIfNull(configuration);
         ArgumentNullException.ThrowIfNull(settings);
@@ -20,6 +25,11 @@ public sealed class MailboxProcessor(IMailbox mailbox, IMailParser parser, MailP
         var outcomes = new List<MailboxOutcome>();
         foreach (var message in waiting)
         {
+            if (stop.IsCancellationRequested)
+            {
+                break;
+            }
+
             var subject = "";
             ProcessingResult? result = null;
             try

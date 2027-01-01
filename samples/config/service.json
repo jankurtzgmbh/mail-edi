@@ -1,0 +1,6 @@
+{
+  "archive": "out/archive",
+  "import": "out/import",
+  "trial": "out/trial",
+  "intervalMinutes": 5
+}

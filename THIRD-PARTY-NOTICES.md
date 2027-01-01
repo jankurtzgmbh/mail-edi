@@ -12,6 +12,36 @@
 | System.CommandLine | 3.0.1 | MIT | direct | Command line parsing |
 | ExcelDataReader | 3.9.0 | MIT | direct | Reads Excel attachments |
 | PdfPig | 0.1.16 | Apache-2.0 | direct | Reads PDF attachments |
+| Microsoft.Extensions.Configuration | 10.0.16 | MIT | comes with Microsoft.Extensions.Hosting.WindowsServices | Hosting and logging of the service |
+| Microsoft.Extensions.Configuration.Abstractions | 10.0.16 | MIT | comes with Microsoft.Extensions.Hosting.WindowsServices | Hosting and logging of the service |
+| Microsoft.Extensions.Configuration.Binder | 10.0.16 | MIT | comes with Microsoft.Extensions.Hosting.WindowsServices | Hosting and logging of the service |
+| Microsoft.Extensions.Configuration.CommandLine | 10.0.16 | MIT | comes with Microsoft.Extensions.Hosting.WindowsServices | Hosting and logging of the service |
+| Microsoft.Extensions.Configuration.EnvironmentVariables | 10.0.16 | MIT | comes with Microsoft.Extensions.Hosting.WindowsServices | Hosting and logging of the service |
+| Microsoft.Extensions.Configuration.FileExtensions | 10.0.16 | MIT | comes with Microsoft.Extensions.Hosting.WindowsServices | Hosting and logging of the service |
+| Microsoft.Extensions.Configuration.Json | 10.0.16 | MIT | comes with Microsoft.Extensions.Hosting.WindowsServices | Hosting and logging of the service |
+| Microsoft.Extensions.Configuration.UserSecrets | 10.0.16 | MIT | comes with Microsoft.Extensions.Hosting.WindowsServices | Hosting and logging of the service |
+| Microsoft.Extensions.DependencyInjection | 10.0.16 | MIT | comes with Microsoft.Extensions.Hosting.WindowsServices | Hosting and logging of the service |
+| Microsoft.Extensions.DependencyInjection.Abstractions | 10.0.16 | MIT | comes with Microsoft.Extensions.Hosting.WindowsServices | Hosting and logging of the service |
+| Microsoft.Extensions.Diagnostics | 10.0.16 | MIT | comes with Microsoft.Extensions.Hosting.WindowsServices | Hosting and logging of the service |
+| Microsoft.Extensions.Diagnostics.Abstractions | 10.0.16 | MIT | comes with Microsoft.Extensions.Hosting.WindowsServices | Hosting and logging of the service |
+| Microsoft.Extensions.FileProviders.Abstractions | 10.0.16 | MIT | comes with Microsoft.Extensions.Hosting.WindowsServices | Hosting and logging of the service |
+| Microsoft.Extensions.FileProviders.Physical | 10.0.16 | MIT | comes with Microsoft.Extensions.Hosting.WindowsServices | Hosting and logging of the service |
+| Microsoft.Extensions.FileSystemGlobbing | 10.0.16 | MIT | comes with Microsoft.Extensions.Hosting.WindowsServices | Hosting and logging of the service |
+| Microsoft.Extensions.Hosting | 10.0.16 | MIT | comes with Microsoft.Extensions.Hosting.WindowsServices | Hosting and logging of the service |
+| Microsoft.Extensions.Hosting.Abstractions | 10.0.16 | MIT | comes with Microsoft.Extensions.Hosting.WindowsServices | Hosting and logging of the service |
+| Microsoft.Extensions.Hosting.WindowsServices | 10.0.16 | MIT | direct (service only) | Runs the service as a Windows service |
+| Microsoft.Extensions.Logging | 10.0.16 | MIT | comes with Microsoft.Extensions.Hosting.WindowsServices | Hosting and logging of the service |
+| Microsoft.Extensions.Logging.Abstractions | 10.0.16 | MIT | comes with Microsoft.Extensions.Hosting.WindowsServices | Hosting and logging of the service |
+| Microsoft.Extensions.Logging.Configuration | 10.0.16 | MIT | comes with Microsoft.Extensions.Hosting.WindowsServices | Hosting and logging of the service |
+| Microsoft.Extensions.Logging.Console | 10.0.16 | MIT | comes with Microsoft.Extensions.Hosting.WindowsServices | Hosting and logging of the service |
+| Microsoft.Extensions.Logging.Debug | 10.0.16 | MIT | comes with Microsoft.Extensions.Hosting.WindowsServices | Hosting and logging of the service |
+| Microsoft.Extensions.Logging.EventLog | 10.0.16 | MIT | comes with Microsoft.Extensions.Hosting.WindowsServices | Hosting and logging of the service |
+| Microsoft.Extensions.Logging.EventSource | 10.0.16 | MIT | comes with Microsoft.Extensions.Hosting.WindowsServices | Hosting and logging of the service |
+| Microsoft.Extensions.Options | 10.0.16 | MIT | comes with Microsoft.Extensions.Hosting.WindowsServices | Hosting and logging of the service |
+| Microsoft.Extensions.Options.ConfigurationExtensions | 10.0.16 | MIT | comes with Microsoft.Extensions.Hosting.WindowsServices | Hosting and logging of the service |
+| Microsoft.Extensions.Primitives | 10.0.16 | MIT | comes with Microsoft.Extensions.Hosting.WindowsServices | Hosting and logging of the service |
+| System.Diagnostics.EventLog | 10.0.16 | MIT | comes with Microsoft.Extensions.Hosting.WindowsServices | Hosting and logging of the service |
+| System.ServiceProcess.ServiceController | 10.0.16 | MIT | comes with Microsoft.Extensions.Hosting.WindowsServices | Hosting and logging of the service |
 
 The MIT licence texts are in `MIT-LICENSES.txt`. PdfPig is under the Apache License 2.0 (text in `LICENSE`); its notices are in `PDFPIG-NOTICES.txt`. Both files are copied, together with `LICENSE`, `NOTICE` and this file, into the folder `licenses` next to the program.
 
