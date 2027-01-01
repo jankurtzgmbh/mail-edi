@@ -27,6 +27,8 @@ internal sealed partial class WindowsMachine(TimeProvider time) : IMachine
             return;
         }
 
+        // Windows reports a service as stopped while its process is still ending and holds the program files.
+        using var running = ProcessOf(name);
         Start("sc.exe", "stop", name);
         var waited = Stopwatch.StartNew();
         // The service finishes the mail in work first.
@@ -38,6 +40,11 @@ internal sealed partial class WindowsMachine(TimeProvider time) : IMachine
             }
 
             Thread.Sleep(500);
+        }
+
+        if (running?.WaitForExit(TimeSpan.FromMinutes(1)) == false)
+        {
+            throw new SetupException(Messages.Get("Error_Stop"));
         }
     }
 
@@ -101,6 +108,27 @@ internal sealed partial class WindowsMachine(TimeProvider time) : IMachine
         return exit == 0 && state.Success ? int.Parse(state.Groups[1].Value, CultureInfo.InvariantCulture) : null;
     }
 
+    private static Process? ProcessOf(string name)
+    {
+        var id = ProcessLine().Match(Start("sc.exe", "queryex", name).Output);
+        if (!id.Success || id.Groups[1].Value == "0")
+        {
+            return null;
+        }
+
+        try
+        {
+            var process = Process.GetProcessById(int.Parse(id.Groups[1].Value, CultureInfo.InvariantCulture));
+            // Opened now, so that it can still be waited for after the service has let go of it.
+            _ = process.SafeHandle;
+            return process;
+        }
+        catch (ArgumentException)
+        {
+            return null;
+        }
+    }
+
     private static (int Exit, string Output) Start(string program, params string[] arguments)
     {
         // Windows tools are taken from the system folder only: the setup runs with administrator rights.
@@ -127,4 +155,7 @@ internal sealed partial class WindowsMachine(TimeProvider time) : IMachine
 
     [GeneratedRegex(@"STATE\s*:\s*(\d+)")]
     private static partial Regex StateLine();
+
+    [GeneratedRegex(@"PID\s*:\s*(\d+)")]
+    private static partial Regex ProcessLine();
 }
