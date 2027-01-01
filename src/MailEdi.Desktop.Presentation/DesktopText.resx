@@ -98,6 +98,10 @@ Betreff: {1}</value></data>
   <data name="Partner_NoColon" xml:space="preserve"><value>In dieser Zeile steht kein Doppelpunkt. Bitte die Bezeichnung in die Tabelle tippen.</value></data>
   <data name="Partner_WrongSource" xml:space="preserve"><value>Werte lassen sich nur aus dem E-Mail-Text oder dem PDF mit den Positionen lesen.</value></data>
   <data name="Partner_Result" xml:space="preserve"><value>{0} · Positionen: {1}</value></data>
+  <data name="Partner_Items" xml:space="preserve"><value>Gelesen: {0}</value></data>
+  <data name="Partner_NoNumber" xml:space="preserve"><value>ohne Nummer</value></data>
+  <data name="Partner_MoreItems" xml:space="preserve"><value>{0} weitere</value></data>
+  <data name="Partner_MoreWarnings" xml:space="preserve"><value>{0} weitere Hinweise</value></data>
   <data name="Problem_Id" xml:space="preserve"><value>Das Kürzel braucht 1 bis 30 Zeichen: Buchstaben ohne Umlaute, Ziffern oder Unterstrich.</value></data>
   <data name="Problem_IdUsed" xml:space="preserve"><value>Das Kürzel {0} ist schon vergeben.</value></data>
   <data name="Problem_Sender" xml:space="preserve"><value>Der Absender fehlt.</value></data>

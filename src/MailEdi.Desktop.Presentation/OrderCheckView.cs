@@ -14,7 +14,8 @@ public sealed record Place(int Source, int Line, string Value);
 
 public sealed record FieldRow(string Field, string Label, string Value, string Origin, FieldState State, Place? Place);
 
-public sealed record ItemRow(int Position, string ItemNumber, string Quantity, Place? Place);
+/// <summary>One order line. The item number and the quantity may stand in different lines of the original.</summary>
+public sealed record ItemRow(int Position, string ItemNumber, string Quantity, Place? Place, Place? QuantityPlace);
 
 public sealed record SourceLine(int Number, string Text);
 
@@ -38,6 +39,9 @@ public sealed record OrderCheckView(
     IReadOnlyList<string> Notes,
     string? ImportFile)
 {
+    /// <summary>The notes among <see cref="Notes"/> that are about the order lines.</summary>
+    public IReadOnlyList<string> ItemWarnings { get; init; } = [];
+
     /// <summary>The original to show first: the mail text, or the first attachment if the mail says nothing.</summary>
     public int FirstWithText()
     {

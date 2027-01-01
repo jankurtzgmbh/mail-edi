@@ -11,6 +11,9 @@ public sealed record TableRow(int Line, IReadOnlyList<string> Cells)
     /// cells decide.
     /// </summary>
     public bool? EndsTable { get; init; }
+
+    /// <summary>The line of the item number, if it stands below the row.</summary>
+    public int? ItemLine { get; init; }
 }
 
 /// <summary>One visible sheet of a workbook, without its empty rows.</summary>
