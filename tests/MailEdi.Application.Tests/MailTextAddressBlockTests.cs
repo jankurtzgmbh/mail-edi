@@ -26,6 +26,19 @@ public sealed class MailTextAddressBlockTests
     }
 
     [Fact]
+    public void ANameOnSeveralLinesKeepsThePlaceOfEach()
+    {
+        var values = new Dictionary<string, ReadValue>();
+
+        MailTextReader.ReadAddressBlock(
+            "Kontaktdaten:\nMuster GmbH\nErika Beispiel\nBeispielweg 5\n12345 Beispielstadt\n", Address, ["Tel.:"], values, []);
+
+        var name = values[OrderFields.Name];
+        name.Value.ShouldBe("Muster GmbH\nErika Beispiel");
+        name.Parts.ShouldNotBeNull().Select(p => (p.Value, p.Line)).ShouldBe([("Muster GmbH", 2), ("Erika Beispiel", 3)]);
+    }
+
+    [Fact]
     public void AFourthPartIsTheCountry()
     {
         var (values, _) = Read("Kontaktdaten:\nErika Beispiel, Weg 1, 1010 Wien, Österreich");
