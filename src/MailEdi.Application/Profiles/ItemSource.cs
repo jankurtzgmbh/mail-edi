@@ -18,6 +18,8 @@ namespace MailEdi.Application.Profiles;
 /// <paramref name="AddressBlock"/> applies to PDF only.
 /// <paramref name="PositionColumn"/> applies to PDF only: the column with the position number. A row without a position
 /// number and without a quantity then belongs to the description of the position above.
+/// <paramref name="PdfLine"/> is for a PDF without a table: the template of a line that is a position, like
+/// <paramref name="MailTextLine"/>. Columns are then left out.
 /// <paramref name="ItemNumberMatch"/> applies to attachments only: a regular expression the whole read item number
 /// must match, whose first group is the item number, for example to drop a prefix of the partner.
 /// <paramref name="Shops"/> applies to PDF only: it maps a whole line below the table that names the partner's shop
@@ -39,7 +41,8 @@ public sealed record ItemSource(
     AddressBlock? AddressBlock = null,
     IReadOnlyDictionary<string, string>? Shops = null,
     string? ItemNumberMatch = null,
-    string? PositionColumn = null)
+    string? PositionColumn = null,
+    string? PdfLine = null)
 {
     /// <summary>Whether the order lines stand in the mail text.</summary>
     public bool InMailText => MailTextLine is not null || MailTextBlock is not null;

@@ -5,8 +5,8 @@ using MailEdi.Domain;
 namespace MailEdi.Application.Extraction;
 
 /// <summary>
-/// An address without labels: name, street, postcode with city and optionally the country. Any other shape is not
-/// guessed at.
+/// An address without labels: name, street, postcode with city and optionally the country. The name may take several
+/// lines; any other shape is not guessed at.
 /// </summary>
 internal static class AddressLines
 {
@@ -22,12 +22,17 @@ internal static class AddressLines
         Dictionary<string, ReadValue> values,
         List<Issue> issues)
     {
-        var postAndCity = block.Count is 3 or 4 ? PostAndCity.Match(block[2].Text) : Match.Empty;
+        // Read from the bottom: an optional country, postcode with city, street, and above it the name.
+        var hasCountry = block.Count > 0 && !PostAndCity.IsMatch(block[^1].Text);
+        var postLine = block.Count - (hasCountry ? 2 : 1);
+        var postAndCity = postLine >= 2 ? PostAndCity.Match(block[postLine].Text) : Match.Empty;
         var post = postAndCity.Groups["post"].Value;
 
-        // Without a country line the default of the partner applies, so the postcode must be one of that country.
+        // With several lines above, the one taken as the street needs a house number. Without a country line the
+        // default of the partner applies, so the postcode must be one of that country.
         if (!postAndCity.Success
-            || (block.Count == 3 && !Regex.IsMatch(post, $"^(?:{address.PostCodePattern})$", RegexOptions.CultureInvariant, Timeout)))
+            || (postLine > 2 && !block[postLine - 1].Text.Any(char.IsAsciiDigit))
+            || (!hasCountry && !Regex.IsMatch(post, $"^(?:{address.PostCodePattern})$", RegexOptions.CultureInvariant, Timeout)))
         {
             issues.Add(new(IssueCode.AddressBlockUnclear, address.After));
             return;
@@ -35,13 +40,13 @@ internal static class AddressLines
 
         void Merge(string field, string value, int line) =>
             FieldValues.Merge(field, [new ReadValue(value, source, line)], values, issues);
-        Merge(OrderFields.Name, block[0].Text, block[0].Line);
-        Merge(OrderFields.Street, block[1].Text, block[1].Line);
-        Merge(OrderFields.PostCode, post, block[2].Line);
-        Merge(OrderFields.City, postAndCity.Groups["city"].Value, block[2].Line);
-        if (block.Count == 4)
+        Merge(OrderFields.Name, string.Join('\n', block.Take(postLine - 1).Select(l => l.Text)), block[0].Line);
+        Merge(OrderFields.Street, block[postLine - 1].Text, block[postLine - 1].Line);
+        Merge(OrderFields.PostCode, post, block[postLine].Line);
+        Merge(OrderFields.City, postAndCity.Groups["city"].Value, block[postLine].Line);
+        if (hasCountry)
         {
-            Merge(OrderFields.Country, block[3].Text, block[3].Line);
+            Merge(OrderFields.Country, block[^1].Text, block[^1].Line);
         }
     }
 }
