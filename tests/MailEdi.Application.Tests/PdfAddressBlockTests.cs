@@ -1,0 +1,111 @@
+using MailEdi.Application.Documents;
+using MailEdi.Application.Extraction;
+using MailEdi.Application.Profiles;
+using MailEdi.Domain;
+using Shouldly;
+using Xunit;
+
+namespace MailEdi.Application.Tests;
+
+/// <summary>A delivery note as PDF: the address without labels, the item number below each position.</summary>
+public sealed class PdfAddressBlockTests
+{
+    private static readonly ItemSource Source = new(
+        "*.pdf",
+        "Nr",
+        "Menge",
+        EndOfTable: "MUSTER.EXAMPLE",
+        ItemNumberLabel: "Herstellernummer:",
+        AddressBlock: new("Muster Handel |"));
+
+    [Fact]
+    public void ReadsTheAddressBlockAndTheItemNumberBelowEachPosition()
+    {
+        var (lines, values, issues) = Read(
+            ["Erika Beispiel", "Weg 1", "12345 Stadt"],
+            Row(20, ("Nr", 50), ("Artikel", 200), ("Menge", 400)),
+            Row(21, ("X-1", 50), ("4", 400)),
+            Row(22, ("Stuhl", 200)),
+            Row(23, ("Herstellernummer: 499001", 200)),
+            Row(24, ("X-2", 50), ("1", 400)),
+            Row(25, ("Herstellernummer:", 200), ("499002", 320)),
+            Row(26, ("MUSTER.EXAMPLE", 50)));
+
+        issues.ShouldBeEmpty();
+        values[OrderFields.Name].Value.ShouldBe("Erika Beispiel");
+        values[OrderFields.Street].Value.ShouldBe("Weg 1");
+        values[OrderFields.PostCode].Value.ShouldBe("12345");
+        values[OrderFields.City].Value.ShouldBe("Stadt");
+        values.ContainsKey(OrderFields.Country).ShouldBeFalse();
+        lines.Select(l => (l.ItemNumber, l.Quantity)).ShouldBe([("499001", 4), ("499002", 1)]);
+    }
+
+    [Fact]
+    public void AFourthLineIsTheCountry()
+    {
+        var (_, values, issues) = Read(["Erika Beispiel", "Weg 1", "1010 Wien", "Österreich"]);
+
+        issues.ShouldNotContain(i => i.Code == IssueCode.AddressBlockUnclear);
+        values[OrderFields.PostCode].Value.ShouldBe("1010");
+        values[OrderFields.Country].Value.ShouldBe("Österreich");
+    }
+
+    [Theory]
+    [InlineData("Erika Beispiel", "12345 Stadt")]
+    [InlineData("Firma", "Erika Beispiel", "Hinterhaus", "Weg 1", "12345 Stadt")]
+    [InlineData("Erika Beispiel", "Weg 1", "1010 Wien")]
+    [InlineData("Erika Beispiel", "Weg 1", "Stadt")]
+    public void AnAddressThatCannotBeToldForSureIsNotTaken(params string[] address)
+    {
+        var (_, values, issues) = Read(address);
+
+        values.ShouldBeEmpty();
+        issues.ShouldContain(new Issue(IssueCode.AddressBlockUnclear, "Muster Handel |"));
+    }
+
+    [Fact]
+    public void APositionWithoutItsItemNumberIsNoted()
+    {
+        var (lines, _, _) = Read(
+            ["Erika Beispiel", "Weg 1", "12345 Stadt"],
+            Row(20, ("Nr", 50), ("Menge", 400)),
+            Row(21, ("X-1", 50), ("4", 400)));
+
+        lines.ShouldHaveSingleItem().ItemNumber.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void TwoDifferentItemNumbersOfOnePositionAreNotChosenFrom()
+    {
+        var (lines, _, issues) = Read(
+            ["Erika Beispiel", "Weg 1", "12345 Stadt"],
+            Row(20, ("Nr", 50), ("Menge", 400)),
+            Row(21, ("X-1", 50), ("4", 400)),
+            Row(22, ("Herstellernummer: 499001", 200)),
+            Row(23, ("Herstellernummer: 499002", 200)));
+
+        lines.ShouldHaveSingleItem().ItemNumber.ShouldBeEmpty();
+        issues.ShouldContain(new Issue(IssueCode.RowUnclear, "499001, 499002"));
+    }
+
+    private static (IReadOnlyList<OrderLine> Lines, Dictionary<string, ReadValue> Values, List<Issue> Issues) Read(
+        string[] address,
+        params PdfLine[] table)
+    {
+        // The dates beside the address, further right than the sender line reaches, do not belong to it.
+        var pdf = new List<PdfLine> { Line(1, 100, new PdfSegment(50, 300, "Muster Handel | Gasse 2 | 54321 Ort")) };
+        pdf.AddRange(address.Select((text, i) => Line(i + 2, 130 + (i * 20), new PdfSegment(50, 180, text), new PdfSegment(450, 500, "rechts"))));
+        pdf.Add(Line(15, 400, new PdfSegment(50, 180, "Lieferschein 1")));
+        pdf.AddRange(table);
+        var values = new Dictionary<string, ReadValue>();
+        var issues = new List<Issue>();
+        var lines = PdfContentReader.Read("note.pdf", pdf, Source, values, issues);
+        return (lines, values, issues);
+    }
+
+    private static PdfLine Row(int number, params (string Text, double Left)[] cells) =>
+        Line(number, number * 25, cells.Select(c => new PdfSegment(c.Left, c.Left + 40, c.Text)).ToArray());
+
+    private static PdfLine Line(int number, double top, params PdfSegment[] segments) =>
+        new(number, 1, segments) { Place = new(top, top + 10, 600, 800) };
+}

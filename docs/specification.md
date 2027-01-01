@@ -103,6 +103,10 @@ Order lines in the mail text are described by a template for one line (`items.ma
 
 A position may instead take several labelled lines (`items.mailTextBlock` with the labels `item`, `quantity` and optionally `description`), for example `Menge:` and `Artikelnummer:`. Both lines are needed, in the same order for every position; a half position, also one cut off by another label of the order or a ruled line, holds the order, and so does a position below `endOfTable`. Other lines up to the end are checked for item numbers and quantities as above, except the order number itself; the description is checked for item numbers only, since it may name sizes.
 
+A PDF may state the delivery address without labels, like the address field of a letter (`items.addressBlock`): the lines below the line that starts with `after`, beginning where it begins, are name, street, postcode with city and optionally the country. Without a country line the postcode must match `postCodePattern` (five digits if left out). Any other shape, or a rotated or cut page, holds the order; only the first page is looked at.
+
+Where the item column holds the partner's own number, `items.itemNumberLabel` names the label in front of the ERP item number below a position. A position without such a number, or with two different ones, holds the order.
+
 A mail with its positions in the text may carry files that are not read, for example delivery notes. The profile names them (`items.ignoredAttachments`, for example `*.pdf`); any other file still holds the order.
 
 A name stated as first and last name (`FirstName`, `LastName`) and a house number beside the street (`HouseNumber`) are joined to `Name` and `Street`. A missing part is a note; a contradictory one leaves the whole field empty.
@@ -249,7 +253,7 @@ Step 6: values read by AI take the same way as all others, **marked as suggestio
 | A successfully imported example file, or a test import: how the order date is taken over, order type codes, whether an order without a differing recipient needs no delivery number or the one of the customer | step 2; until then the mapping in section 3.5 is an assumption |
 | Example mails of the first partners, and the rules of the previous automation | step 2 |
 | How each partner with several CSV files marks the relevant one (name or content) | step 2 |
-| Whether partners state the delivery address as a block without labels in a PDF, and scanned PDFs without text (both not read yet) | step 2; depends on the example mails |
+| Whether partners send scanned PDFs without text (not read yet) | step 2; depends on the example mails |
 | Which server runs the service; it needs the configuration folder, the ERP folder and internet access | step 3 |
 | Write test against the ERP folder outside the import path (reading is proven) | step 3 |
 | Whether and how often the ERP picks files up from the import folder | step 3 |

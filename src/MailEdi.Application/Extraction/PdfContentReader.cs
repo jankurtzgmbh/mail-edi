@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using MailEdi.Application.Documents;
 using MailEdi.Application.Profiles;
 using MailEdi.Domain;
@@ -10,6 +11,11 @@ public static class PdfContentReader
     // Text starting this close to the left edge of a column header belongs to that column.
     private const double LeftAlignTolerance = 3;
 
+    private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(1);
+
+    private static readonly Regex PostAndCity = new(
+        @"^(?<post>(?:[A-Za-z]{1,3}\s*-\s*)?\d{4,6}(?:\s?[A-Z]{2}\b)?)\s+(?<city>\D.*)$", RegexOptions.CultureInvariant, Timeout);
+
     public static IReadOnlyList<OrderLine> Read(
         string fileName,
         IReadOnlyList<PdfLine> pdf,
@@ -20,6 +26,11 @@ public static class PdfContentReader
         ArgumentNullException.ThrowIfNull(pdf);
         ArgumentNullException.ThrowIfNull(source);
         ReadLabels(fileName, pdf, source, values, issues);
+        if (source.AddressBlock is { } address)
+        {
+            ReadAddressBlock(fileName, pdf, address, values, issues);
+        }
+
         var table = Table(pdf, source, issues);
         if (table.Count == 0)
         {
@@ -75,6 +86,81 @@ public static class PdfContentReader
         }
     }
 
+    // The lines below the anchor that start where it starts and follow each other without a gap. Anything but name,
+    // street, postcode with city and an optional country is not guessed at.
+    private static void ReadAddressBlock(
+        string fileName,
+        IReadOnlyList<PdfLine> pdf,
+        AddressBlock address,
+        Dictionary<string, ReadValue> values,
+        List<Issue> issues)
+    {
+        var anchors = pdf
+            .Where(l => l.Page == 1)
+            .SelectMany(l => l.Segments
+                .Where(s => s.Text.StartsWith(address.After, StringComparison.OrdinalIgnoreCase))
+                .Select(s => (Line: l, Segment: s)))
+            .ToList();
+        var block = anchors.Count == 1 ? Block(pdf, anchors[0].Line, anchors[0].Segment) : [];
+        var postAndCity = block.Count is 3 or 4 ? PostAndCity.Match(block[2].Text) : Match.Empty;
+        var post = postAndCity.Groups["post"].Value;
+
+        // Without a country line the default of the partner applies, so the postcode must be one of that country.
+        if (!postAndCity.Success
+            || (block.Count == 3 && !Regex.IsMatch(post, $"^(?:{address.PostCodePattern})$", RegexOptions.CultureInvariant, Timeout)))
+        {
+            issues.Add(new(IssueCode.AddressBlockUnclear, address.After));
+            return;
+        }
+
+        void Take(string field, string value, int line) =>
+            FieldValues.Merge(field, [new ReadValue(value, fileName, line)], values, issues);
+        Take(OrderFields.Name, block[0].Text, block[0].Line);
+        Take(OrderFields.Street, block[1].Text, block[1].Line);
+        Take(OrderFields.PostCode, post, block[2].Line);
+        Take(OrderFields.City, postAndCity.Groups["city"].Value, block[2].Line);
+        if (block.Count == 4)
+        {
+            Take(OrderFields.Country, block[3].Text, block[3].Line);
+        }
+    }
+
+    // Text further right than the anchor reaches, such as dates beside the address, does not belong to the block.
+    private static List<(string Text, int Line)> Block(IReadOnlyList<PdfLine> pdf, PdfLine anchor, PdfSegment start)
+    {
+        var block = new List<(string Text, int Line)>();
+        PdfLinePlace? previous = null;
+        foreach (var line in pdf.Where(l => l.Page == anchor.Page && l.Number > anchor.Number))
+        {
+            var segments = line.Segments.Where(s => s.Left >= start.Left - LeftAlignTolerance && s.Left < start.Right).ToList();
+            if (segments.Count == 0)
+            {
+                continue;
+            }
+
+            // Without the place of a line, on a rotated or cut page, the end of the block cannot be told.
+            if (line.Place is not { } place)
+            {
+                return [];
+            }
+
+            if (previous is not null && place.Top - previous.Bottom > 2 * (previous.Bottom - previous.Top))
+            {
+                break;
+            }
+
+            if (Math.Abs(segments[0].Left - start.Left) > LeftAlignTolerance)
+            {
+                return [];
+            }
+
+            block.Add((string.Join(' ', segments.Select(s => s.Text)), line.Number));
+            previous = place;
+        }
+
+        return block;
+    }
+
     // The header row followed by the rows below it, over all pages. A page that repeats the header starts below it.
     // Rows below the end of the table are kept, so that an order line among them is noticed.
     private static List<TableRow> Table(IReadOnlyList<PdfLine> pdf, ItemSource source, List<Issue> issues)
@@ -83,6 +169,10 @@ public static class PdfContentReader
         IReadOnlyList<PdfSegment>? header = null;
         List<string> columns = [];
         var ended = false;
+
+        // The values behind the item number label, for each order line by its index in rows.
+        var numbers = new Dictionary<int, List<string>>();
+        int? position = null;
         foreach (var page in pdf.GroupBy(l => l.Page))
         {
             var lines = page.ToList();
@@ -118,15 +208,84 @@ public static class PdfContentReader
                 {
                     rows.Add(row);
                     ended = true;
+                    continue;
                 }
-                else if (IsOrderLine(cells, names, repeated < 0, source, issues))
+
+                // A line with the item number and nothing in the item column belongs to the position above, wherever its
+                // value stands.
+                var number = LabelledItemNumber(line, source);
+                var itemColumn = names.FindIndex(n => string.Equals(n, source.ItemNumberColumn, StringComparison.OrdinalIgnoreCase));
+                if ((number is null || cells[itemColumn].Length > 0) && IsOrderLine(cells, names, repeated < 0, source, issues))
                 {
+                    position = rows.Count;
                     rows.Add(row);
+                    numbers[rows.Count - 1] = [];
+                }
+
+                if (number is not null)
+                {
+                    if (position is { } index)
+                    {
+                        numbers[index].Add(number);
+                    }
+                    else
+                    {
+                        issues.Add(new(IssueCode.RowUnclear, number));
+                    }
                 }
             }
         }
 
+        if (source.ItemNumberLabel is not null && rows.Count > 0)
+        {
+            TakeItemNumbers(rows, numbers, columns, source, issues);
+        }
+
         return rows;
+    }
+
+    private static string? LabelledItemNumber(PdfLine line, ItemSource source)
+    {
+        if (source.ItemNumberLabel is not { } label)
+        {
+            return null;
+        }
+
+        for (var i = 0; i < line.Segments.Count; i++)
+        {
+            var text = line.Segments[i].Text;
+            if (text.StartsWith(label, StringComparison.OrdinalIgnoreCase))
+            {
+                var value = text[label.Length..].Trim();
+                return value.Length == 0 && i + 1 < line.Segments.Count ? line.Segments[i + 1].Text : value;
+            }
+        }
+
+        return null;
+    }
+
+    // The item column holds the partner's own number: it is replaced by the labelled one, and left empty, which
+    // holds the order, if a position has none or two that differ.
+    private static void TakeItemNumbers(
+        List<TableRow> rows,
+        Dictionary<int, List<string>> numbers,
+        List<string> columns,
+        ItemSource source,
+        List<Issue> issues)
+    {
+        var column = columns.FindIndex(c => string.Equals(c, source.ItemNumberColumn, StringComparison.OrdinalIgnoreCase));
+        foreach (var (index, found) in numbers)
+        {
+            var distinct = found.Distinct().ToList();
+            if (distinct.Count > 1)
+            {
+                issues.Add(new(IssueCode.RowUnclear, string.Join(", ", distinct)));
+            }
+
+            var cells = rows[index].Cells.ToArray();
+            cells[column] = distinct.Count == 1 ? distinct[0] : "";
+            rows[index] = rows[index] with { Cells = cells };
+        }
     }
 
     private static (string[] Cells, List<string> Names) Cells(PdfLine line, IReadOnlyList<PdfSegment> header)

@@ -110,6 +110,11 @@ public static class ConfigurationLoader
                 ? "Name or FirstName and LastName, not both"
             : profile.Reads(OrderFields.HouseNumber) && !profile.Reads(OrderFields.Street) ? "HouseNumber needs Street"
             : profile.Items.EndOfTable is { } end && string.IsNullOrWhiteSpace(end) ? "empty end of table"
+            : profile.Items.ItemNumberLabel is { } label && string.IsNullOrWhiteSpace(label) ? "empty item number label"
+            : profile.Items.InMailText && (profile.Items.ItemNumberLabel ?? (object?)profile.Items.AddressBlock) is not null
+                ? "itemNumberLabel and addressBlock apply to a PDF attachment only"
+            : profile.Items.AddressBlock is { } address && (string.IsNullOrWhiteSpace(address.After)
+                || !IsPattern(address.PostCodePattern)) ? "addressBlock needs the start of the line above and a valid postcode pattern"
             : profile.Rules.Any(r => r.Conditions.Count == 0) ? "rule without condition"
             : profile.Rules.Any(r => string.IsNullOrWhiteSpace(r.DeliveryNumber)) ? "rule without delivery number"
             : profile.Rules.Any(r => r.Conditions.Values.Any(v => TextComparison.Normalize(v).Length == 0)) ? "empty condition"
@@ -143,6 +148,9 @@ public static class ConfigurationLoader
             .Concat(profile.Items.Labels?.Keys ?? [])
             .Concat(profile.Defaults?.Keys ?? [])
             .Concat(profile.Reads(OrderFields.FirstName) ? [OrderFields.Name] : [])
+            .Concat(profile.Items.AddressBlock is null
+                ? []
+                : new[] { OrderFields.Name, OrderFields.Street, OrderFields.PostCode, OrderFields.City, OrderFields.Country })
             .ToList();
         var misspelled = read.FirstOrDefault(name => !KnownFields.Contains(name, StringComparer.Ordinal)
             && KnownFields.Contains(name, StringComparer.OrdinalIgnoreCase));
@@ -185,6 +193,19 @@ public static class ConfigurationLoader
         if (string.IsNullOrWhiteSpace(pattern))
         {
             throw new ConfigurationException($"{path}: itemNumberPattern is empty");
+        }
+    }
+
+    private static bool IsPattern(string pattern)
+    {
+        try
+        {
+            _ = new Regex(pattern);
+            return !string.IsNullOrWhiteSpace(pattern);
+        }
+        catch (ArgumentException)
+        {
+            return false;
         }
     }
 
