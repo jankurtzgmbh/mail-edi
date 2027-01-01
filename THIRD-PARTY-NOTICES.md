@@ -51,6 +51,12 @@ The administration app targets the Windows SDK to draw PDF pages with `Windows.D
 
 Terms for `Microsoft.Windows.SDK.NET.dll`: this file is © Microsoft Corporation. Whoever receives or passes on the administration app may use the file only together with this app and only on Windows, may not modify it or alter its copyright, trademark or patent notices, and may not pass it on separately from the app. Microsoft provides the file "as is"; any further rights in it are only those granted by the Microsoft Software License Terms for the Windows SDK.
 
+## .NET runtime inside the setup file
+
+`MailEDI-Setup.exe` (built by `tools/build-setup.ps1`) carries the .NET 10 runtime for Windows, so that a server needs nothing installed before. Most of it is under the MIT License (`DOTNET-LICENSE.txt` and `DOTNET-THIRD-PARTY-NOTICES.txt` in the folder `licenses`). Exception, agreed for this file only: a few files of the Windows runtime are © Microsoft Corporation and not under the MIT License, among them `coreclr.dll`, the runtime in single-file programs, `Microsoft.DiaSymReader.Native`, `vcruntime140_cor3.dll`, `PresentationNative_cor3.dll` and `wpfgfx_cor3.dll` (.NET Library License, https://dotnet.microsoft.com/dotnet_library_license.htm) and `D3DCompiler_47_cor3.dll` (Windows SDK license, https://aka.ms/WinSDKLicenseURL). The list of Microsoft: https://github.com/dotnet/core/blob/main/license-information-windows.md.
+
+Terms for these files: whoever receives or passes on the setup or the installed program may use them only together with MailEDI and only on Windows, may not modify them or alter their notices, and may not pass them on separately. Microsoft provides them "as is"; any further rights in them are only those granted by the licenses named above.
+
 ## Development and tests only (not shipped)
 
 | Package | Version | Licence | Purpose |

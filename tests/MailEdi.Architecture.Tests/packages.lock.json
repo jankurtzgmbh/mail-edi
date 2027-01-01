@@ -272,6 +272,13 @@
           "MimeKit": "[5.2.0, )"
         }
       },
+      "mailedi.setup.core": {
+        "type": "Project",
+        "dependencies": {
+          "MailEdi.Application": "[0.0.0-dev, )",
+          "MailEdi.Storage.Files": "[0.0.0-dev, )"
+        }
+      },
       "mailedi.storage.files": {
         "type": "Project",
         "dependencies": {

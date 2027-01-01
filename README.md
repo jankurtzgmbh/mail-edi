@@ -2,7 +2,7 @@
 
 Turns purchase orders that arrive by e-mail into import files for an ERP system.
 
-Early development. The command line turns an example mail (values in the mail text, order lines in CSV, Excel or PDF) into an ERP import file, with notes where a value could not be read; the command line also works through a Microsoft 365 mailbox, once by hand or again and again as a [Windows service](docs/windows-service.md); the administration app can check one mail file, preview its import file and set up a new partner as a draft. A first test import into the ERP system, delivery to the ERP system over WebDAV, a signed installer and the rest of the app are still to come.
+Early development. The command line turns an example mail (values in the mail text, order lines in CSV, Excel or PDF) into an ERP import file, with notes where a value could not be read; the command line also works through a Microsoft 365 mailbox, once by hand or again and again as a [Windows service](docs/windows-service.md); the administration app can check one mail file, preview its import file and set up a new partner as a draft. A first test import into the ERP system, delivery to the ERP system over WebDAV, the signature of the setup file and the rest of the app are still to come.
 
 - [Specification](docs/specification.md)
 - [Windows service](docs/windows-service.md)

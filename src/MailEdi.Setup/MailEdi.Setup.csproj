@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <OutputType>WinExe</OutputType>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+    <ApplicationDefaultFont>Segoe UI, 9pt</ApplicationDefaultFont>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- The published service as a zip file, set by tools/build-setup.ps1. Without it the setup cannot install. -->
+    <EmbeddedResource Include="$(ServicePackage)" LogicalName="service.zip" Condition="'$(ServicePackage)' != ''" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\MailEdi.Setup.Core\MailEdi.Setup.Core.csproj" />
+    <ProjectReference Include="..\MailEdi.Application\MailEdi.Application.csproj" />
+    <ProjectReference Include="..\MailEdi.Mail.Graph\MailEdi.Mail.Graph.csproj" />
+    <ProjectReference Include="..\MailEdi.Storage.Files\MailEdi.Storage.Files.csproj" />
+  </ItemGroup>
+</Project>
