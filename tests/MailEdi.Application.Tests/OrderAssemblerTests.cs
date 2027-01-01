@@ -346,6 +346,43 @@ public sealed class OrderAssemblerTests
         read.Issues.Where(i => i.Subject != OrderFields.OrderNumber).ShouldBeEmpty();
     }
 
+    [Fact]
+    public void WarehouseRuleWithoutNumberNeedsNoDeliveryData()
+    {
+        var profile = Profile with
+        {
+            Defaults = null,
+            MailTextLabels = new Dictionary<string, string> { ["DeliveryGln"] = "GLN:" },
+            Items = Source with { Fields = new Dictionary<string, string>() },
+            Rules = [new("Lager", new Dictionary<string, string> { ["DeliveryGln"] = "4000000000006" }, null, OrderKind.Warehouse, "10002")],
+        };
+
+        var (order, read) = Assemble(profile, "GLN: 4000000000006", ("order.csv", "Artikel;Menge\nA-1;2\n"));
+
+        order.ShouldNotBeNull();
+        order.Assignment.ShouldBe(new Assignment("10002", null, OrderKind.Warehouse, "Lager"));
+        read.Issues.Where(i => i.Subject != OrderFields.OrderNumber).ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void DefaultWarehouseProfileNeedsNoDeliveryData()
+    {
+        var profile = Profile with
+        {
+            Defaults = null,
+            MailTextLabels = new Dictionary<string, string>(),
+            Items = Source with { Fields = new Dictionary<string, string>() },
+            Rules = [],
+            DefaultWarehouse = true,
+        };
+
+        var (order, read) = Assemble(profile, "", ("order.csv", "Artikel;Menge\nA-1;2\n"));
+
+        order.ShouldNotBeNull();
+        order.Assignment.ShouldBe(new Assignment(profile.CustomerNumber, null, OrderKind.Warehouse, null));
+        read.Issues.Where(i => i.Subject != OrderFields.OrderNumber).ShouldBeEmpty();
+    }
+
     [Theory]
     [InlineData("31.1.2026", true)]
     [InlineData("2026-01-31", true)]
