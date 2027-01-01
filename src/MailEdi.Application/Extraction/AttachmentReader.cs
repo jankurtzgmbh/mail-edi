@@ -36,12 +36,12 @@ public static class AttachmentReader
             return [];
         }
 
-        var files = new List<Content>();
+        var files = new List<(string Name, Content Content)>();
         foreach (var attachment in named)
         {
             try
             {
-                files.Add(Open(attachment, source, documents, itemPattern));
+                files.Add((attachment.FileName, Open(attachment, source, documents, itemPattern)));
             }
             catch (DocumentException)
             {
@@ -51,14 +51,17 @@ public static class AttachmentReader
         }
 
         // Several names match: the columns decide which file counts.
-        var fitting = files.Count == 1 ? files : files.Where(f => f.Fits).ToList();
+        var fitting = files.Count == 1 ? files : files.Where(f => f.Content.Fits).ToList();
         if (fitting.Count != 1)
         {
             issues.Add(new(IssueCode.AttachmentAmbiguous, source.FileNamePattern));
             return [];
         }
 
-        return fitting[0].Read(values, issues);
+        // A file with the name of an order must not vanish: a scan may hold one that cannot be read.
+        issues.AddRange(files.Except(fitting).Select(f =>
+            new Issue(f.Content.Empty ? IssueCode.AttachmentWithoutText : IssueCode.AttachmentIgnored, f.Name)));
+        return fitting[0].Content.Read(values, issues);
     }
 
     private static Content Open(Attachment attachment, ItemSource source, IDocumentReader documents, string? itemPattern)
@@ -70,7 +73,10 @@ public static class AttachmentReader
             var pdf = documents.ReadPdf(attachment.Content);
             return new(
                 source.PdfLine is not null || PdfContentReader.HasTable(pdf, source),
-                (values, issues) => PdfContentReader.Read(name, pdf, source, values, issues, itemPattern));
+                (values, issues) => PdfContentReader.Read(name, pdf, source, values, issues, itemPattern))
+            {
+                Empty = pdf.Count == 0,
+            };
         }
 
         if (extension is "XLSX" or "XLS")
@@ -130,5 +136,9 @@ public static class AttachmentReader
 
     private sealed record Content(
         bool Fits,
-        Func<Dictionary<string, ReadValue>, List<Issue>, IReadOnlyList<OrderLine>> Read);
+        Func<Dictionary<string, ReadValue>, List<Issue>, IReadOnlyList<OrderLine>> Read)
+    {
+        /// <summary>A PDF without any text, such as a scanned page.</summary>
+        public bool Empty { get; init; }
+    }
 }

@@ -83,15 +83,23 @@ public static class MailTextItemReader
         var positions = new PositionSigns(itemPattern);
         var line = Expression((source.PdfLine ?? source.MailTextLine)!);
         var lines = new List<OrderLine>();
+        var ended = false;
         foreach (var (raw, number) in texts)
         {
             var text = raw.Trim();
-            if (source.EndOfTable is { } end && text.StartsWith(end, StringComparison.OrdinalIgnoreCase))
+            ended |= source.EndOfTable is { } end && text.StartsWith(end, StringComparison.OrdinalIgnoreCase);
+            var match = line.Match(text);
+            if (ended)
             {
-                break;
+                // A signature may hold numbers, but a whole position below the end must not vanish.
+                if (match.Success)
+                {
+                    issues.Add(new(IssueCode.RowAfterTableEnd, text));
+                }
+
+                continue;
             }
 
-            var match = line.Match(text);
             var isLabel = labels.Any(l => text.StartsWith(l, StringComparison.OrdinalIgnoreCase));
             if (match.Success)
             {
@@ -215,7 +223,7 @@ public static class MailTextItemReader
         HarmlessTypes.Any(e => fileName.EndsWith(e, StringComparison.OrdinalIgnoreCase));
 
     // Blanks in the template stand for any blanks, between the two placeholders for at least one; a "*" stands for
-    // any text. A placeholder never starts within a number.
+    // any text. A placeholder never starts within a number, and behind a "*" never within a word.
     private static Regex Expression(string template)
     {
         const string NumberStart = @"(?!(?<=\d)\d)(?!(?<=\d[.,])\d)";
@@ -228,6 +236,18 @@ public static class MailTextItemReader
                 @"\s+",
                 RegexOptions.CultureInvariant,
                 Timeout);
+        }
+
+        // The free text would otherwise take the front of a value, such as the letters of an item number.
+        foreach (var placeholder in new[] { Item, Quantity })
+        {
+            var value = Regex.Escape(Regex.Escape(placeholder));
+            escaped = Regex.Replace(
+                escaped, $@"(?<={Regex.Escape(@"\*")})(?:\\ )+(?={value})", @"\s+", RegexOptions.CultureInvariant, Timeout);
+            escaped = escaped.Replace(
+                @"\*" + Regex.Escape(placeholder),
+                @"\*(?<![\p{L}\p{N}])" + Regex.Escape(placeholder),
+                StringComparison.Ordinal);
         }
 
         var pattern = escaped

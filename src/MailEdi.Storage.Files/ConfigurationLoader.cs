@@ -96,6 +96,9 @@ public static class ConfigurationLoader
             : !profile.Items.InMailText && profile.Items.PdfLine is null
                 && new[] { profile.Items.FileNamePattern, profile.Items.ItemNumberColumn, profile.Items.QuantityColumn }
                     .Any(string.IsNullOrWhiteSpace) ? "items need a file name pattern, an item column and a quantity column"
+            : profile.Items.ItemNumberColumn.Length > 0
+                && string.Equals(profile.Items.ItemNumberColumn, profile.Items.QuantityColumn, StringComparison.OrdinalIgnoreCase)
+                ? "item and quantity need two different columns"
             : profile.Items.PdfLine is { } pdfLine && (!MailTextItemReader.IsTemplate(pdfLine) || profile.Items.InMailText
                 || profile.Items.ItemNumberColumn.Length > 0 || profile.Items.QuantityColumn.Length > 0 || profile.Items.Fields.Count > 0
                 || profile.Items.EndOfTable is not null || profile.Items.ItemNumberLabel is not null || profile.Items.Shops is not null)

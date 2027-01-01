@@ -88,6 +88,22 @@ public sealed class PartnerDraftTests : IDisposable
         new PartnerDraft(mail, configuration, new DocumentReader()).Pattern.ShouldBe(pattern);
     }
 
+    [Fact]
+    public async Task ItemAndQuantityNeedColumnsOfTheirOwn()
+    {
+        var (_, configuration) = await LoadAsync("direct-order");
+        var mail = new InboundMail("", "a@neu.example.com", "", false, "", [new("a.csv", "Artikelmenge;Artikelnummer\n3;499001"u8.ToArray())], default);
+        var draft = new PartnerDraft(mail, configuration, new DocumentReader()) { Id = "NEU", CustomerNumber = "1" };
+
+        draft.ItemColumn.ShouldBe("Artikelnummer");
+        draft.QuantityColumn.ShouldBe("Artikelmenge");
+
+        draft.QuantityColumn = "Artikelnummer";
+
+        draft.Problems(Check(configuration).Check(mail, draft.ToProfile()))
+            .ShouldContain(p => p.Contains("verschiedene Spalten", StringComparison.Ordinal));
+    }
+
     public void Dispose() => Directory.Delete(_root, recursive: true);
 
     private static OrderCheck Check(Configuration configuration) =>

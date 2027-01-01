@@ -198,6 +198,20 @@ public sealed class PdfAddressBlockTests
         issues.ShouldContain(new Issue(IssueCode.ShopUnclear, "A, B"));
     }
 
+    // A shop line in the footer of every page ends the table on the first one already.
+    [Fact]
+    public void APositionOnAPageAfterTheShopLineIsNoticed()
+    {
+        var (lines, issues) = ReadWithShops(
+            Row(23, ("SHOP-A.EXAMPLE", 50)),
+            Row(24, ("ROT", 50), ("3", 400)),
+            Row(25, ("Herstellernummer: 499002", 200)),
+            Row(26, ("SHOP-A.EXAMPLE", 50)));
+
+        lines.ShouldHaveSingleItem();
+        issues.ShouldContain(new Issue(IssueCode.RowAfterTableEnd, "499002"));
+    }
+
     private static (IReadOnlyList<OrderLine> Lines, List<Issue> Issues) ReadWithShops(params PdfLine[] footer)
     {
         var source = Source with
@@ -215,6 +229,25 @@ public sealed class PdfAddressBlockTests
         ];
         var lines = PdfContentReader.Read("note.pdf", [.. table, .. footer], source, [], issues);
         return (lines, issues);
+    }
+
+    [Theory]
+    // The next run of text is a label itself: the field is empty.
+    [InlineData("Datum:", null)]
+    [InlineData("Lieferdatum 01.02.2027", null)]
+    [InlineData("B-4711", "B-4711")]
+    public void AnEmptyFieldDoesNotTakeTheNextLabel(string next, string? expected)
+    {
+        var source = new ItemSource("*.pdf", "Artikel", "Menge", Labels: new Dictionary<string, string>
+        {
+            [OrderFields.OrderNumber] = "Bestellnummer:",
+            [OrderFields.OrderDate] = "Lieferdatum",
+        });
+        var values = new Dictionary<string, ReadValue>();
+
+        PdfContentReader.Read("order.pdf", [Row(1, ("Bestellnummer:", 50), (next, 200))], source, values, []);
+
+        values.GetValueOrDefault(OrderFields.OrderNumber)?.Value.ShouldBe(expected);
     }
 
     private static (IReadOnlyList<OrderLine> Lines, Dictionary<string, ReadValue> Values, List<Issue> Issues) Read(

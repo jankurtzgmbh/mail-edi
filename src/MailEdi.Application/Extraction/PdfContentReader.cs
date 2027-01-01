@@ -91,7 +91,8 @@ public static class PdfContentReader
 
                     // The value follows the label directly or stands further right on the same line.
                     var value = text[label.Length..].Trim();
-                    if (value.Length == 0 && i + 1 < line.Segments.Count)
+                    // Further right stands the value, unless the field is empty and the next label follows.
+                    if (value.Length == 0 && i + 1 < line.Segments.Count && !IsLabel(line.Segments[i + 1].Text, source))
                     {
                         value = line.Segments[i + 1].Text;
                     }
@@ -106,6 +107,9 @@ public static class PdfContentReader
             FieldValues.Merge(field, found, values, issues);
         }
     }
+
+    private static bool IsLabel(string text, ItemSource source) =>
+        text.EndsWith(':') || source.Labels?.Values.Any(l => text.StartsWith(l, StringComparison.OrdinalIgnoreCase)) == true;
 
     // Exactly one shop must be named, on however many pages.
     private static void NoteShop(IReadOnlyList<PdfLine> pdf, IReadOnlyDictionary<string, Shop> shops, List<Issue> issues)
@@ -228,6 +232,12 @@ public static class PdfContentReader
                 var row = new TableRow(line.Number, Ordered(cells, names, columns)) { EndsTable = ends };
                 if (ends || ended)
                 {
+                    // A position there shows by its labelled item number, also if the item column has none.
+                    if (LabelledItemNumber(line, source) is { } lost)
+                    {
+                        issues.Add(new(IssueCode.RowAfterTableEnd, lost));
+                    }
+
                     rows.Add(row);
                     ended = true;
                     continue;
