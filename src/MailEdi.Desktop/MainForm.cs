@@ -270,8 +270,9 @@ internal sealed class MainForm : Form
 
     private IEnumerable<Place> Places() => _view is null
         ? []
-        : _view.Fields.Select(f => f.Place).Concat(_view.Items.Select(i => i.Place)).OfType<Place>().Concat(
-            _view.Items.Where(i => i.Place is not null && i.Quantity.Length > 0).Select(i => i.Place! with { Value = i.Quantity }));
+        : _view.Fields.Select(f => f.Place)
+            .Concat(_view.Items.SelectMany(i => new[] { i.Place, i.QuantityPlace }))
+            .OfType<Place>();
 
     private void ShowSource(Place? selected)
     {
@@ -324,6 +325,11 @@ internal sealed class MainForm : Form
             return;
         }
 
+        // Only one value is marked as chosen: a selection in the other table ends.
+        _filling = true;
+        (grid == _fields ? _items : _fields).ClearSelection();
+        _filling = false;
+
         var place = grid.SelectedRows[0].Tag switch
         {
             FieldRow field => field.Place,
@@ -346,8 +352,7 @@ internal sealed class MainForm : Form
             var row = grid.Rows.Cast<DataGridViewRow>().FirstOrDefault(r => r.Tag switch
             {
                 FieldRow field => field.Place == place,
-                ItemRow item => item.Place is { } p && p.Source == place.Source && p.Line == place.Line
-                    && (place.Value == p.Value || place.Value == item.Quantity),
+                ItemRow item => item.Place == place || item.QuantityPlace == place,
                 _ => false,
             });
             if (row is not null)

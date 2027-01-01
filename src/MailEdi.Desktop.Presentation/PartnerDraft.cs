@@ -179,6 +179,45 @@ public sealed partial class PartnerDraft
             CustomerGln: string.IsNullOrWhiteSpace(CustomerGln) ? null : CustomerGln.Trim());
     }
 
+    /// <summary>
+    /// What the window says below the example: a message about the last action, how many order lines are read and
+    /// which, what is wrong with them and why the profile cannot be saved yet.
+    /// </summary>
+    public string Status(OrderCheckView view, string? message)
+    {
+        ArgumentNullException.ThrowIfNull(view);
+        const int Shown = 6;
+        var lines = new List<string>();
+        if (message is not null)
+        {
+            lines.Add(message);
+        }
+
+        lines.Add(DesktopTexts.Format("Partner_Result", DesktopTexts.Get("Partner_Hint"), view.Items.Count));
+        if (view.Items.Count > 0)
+        {
+            var items = view.Items.Take(Shown).Select(i =>
+                $"{(i.ItemNumber.Length == 0 ? DesktopTexts.Get("Partner_NoNumber") : i.ItemNumber)} × {(i.Quantity.Length == 0 ? "?" : i.Quantity)}");
+            var list = string.Join(" · ", items);
+            if (view.Items.Count > Shown)
+            {
+                list += " · " + DesktopTexts.Format("Partner_MoreItems", view.Items.Count - Shown);
+            }
+
+            lines.Add(DesktopTexts.Format("Partner_Items", list));
+        }
+
+        var warnings = view.ItemWarnings.Distinct().ToList();
+        lines.AddRange(warnings.Take(Shown).Select(w => "⚠ " + w));
+        if (warnings.Count > Shown)
+        {
+            lines.Add("⚠ " + DesktopTexts.Format("Partner_MoreWarnings", warnings.Count - Shown));
+        }
+
+        lines.AddRange(Problems(view).Select(p => "⚠ " + p));
+        return string.Join(Environment.NewLine, lines);
+    }
+
     /// <summary>Why the profile cannot be saved yet, in German. Empty if it can.</summary>
     public IReadOnlyList<string> Problems(OrderCheckView view)
     {

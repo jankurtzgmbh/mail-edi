@@ -38,6 +38,7 @@ public sealed class PdfAddressBlockTests
         values[OrderFields.City].Value.ShouldBe("Stadt");
         values.ContainsKey(OrderFields.Country).ShouldBeFalse();
         lines.Select(l => (l.ItemNumber, l.Quantity)).ShouldBe([("499001", 4), ("499002", 1)]);
+        lines.Select(l => (l.Line, l.ItemLine)).ShouldBe([(21, (int?)23), (24, 25)]);
     }
 
     [Fact]

@@ -169,7 +169,7 @@ public static class PdfContentReader
         var ended = false;
 
         // The values behind the item number label, for each order line by its index in rows.
-        var numbers = new Dictionary<int, List<string>>();
+        var numbers = new Dictionary<int, List<(string Value, int Line)>>();
         int? position = null;
         foreach (var page in pdf.GroupBy(l => l.Page))
         {
@@ -224,7 +224,7 @@ public static class PdfContentReader
                 {
                     if (position is { } index)
                     {
-                        numbers[index].Add(number);
+                        numbers[index].Add((number, line.Number));
                     }
                     else
                     {
@@ -289,7 +289,7 @@ public static class PdfContentReader
     // holds the order, if a position has none or two that differ.
     private static void TakeItemNumbers(
         List<TableRow> rows,
-        Dictionary<int, List<string>> numbers,
+        Dictionary<int, List<(string Value, int Line)>> numbers,
         List<string> columns,
         ItemSource source,
         List<Issue> issues)
@@ -297,7 +297,7 @@ public static class PdfContentReader
         var column = columns.FindIndex(c => string.Equals(c, source.ItemNumberColumn, StringComparison.OrdinalIgnoreCase));
         foreach (var (index, found) in numbers)
         {
-            var distinct = found.Distinct().ToList();
+            var distinct = found.Select(f => f.Value).Distinct().ToList();
             if (distinct.Count > 1)
             {
                 issues.Add(new(IssueCode.RowUnclear, string.Join(", ", distinct)));
@@ -305,7 +305,8 @@ public static class PdfContentReader
 
             var cells = rows[index].Cells.ToArray();
             cells[column] = distinct.Count == 1 ? distinct[0] : "";
-            rows[index] = rows[index] with { Cells = cells };
+            int? line = distinct.Count == 1 && found[0].Line != rows[index].Line ? found[0].Line : null;
+            rows[index] = rows[index] with { Cells = cells, ItemLine = line };
         }
     }
 

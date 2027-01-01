@@ -106,6 +106,15 @@ internal sealed class PartnerForm : Form
             _draft.SetLabel(field, label, _draft.Label(field).Length > 0 ? _draft.IsInPdf(field) : _tabs.SelectedIndex > 0);
             BeginInvoke(Refill);
         };
+
+        // A double click opens the label like F2 does; a single click only chooses the field.
+        _fields.CellDoubleClick += (_, e) =>
+        {
+            if (e.RowIndex >= 0 && e.ColumnIndex >= 0 && !_fields.Columns[e.ColumnIndex].ReadOnly)
+            {
+                _fields.BeginEdit(true);
+            }
+        };
         _tabs.SelectedIndexChanged += (_, _) => ShowSource();
         _source.LineClicked += (_, click) => Take(click);
         _pdf.LineClicked += (_, click) => Take(click);
@@ -173,7 +182,9 @@ internal sealed class PartnerForm : Form
     }
 
     // Reads the example mail with the profile as it stands.
-    private void Refill()
+    private void Refill() => Refill(null);
+
+    private void Refill(string? message)
     {
         if (_filling)
         {
@@ -197,10 +208,8 @@ internal sealed class PartnerForm : Form
             row.Cells[3].Value = label.Length == 0 ? "" : read?.Origin;
         }
 
-        var problems = _draft.Problems(_view);
-        _save.Enabled = problems.Count == 0;
-        _result.Text = DesktopTexts.Format("Partner_Result", DesktopTexts.Get("Partner_Hint"), _view.Items.Count)
-            + string.Concat(problems.Select(p => Environment.NewLine + "⚠ " + p));
+        _save.Enabled = _draft.Problems(_view).Count == 0;
+        _result.Text = _draft.Status(_view, message);
         ShowSource();
     }
 
@@ -264,14 +273,7 @@ internal sealed class PartnerForm : Form
         }
 
         var problem = _draft.TakeLabel(field, _view, _tabs.SelectedIndex, click.Line, click.Segment);
-        if (problem is null)
-        {
-            Refill();
-        }
-        else
-        {
-            _result.Text = DesktopTexts.Get(problem);
-        }
+        Refill(problem is null ? null : DesktopTexts.Get(problem));
     }
 
     private async Task SaveAsync()

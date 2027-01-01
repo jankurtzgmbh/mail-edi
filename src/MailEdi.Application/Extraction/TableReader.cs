@@ -94,7 +94,7 @@ public static class TableReader
                 issues.Add(new(IssueCode.HiddenRow, $"{fileName} {row.Line}"));
             }
 
-            lines.Add(new(item, count, fileName, row.Line));
+            lines.Add(new(item, count, fileName, row.Line, row.ItemLine));
         }
 
         return lines;

@@ -18,6 +18,13 @@ public sealed class OrderCheck(Configuration configuration, IDocumentReader docu
     private const string MailText = "mail text";
     private const string ProfileDefault = "profile default";
 
+    // The issues that say an order line was not read as it should be.
+    private static readonly IssueCode[] LineIssues =
+    [
+        IssueCode.RowUnclear, IssueCode.RowSkipped, IssueCode.RowAfterTableEnd, IssueCode.HiddenRow,
+        IssueCode.QuantityInvalid, IssueCode.QuantityTooLarge,
+    ];
+
     public OrderCheckView Check(InboundMail mail, PartnerProfile? chosen = null)
     {
         ArgumentNullException.ThrowIfNull(mail);
@@ -37,11 +44,16 @@ public sealed class OrderCheck(Configuration configuration, IDocumentReader docu
             ? []
             : Fields(assessment, PlaceOf);
         var items = read.Lines
-            .Select((line, index) => new ItemRow(
-                index + 1,
-                line.ItemNumber,
-                line.Quantity?.ToString(CultureInfo.CurrentCulture) ?? "",
-                PlaceOf(line.Source, line.Line, line.ItemNumber)))
+            .Select((line, index) =>
+            {
+                var quantity = line.Quantity?.ToString(CultureInfo.CurrentCulture) ?? "";
+                return new ItemRow(
+                    index + 1,
+                    line.ItemNumber,
+                    quantity,
+                    PlaceOf(line.Source, line.ItemLine ?? line.Line, line.ItemNumber),
+                    quantity.Length == 0 ? null : PlaceOf(line.Source, line.Line, quantity));
+            })
             .ToList();
         var notes = read.Issues.Select(SharedTexts.Issue).ToList();
         var importFile = assessment.Order is { } order ? Encoding.UTF8.GetString(exporter.Export(order)).TrimStart('\uFEFF') : null;
@@ -56,7 +68,10 @@ public sealed class OrderCheck(Configuration configuration, IDocumentReader docu
             fields,
             items,
             notes,
-            importFile);
+            importFile)
+        {
+            ItemWarnings = read.Issues.Where(i => LineIssues.Contains(i.Code)).Select(SharedTexts.Issue).ToList(),
+        };
     }
 
     private static string Status(MailAssessment assessment, int notes) => assessment.Status switch
