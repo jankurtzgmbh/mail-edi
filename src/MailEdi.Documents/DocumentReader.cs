@@ -60,6 +60,15 @@ public sealed class DocumentReader : IDocumentReader
         return (IReadOnlyList<PdfLine>)lines;
     });
 
+    public IReadOnlyList<int> ScanPages(ReadOnlyMemory<byte> content) => Guard(() =>
+    {
+        using var document = PdfDocument.Open(content.ToArray());
+        return (IReadOnlyList<int>)document.GetPages()
+            .Where(p => !p.GetWords().Any(w => !string.IsNullOrWhiteSpace(w.Text)) && p.GetImages().Any())
+            .Select(p => p.Number)
+            .ToList();
+    });
+
     // Words on about the same baseline form a line; lines run from top to bottom.
     private static IEnumerable<List<Word>> Lines(Page page)
     {

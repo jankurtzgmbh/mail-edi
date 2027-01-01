@@ -70,6 +70,8 @@ Mails without a profile stay where they are. Whether a notification is sent for 
 | a doubtful order line: a quantity without item number, or an item number that does not fit `itemNumberPattern` (without a pattern: one without any digit) | a totals row, a page footer or swapped columns would be ordered |
 | a quantity above `maxQuantity`, or one with too many digits to be a number of pieces | points to swapped columns or a number that is no quantity |
 | control characters in a read value or item number | the file is damaged, and XML cannot hold them |
+| a direct shipment without street, postcode or city | the ERP cannot import it; an order for a warehouse needs no address |
+| a page of a PDF that is only a picture, such as a scan | positions on it would be missing from the order |
 | a hidden Excel row with a quantity | it cannot be told whether it is meant to be ordered |
 | something that looks like an order line below the end of the table | the end was taken too early, for example at a subtotal per page |
 | two different order numbers in one mail | two orders would be mixed into one |

@@ -77,6 +77,10 @@ public sealed class DocumentReaderTests
     }
 
     [Fact]
+    public void NamesThePagesThatAreOnlyAPicture() =>
+        new DocumentReader().ScanPages(TestFiles.PdfWithScanPage()).ShouldBe([2]);
+
+    [Fact]
     public void ReadsATableBelowATitleFromExcel()
     {
         var xlsx = TestFiles.Xlsx(

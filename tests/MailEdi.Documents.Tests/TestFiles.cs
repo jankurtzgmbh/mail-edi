@@ -28,6 +28,21 @@ internal static class TestFiles
         return builder.Build();
     }
 
+    /// <summary>A PDF of a page with text, a page that is only a picture and an empty page.</summary>
+    public static byte[] PdfWithScanPage()
+    {
+        var builder = new PdfDocumentBuilder();
+        var font = builder.AddStandard14Font(Standard14Font.Helvetica);
+        builder.AddPage(PageSize.A4).AddText("Artikel", 10, new PdfPoint(50, 700), font);
+
+        // One grey pixel stands for the scanned page.
+        builder.AddPage(PageSize.A4).AddPng(
+            Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAAAAAA6fptVAAAACklEQVR4nGNoAAAAggCBd81ytgAAAABJRU5ErkJggg=="),
+            new PdfRectangle(0, 0, 595, 842));
+        builder.AddPage(PageSize.A4);
+        return builder.Build();
+    }
+
     /// <summary>A string cell is stored as text, a number as number; a number with a format such as 000000 as such.</summary>
     public static byte[] Xlsx(params (string Name, object?[][] Rows)[] sheets)
     {

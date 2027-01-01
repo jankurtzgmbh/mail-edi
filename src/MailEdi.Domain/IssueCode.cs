@@ -44,5 +44,6 @@ public enum IssueCode
     ContactMissing,
     AttachmentWithoutText,
     AttachmentIgnored,
+    ScanPage,
     Commission,
 }
