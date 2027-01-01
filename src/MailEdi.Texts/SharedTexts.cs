@@ -21,7 +21,8 @@ public static class SharedTexts
     {
         switch (issue.Code)
         {
-            case IssueCode.ValueMissing or IssueCode.ValueAmbiguous or IssueCode.RequiredFieldEmpty or IssueCode.UnreadableCharacters:
+            case IssueCode.ValueMissing or IssueCode.ValueAmbiguous or IssueCode.RequiredFieldEmpty or IssueCode.UnreadableCharacters
+                or IssueCode.ContactMissing:
                 return Field(issue.Subject);
             case IssueCode.DefaultAssumed:
                 var split = issue.Subject.IndexOf(" = ", StringComparison.Ordinal);

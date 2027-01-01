@@ -106,6 +106,10 @@ public static class OrderAssembler
         {
             issues.RemoveAll(i => i.Code == IssueCode.ValueMissing && AddressFields.Contains(i.Subject));
         }
+        else
+        {
+            NoteMissingContact(profile, values, issues);
+        }
 
         var orderDate = ReadDate(values, issues);
         var shippingMethod = ShippingMethod(values, profile, issues);
@@ -121,6 +125,17 @@ public static class OrderAssembler
                 new(Value(OrderFields.Phone), Value(OrderFields.Mail), Value(OrderFields.Mobile)),
                 profile.InvoicingPartyGln, shippingMethod);
         return (order, new(values, lines, issues) { Assignment = result.Assignment, CountryCode = country });
+    }
+
+    // Only what the profile reads can be missing from a mail; a mobile number serves as the phone number. A value
+    // that is stated but contradictory has its own note.
+    private static void NoteMissingContact(PartnerProfile profile, Dictionary<string, ReadValue> values, List<Issue> issues)
+    {
+        string[][] contacts = [[OrderFields.Phone, OrderFields.Mobile], [OrderFields.Mail]];
+        issues.AddRange(contacts
+            .Where(fields => fields.Any(profile.Reads)
+                && !fields.Any(f => values.ContainsKey(f) || issues.Any(i => i.Concerns(f))))
+            .Select(fields => new Issue(IssueCode.ContactMissing, fields.First(profile.Reads))));
     }
 
     // A cell that does not have the expected shape holds the order: its number must not be guessed.

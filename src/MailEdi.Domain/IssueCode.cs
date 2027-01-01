@@ -41,4 +41,5 @@ public enum IssueCode
     AddressBlockUnclear,
     Shop,
     ShopUnclear,
+    ContactMissing,
 }

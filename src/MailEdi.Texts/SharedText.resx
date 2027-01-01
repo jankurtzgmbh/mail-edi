@@ -62,4 +62,5 @@
   <data name="Issue_AddressBlockUnclear" xml:space="preserve"><value>Lieferanschrift im PDF nicht eindeutig lesbar, Block nach: {0}</value></data>
   <data name="Issue_Shop" xml:space="preserve"><value>Shop: {0}</value></data>
   <data name="Issue_ShopUnclear" xml:space="preserve"><value>Shop unterhalb der Positionen nicht eindeutig erkannt: {0}</value></data>
+  <data name="Issue_ContactMissing" xml:space="preserve"><value>Kontaktdaten fehlen: {0}</value></data>
 </root>
