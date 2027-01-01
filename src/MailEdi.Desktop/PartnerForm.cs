@@ -34,6 +34,7 @@ internal sealed class PartnerForm : Form
 
     private OrderCheckView? _view;
     private bool _filling = true;
+    private int _first;
 
     public PartnerForm(PartnerDraft draft, Application.Mails.InboundMail mail, Application.Profiles.Configuration configuration, string folder)
     {
@@ -183,6 +184,7 @@ internal sealed class PartnerForm : Form
         if (_tabs.TabPages.Count == 0)
         {
             _tabs.TabPages.AddRange([.. _view.Sources.Select(s => new TabPage(s.Title) { UseVisualStyleBackColor = true })]);
+            _first = _view.FirstWithText();
         }
 
         foreach (DataGridViewRow row in _fields.Rows)
@@ -199,6 +201,14 @@ internal sealed class PartnerForm : Form
         _save.Enabled = problems.Count == 0;
         _result.Text = DesktopTexts.Format("Partner_Result", DesktopTexts.Get("Partner_Hint"), _view.Items.Count)
             + string.Concat(problems.Select(p => Environment.NewLine + "⚠ " + p));
+        ShowSource();
+    }
+
+    // Before the window exists no page is selected, so the original is shown once it does.
+    protected override void OnLoad(EventArgs e)
+    {
+        base.OnLoad(e);
+        _tabs.SelectedIndex = _first;
         ShowSource();
     }
 

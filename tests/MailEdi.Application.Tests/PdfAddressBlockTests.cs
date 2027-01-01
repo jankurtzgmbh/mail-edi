@@ -91,6 +91,17 @@ public sealed class PdfAddressBlockTests
         issues.ShouldHaveSingleItem().ShouldBe(new Issue(IssueCode.RowUnclear, "Bitte 499003 auch"));
     }
 
+    [Fact]
+    public void SeveralLinesAboveTheStreetAreTheNameAsTheyStand()
+    {
+        var (_, values, issues) = Read(["Erika Beispiel", "Beispiel Elektro", "Weg 1", "12345 Stadt"]);
+
+        issues.ShouldNotContain(i => i.Code == IssueCode.AddressBlockUnclear);
+        values[OrderFields.Name].Value.ShouldBe("Erika Beispiel\nBeispiel Elektro");
+        values[OrderFields.Street].Value.ShouldBe("Weg 1");
+        values.ContainsKey(OrderFields.Country).ShouldBeFalse();
+    }
+
     [Theory]
     [InlineData("Erika Beispiel", "12345 Stadt")]
     [InlineData("Firma", "Erika Beispiel", "Weg 1", "Hinterhaus", "12345 Stadt")]
@@ -172,6 +183,18 @@ public sealed class PdfAddressBlockTests
 
         lines.Select(l => (l.ItemNumber, l.Quantity)).ShouldBe([("499001", 4), ("499002", null)]);
         issues.ShouldHaveSingleItem().Code.ShouldBe(IssueCode.QuantityInvalid);
+    }
+
+    [Fact]
+    public void TheFooterBelowAnUnknownShopIsNotReadAsPositions()
+    {
+        var (lines, issues) = ReadWithShops(
+            Row(23, ("SHOP-C.EXAMPLE", 50)),
+            Row(24, ("Bank", 50), ("Telefon 1", 400)),
+            Row(25, ("Gasse 2", 50), ("Internet", 400)));
+
+        lines.ShouldHaveSingleItem().ItemNumber.ShouldBe("499001");
+        issues.ShouldContain(new Issue(IssueCode.ShopUnclear, "A, B"));
     }
 
     private static (IReadOnlyList<OrderLine> Lines, List<Issue> Issues) ReadWithShops(params PdfLine[] footer)
