@@ -62,15 +62,16 @@ public sealed class SalesOrderXmlExporter(ErpFormat format, Func<Issue, string> 
     }
 
     // A warehouse is known to the ERP system by its number: an address next to it would override its master data.
+    // Without a number the file says nothing about the recipient, and the ERP system takes the default warehouse.
     private XElement? DeliveryCustomer(Order order)
     {
         var direct = format.DeliveryNumberPlace == DeliveryNumberPlace.Recipient;
         var number = direct
             ? Text("number", order.Assignment.DeliveryNumber)
             : Group("CustomerPartner", Text("number", order.Assignment.DeliveryNumber));
-        if (order.Assignment.Kind == OrderKind.Warehouse && number is not null)
+        if (order.Assignment.Kind == OrderKind.Warehouse)
         {
-            return Group("deliveryCustomerData", number);
+            return number is null ? null : Group("deliveryCustomerData", number);
         }
 
         return Group(

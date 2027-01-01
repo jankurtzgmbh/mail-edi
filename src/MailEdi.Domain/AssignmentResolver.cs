@@ -25,7 +25,7 @@ public static class AssignmentResolver
         if (full.Count == 1)
         {
             var rule = full[0];
-            return new(new(customerNumber, rule.DeliveryNumber, rule.Kind, rule.Name), null);
+            return new(new(rule.CustomerNumber ?? customerNumber, rule.DeliveryNumber, rule.Kind, rule.Name), null);
         }
 
         var partial = matches.FirstOrDefault(m => m.Match == RuleMatch.Partial);

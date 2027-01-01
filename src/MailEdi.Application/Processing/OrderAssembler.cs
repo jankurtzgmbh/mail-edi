@@ -91,8 +91,8 @@ public static class OrderAssembler
             Value(OrderFields.PostCode),
             Value(OrderFields.City),
             country ?? "");
-        var result = profile.DeliveryNumber is { } fixedNumber
-            ? new(new(profile.CustomerNumber, fixedNumber, OrderKind.Warehouse, null), null)
+        var result = profile.DeliveryNumber is not null || profile.DefaultWarehouse
+            ? new(new(profile.CustomerNumber, profile.DeliveryNumber, OrderKind.Warehouse, null), null)
             : AssignmentResolver.Resolve(
                 profile.CustomerNumber, profile.Rules, configuration.DeliveryRules, ForRules(values, country), shipTo);
         if (result.Issue is not null)
@@ -100,8 +100,8 @@ public static class OrderAssembler
             issues.Add(result.Issue);
         }
 
-        // A warehouse is a recipient the ERP system knows by its delivery number, so no address is needed.
-        var knownRecipient = result.Assignment is { Kind: OrderKind.Warehouse, DeliveryNumber: not null };
+        // A warehouse is a recipient the ERP system knows, so no address is needed.
+        var knownRecipient = result.Assignment.Kind == OrderKind.Warehouse;
         if (knownRecipient)
         {
             issues.RemoveAll(i => i.Code == IssueCode.ValueMissing && AddressFields.Contains(i.Subject));
@@ -114,7 +114,8 @@ public static class OrderAssembler
         var orderDate = ReadDate(values, issues);
         var shippingMethod = ShippingMethod(values, profile, issues);
         issues.AddRange(configuration.RequiredFields
-            .Where(f => !(knownRecipient && AddressFields.Contains(f)))
+            .Where(f => !(knownRecipient && (AddressFields.Contains(f)
+                || (f == OrderFields.DeliveryNumber && result.Assignment.DeliveryNumber is null))))
             .Where(f => IsEmpty(f, values, shipTo, result.Assignment, lines, orderDate, shippingMethod))
             .Select(f => new Issue(IssueCode.RequiredFieldEmpty, f)));
 

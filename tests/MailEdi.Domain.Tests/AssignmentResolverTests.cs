@@ -16,8 +16,8 @@ public sealed class AssignmentResolverTests
     private static readonly AssignmentRule Warehouse = new(
         "Lager",
         new Dictionary<string, string> { ["Name"] = "Muster Zentrallager", ["Street"] = "Lagerstraße 1" },
-        "90500",
-        OrderKind.Warehouse);
+        OrderKind.Warehouse,
+        "90500");
 
     [Theory]
     [InlineData("DE", "12345", "90010")]
@@ -90,8 +90,8 @@ public sealed class AssignmentResolverTests
         var rule = new AssignmentRule(
             "Lager",
             new Dictionary<string, string> { ["Country"] = "DE", ["Name"] = "Muster Zentrallager", ["City"] = "Lagerstadt" },
-            "90500",
-            OrderKind.Warehouse);
+            OrderKind.Warehouse,
+            "90500");
         var values = new Dictionary<string, ReadValue> { ["Name"] = new(name, "test", 1), ["Country"] = new(country, "test", 2) };
 
         var result = AssignmentResolver.Resolve("10001", [rule], Central, values, new(name, "Weg 1", "12345", "Stadt", country));

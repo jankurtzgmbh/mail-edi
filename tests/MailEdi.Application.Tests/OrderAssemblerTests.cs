@@ -336,13 +336,50 @@ public sealed class OrderAssemblerTests
             Defaults = null,
             MailTextLabels = new Dictionary<string, string> { ["DeliveryGln"] = "GLN:" },
             Items = Source with { Fields = new Dictionary<string, string>() },
-            Rules = [new("Lager", new Dictionary<string, string> { ["DeliveryGln"] = "4000000000006" }, "90500", OrderKind.Warehouse)],
+            Rules = [new("Lager", new Dictionary<string, string> { ["DeliveryGln"] = "4000000000006" }, OrderKind.Warehouse, "90500")],
         };
 
         var (order, read) = Assemble(profile, "GLN: 4000000000006", ("order.csv", "Artikel;Menge\nA-1;2\n"));
 
         order.ShouldNotBeNull();
         order.Assignment.DeliveryNumber.ShouldBe("90500");
+        read.Issues.Where(i => i.Subject != OrderFields.OrderNumber).ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void WarehouseRuleWithoutNumberNeedsNoDeliveryData()
+    {
+        var profile = Profile with
+        {
+            Defaults = null,
+            MailTextLabels = new Dictionary<string, string> { ["DeliveryGln"] = "GLN:" },
+            Items = Source with { Fields = new Dictionary<string, string>() },
+            Rules = [new("Lager", new Dictionary<string, string> { ["DeliveryGln"] = "4000000000006" }, OrderKind.Warehouse, CustomerNumber: "10002")],
+        };
+
+        var (order, read) = Assemble(profile, "GLN: 4000000000006", ("order.csv", "Artikel;Menge\nA-1;2\n"));
+
+        order.ShouldNotBeNull();
+        order.Assignment.ShouldBe(new Assignment("10002", null, OrderKind.Warehouse, "Lager"));
+        read.Issues.Where(i => i.Subject != OrderFields.OrderNumber).ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void DefaultWarehouseProfileNeedsNoDeliveryData()
+    {
+        var profile = Profile with
+        {
+            Defaults = null,
+            MailTextLabels = new Dictionary<string, string>(),
+            Items = Source with { Fields = new Dictionary<string, string>() },
+            Rules = [],
+            DefaultWarehouse = true,
+        };
+
+        var (order, read) = Assemble(profile, "", ("order.csv", "Artikel;Menge\nA-1;2\n"));
+
+        order.ShouldNotBeNull();
+        order.Assignment.ShouldBe(new Assignment(profile.CustomerNumber, null, OrderKind.Warehouse, null));
         read.Issues.Where(i => i.Subject != OrderFields.OrderNumber).ShouldBeEmpty();
     }
 
@@ -545,7 +582,7 @@ public sealed class OrderAssemblerTests
         var profile = Profile with
         {
             MailTextLabels = new Dictionary<string, string> { [OrderFields.Country] = "Land:" },
-            Rules = [new("Inland", new Dictionary<string, string> { [OrderFields.Country] = "DE" }, "90500", OrderKind.Warehouse)],
+            Rules = [new("Inland", new Dictionary<string, string> { [OrderFields.Country] = "DE" }, OrderKind.Warehouse, "90500")],
         };
 
         var (order, _) = Assemble(profile, "Land: Deutschland", ("order.csv", Csv));

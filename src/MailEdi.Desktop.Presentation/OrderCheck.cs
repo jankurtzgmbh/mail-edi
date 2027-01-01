@@ -139,7 +139,12 @@ public sealed class OrderCheck(Configuration configuration, IDocumentReader docu
         rows.Add(FromMail(OrderFields.OrderNumber));
         rows.Add(string.IsNullOrEmpty(assignment.CustomerNumber) && profile.CustomerGln is not null
             ? Fixed("CustomerGln", profile.CustomerGln, DesktopTexts.Get("Origin_Profile"))
-            : Fixed("CustomerNumber", assignment.CustomerNumber, DesktopTexts.Get("Origin_Profile")));
+            : Fixed(
+                "CustomerNumber",
+                assignment.CustomerNumber,
+                profile.Rules.Any(r => r.Name == assignment.Rule && r.CustomerNumber is not null)
+                    ? DesktopTexts.Format("Origin_Rule", assignment.Rule!)
+                    : DesktopTexts.Get("Origin_Profile")));
         rows.Add(FromMail(OrderFields.Name));
         rows.Add(FromMail(OrderFields.Street));
         rows.Add(FromMail(OrderFields.PostCode));
@@ -157,11 +162,13 @@ public sealed class OrderCheck(Configuration configuration, IDocumentReader docu
         rows.Add(country);
         rows.Add(Fixed(
             OrderFields.DeliveryNumber,
-            assignment.DeliveryNumber,
+            assignment is { Kind: OrderKind.Warehouse, DeliveryNumber: null }
+                ? DesktopTexts.Get("Value_DefaultWarehouse")
+                : assignment.DeliveryNumber,
             // The central rule reports the country code as its name.
             profile.Rules.Any(r => r.Name == assignment.Rule)
                 ? DesktopTexts.Format("Origin_Rule", assignment.Rule!)
-                : DesktopTexts.Get(profile.DeliveryNumber is null ? "Origin_Central" : "Origin_Profile")));
+                : DesktopTexts.Get(profile.DeliveryNumber is null && !profile.DefaultWarehouse ? "Origin_Central" : "Origin_Profile")));
         rows.Add(FromMail(OrderFields.OrderDate));
         rows.Add(FromMail(OrderFields.Phone));
         rows.Add(FromMail(OrderFields.Mail));
