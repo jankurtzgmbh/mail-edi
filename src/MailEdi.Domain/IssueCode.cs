@@ -39,4 +39,6 @@ public enum IssueCode
     RowAfterTableEnd,
     OrderNumberIncomplete,
     AddressBlockUnclear,
+    Shop,
+    ShopUnclear,
 }

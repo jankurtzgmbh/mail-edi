@@ -68,7 +68,7 @@ public sealed class PdfAddressBlockTests
     {
         var (lines, _, _) = Read(
             ["Erika Beispiel", "Weg 1", "12345 Stadt"],
-            Row(20, ("Nr", 50), ("Menge", 400)),
+            Row(20, ("Nr", 50), ("Artikel", 200), ("Menge", 400)),
             Row(21, ("X-1", 50), ("4", 400)));
 
         lines.ShouldHaveSingleItem().ItemNumber.ShouldBeEmpty();
@@ -79,13 +79,53 @@ public sealed class PdfAddressBlockTests
     {
         var (lines, _, issues) = Read(
             ["Erika Beispiel", "Weg 1", "12345 Stadt"],
-            Row(20, ("Nr", 50), ("Menge", 400)),
+            Row(20, ("Nr", 50), ("Artikel", 200), ("Menge", 400)),
             Row(21, ("X-1", 50), ("4", 400)),
             Row(22, ("Herstellernummer: 499001", 200)),
             Row(23, ("Herstellernummer: 499002", 200)));
 
         lines.ShouldHaveSingleItem().ItemNumber.ShouldBeEmpty();
         issues.ShouldContain(new Issue(IssueCode.RowUnclear, "499001, 499002"));
+    }
+
+    [Theory]
+    [InlineData("SHOP-A.EXAMPLE", "A")]
+    [InlineData("shop-b.example", "B")]
+    public void TheShopBelowThePositionsIsNotedAndEndsTheTable(string footer, string code)
+    {
+        var (lines, issues) = ReadWithShops(Row(23, (footer, 50)), Row(24, ("Bank", 50), ("Telefon 1", 400)));
+
+        lines.ShouldHaveSingleItem().ItemNumber.ShouldBe("499001");
+        issues.ShouldHaveSingleItem().ShouldBe(new Issue(IssueCode.Shop, code));
+    }
+
+    [Theory]
+    [InlineData("SHOP-C.EXAMPLE", "SHOP-C.EXAMPLE", "A, B")]
+    [InlineData("SHOP-A.EXAMPLE", "SHOP-B.EXAMPLE", "A, B")]
+    public void AnUnknownOrSecondShopIsNotGuessed(string first, string second, string subject)
+    {
+        var (_, issues) = ReadWithShops(Row(23, (first, 50)), Row(24, (second, 50)));
+
+        issues.ShouldContain(new Issue(IssueCode.ShopUnclear, subject));
+    }
+
+    private static (IReadOnlyList<OrderLine> Lines, List<Issue> Issues) ReadWithShops(params PdfLine[] footer)
+    {
+        var source = Source with
+        {
+            AddressBlock = null,
+            EndOfTable = null,
+            Shops = new Dictionary<string, string> { ["SHOP-A.EXAMPLE"] = "A", ["SHOP-B.EXAMPLE"] = "B" },
+        };
+        var issues = new List<Issue>();
+        PdfLine[] table =
+        [
+            Row(20, ("Nr", 50), ("Artikel", 200), ("Menge", 400)),
+            Row(21, ("X-1", 50), ("4", 400)),
+            Row(22, ("Herstellernummer: 499001", 200)),
+        ];
+        var lines = PdfContentReader.Read("note.pdf", [.. table, .. footer], source, [], issues);
+        return (lines, issues);
     }
 
     private static (IReadOnlyList<OrderLine> Lines, Dictionary<string, ReadValue> Values, List<Issue> Issues) Read(

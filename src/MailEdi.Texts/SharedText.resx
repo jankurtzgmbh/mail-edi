@@ -60,4 +60,6 @@
   <data name="Issue_OrderNumberIncomplete" xml:space="preserve"><value>Bestellnummer steht nicht in jeder Zeile: {0}</value></data>
   <data name="Issue_AttachmentNotRead" xml:space="preserve"><value>Die Positionen kommen aus dem Mailtext, dieser Anhang wurde nicht gelesen: {0}</value></data>
   <data name="Issue_AddressBlockUnclear" xml:space="preserve"><value>Lieferanschrift im PDF nicht eindeutig lesbar, Block nach: {0}</value></data>
+  <data name="Issue_Shop" xml:space="preserve"><value>Shop: {0}</value></data>
+  <data name="Issue_ShopUnclear" xml:space="preserve"><value>Shop unterhalb der Positionen nicht eindeutig erkannt: {0}</value></data>
 </root>

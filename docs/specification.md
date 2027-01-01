@@ -107,6 +107,8 @@ A PDF may state the delivery address without labels, like the address field of a
 
 Where the item column holds the partner's own number, `items.itemNumberLabel` names the label in front of the ERP item number below a position. A position without such a number, or with two different ones, holds the order.
 
+Where a partner runs several shops and names the shop on a line of its own below the positions, `items.shops` maps that whole line to a short code, for example `"SHOP.EXAMPLE": "S"`. The code is a note on the order; the order number stays as the partner wrote it. The line also ends the table. No known shop line, or two different ones, holds the order.
+
 A mail with its positions in the text may carry files that are not read, for example delivery notes. The profile names them (`items.ignoredAttachments`, for example `*.pdf`); any other file still holds the order.
 
 A name stated as first and last name (`FirstName`, `LastName`) and a house number beside the street (`HouseNumber`) are joined to `Name` and `Street`. A missing part is a note; a contradictory one leaves the whole field empty.

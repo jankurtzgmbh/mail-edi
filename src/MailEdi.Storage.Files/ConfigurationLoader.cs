@@ -111,8 +111,10 @@ public static class ConfigurationLoader
             : profile.Reads(OrderFields.HouseNumber) && !profile.Reads(OrderFields.Street) ? "HouseNumber needs Street"
             : profile.Items.EndOfTable is { } end && string.IsNullOrWhiteSpace(end) ? "empty end of table"
             : profile.Items.ItemNumberLabel is { } label && string.IsNullOrWhiteSpace(label) ? "empty item number label"
-            : profile.Items.InMailText && (profile.Items.ItemNumberLabel ?? (object?)profile.Items.AddressBlock) is not null
-                ? "itemNumberLabel and addressBlock apply to a PDF attachment only"
+            : profile.Items.InMailText && (profile.Items.ItemNumberLabel ?? (object?)profile.Items.AddressBlock ?? profile.Items.Shops) is not null
+                ? "itemNumberLabel, addressBlock and shops apply to a PDF attachment only"
+            : profile.Items.Shops?.Any(s => string.IsNullOrWhiteSpace(s.Key) || string.IsNullOrWhiteSpace(s.Value)) == true
+                ? "empty entry in shops"
             : profile.Items.AddressBlock is { } address && (string.IsNullOrWhiteSpace(address.After)
                 || !IsPattern(address.PostCodePattern)) ? "addressBlock needs the start of the line above and a valid postcode pattern"
             : profile.Rules.Any(r => r.Conditions.Count == 0) ? "rule without condition"
