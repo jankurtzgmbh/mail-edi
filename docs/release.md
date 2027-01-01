@@ -14,7 +14,22 @@ A wrong release is corrected by a new version; a tag is never moved. A run of th
 
 ## Setting up signing (once)
 
-Signing uses Azure Artifact Signing. The names below are the ones the workflow expects.
+Signing uses Azure Artifact Signing. A script does the whole setup. It takes the signing account and the validated identity from an existing certificate profile of the same publisher (parameter `-ReferenceProfile`), so no ids have to be looked up. It needs the right to create app registrations and role assignments in Azure and administrator rights on the repository.
+
+1. Open [Azure Cloud Shell](https://shell.azure.com) and choose PowerShell. It has the Azure CLI and the GitHub CLI and is already signed in to Azure.
+2. Run:
+
+   ```powershell
+   irm https://raw.githubusercontent.com/jankurtzgmbh/mail-edi/main/tools/setup-signing.ps1 -OutFile setup-signing.ps1; ./setup-signing.ps1
+   ```
+
+3. Sign in to GitHub with the code the script shows, check its summary and confirm with `j`.
+
+Running it again only adds what is missing. Then run the workflow `Release` by hand once as a test.
+
+### By hand instead
+
+The same steps without the script; the names are the ones the workflow expects.
 
 **Azure portal**
 
@@ -31,6 +46,4 @@ Signing uses Azure Artifact Signing. The names below are the ones the workflow e
 **GitHub, repository settings**
 
 1. *Environments* > new environment `signing`: required reviewer, deployment only for tags `v*` and the branch `main`.
-2. *Secrets and variables* > *Actions* > *Variables*: `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID`, `SIGNING_ACCOUNT_NAME`.
-
-Then run the workflow `Release` by hand once as a test.
+2. In that environment, add the variables `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID`, `SIGNING_ACCOUNT_NAME`.
