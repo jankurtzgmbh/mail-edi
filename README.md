@@ -6,6 +6,8 @@ Early development. The command line turns an example mail (values in the mail te
 
 - [Specification](docs/specification.md)
 - [Windows service](docs/windows-service.md)
+- [Releases and signing](docs/release.md)
+- [Changelog](CHANGELOG.md)
 - [Architecture decisions](docs/adr/)
 - [Real-data check](docs/real-data-check.md)
 
