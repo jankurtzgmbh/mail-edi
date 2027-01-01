@@ -51,18 +51,41 @@ public static class MailTextItemReader
             .Where(a => !IsHarmless(a.FileName) && !IsIgnored(a.FileName, source))
             .Select(a => new Issue(IssueCode.AttachmentNotRead, a.FileName)));
 
-        var positions = new PositionSigns(itemPattern);
         var texts = mail.TextBody.ReplaceLineEndings("\n").Split('\n');
         if (source.MailTextBlock is { } block)
         {
-            return ReadBlocks(texts, block, source.EndOfTable, positions, labels, orderNumber, issues);
+            return ReadBlocks(texts, block, source.EndOfTable, new PositionSigns(itemPattern), labels, orderNumber, issues);
         }
 
-        var line = Expression(source.MailTextLine!);
+        return ReadLines(
+            "mail text",
+            texts.Select((text, index) => (text, index + 1)),
+            source with { PdfLine = null },
+            itemPattern,
+            labels,
+            null,
+            issues);
+    }
+
+    /// <summary>
+    /// The order lines among the given lines, by the template of the profile for a line of the mail text or of a PDF.
+    /// The order number may look like an item number and stand in a heading.
+    /// </summary>
+    internal static IReadOnlyList<OrderLine> ReadLines(
+        string sourceName,
+        IEnumerable<(string Text, int Number)> texts,
+        ItemSource source,
+        string itemPattern,
+        IReadOnlyCollection<string> labels,
+        string? orderNumber,
+        List<Issue> issues)
+    {
+        var positions = new PositionSigns(itemPattern);
+        var line = Expression((source.PdfLine ?? source.MailTextLine)!);
         var lines = new List<OrderLine>();
-        for (var i = 0; i < texts.Length; i++)
+        foreach (var (raw, number) in texts)
         {
-            var text = texts[i].Trim();
+            var text = raw.Trim();
             if (source.EndOfTable is { } end && text.StartsWith(end, StringComparison.OrdinalIgnoreCase))
             {
                 break;
@@ -74,13 +97,13 @@ public static class MailTextItemReader
             {
                 var count = TableReader.Quantity(match.Groups["quantity"].Value, issues);
 
-                lines.Add(new(match.Groups["item"].Value, count, "mail text", i + 1));
+                lines.Add(new(match.Groups["item"].Value, count, sourceName, number));
                 if (match.Groups[Wildcard].Captures.Any(c => positions.In(c.Value)))
                 {
                     issues.Add(new(IssueCode.RowUnclear, text));
                 }
             }
-            else if (!isLabel && positions.In(text))
+            else if (!isLabel && positions.In(Without(text, orderNumber)))
             {
                 issues.Add(new(IssueCode.RowUnclear, text));
             }

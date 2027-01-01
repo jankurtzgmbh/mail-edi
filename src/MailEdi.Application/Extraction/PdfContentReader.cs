@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using MailEdi.Application.Documents;
 using MailEdi.Application.Profiles;
 using MailEdi.Domain;
@@ -10,12 +11,16 @@ public static class PdfContentReader
     // Text starting this close to the left edge of a column header belongs to that column.
     private const double LeftAlignTolerance = 3;
 
+    private static readonly Regex TelephoneLine = new(
+        @"^\+?[\d ()/-]{7,}$", RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
+
     public static IReadOnlyList<OrderLine> Read(
         string fileName,
         IReadOnlyList<PdfLine> pdf,
         ItemSource source,
         Dictionary<string, ReadValue> values,
-        List<Issue> issues)
+        List<Issue> issues,
+        string? itemPattern = null)
     {
         ArgumentNullException.ThrowIfNull(pdf);
         ArgumentNullException.ThrowIfNull(source);
@@ -28,6 +33,18 @@ public static class PdfContentReader
         if (source.Shops is { } shops)
         {
             NoteShop(pdf, shops, issues);
+        }
+
+        if (source.PdfLine is not null)
+        {
+            return MailTextItemReader.ReadLines(
+                fileName,
+                pdf.Select(l => (string.Join(' ', Texts(l)), l.Number)),
+                source,
+                itemPattern ?? throw new InvalidOperationException("pdfLine needs an item number pattern."),
+                [.. source.Labels?.Values ?? []],
+                values.GetValueOrDefault(OrderFields.OrderNumber)?.Value,
+                issues);
         }
 
         var table = Table(pdf, source, issues);
@@ -147,12 +164,19 @@ public static class PdfContentReader
                 break;
             }
 
+            // A mail address or a telephone number below the address ends it.
+            var text = string.Join(' ', segments.Select(s => s.Text));
+            if (text.Contains('@', StringComparison.Ordinal) || TelephoneLine.IsMatch(text))
+            {
+                break;
+            }
+
             if (Math.Abs(segments[0].Left - start.Left) > LeftAlignTolerance)
             {
                 return [];
             }
 
-            block.Add((string.Join(' ', segments.Select(s => s.Text)), line.Number));
+            block.Add((text, line.Number));
             previous = place;
         }
 
