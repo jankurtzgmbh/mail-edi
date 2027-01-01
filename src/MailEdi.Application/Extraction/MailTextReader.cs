@@ -1,3 +1,4 @@
+using MailEdi.Application.Profiles;
 using MailEdi.Domain;
 
 namespace MailEdi.Application.Extraction;
@@ -5,6 +6,44 @@ namespace MailEdi.Application.Extraction;
 /// <summary>Reads "Label: value" lines of the mail text. Two different values for one label are ambiguous.</summary>
 public static class MailTextReader
 {
+    // One more than an address has, so that a longer block is recognised as unclear.
+    private const int MostAddressLines = 5;
+
+    /// <summary>
+    /// The address below the one line that starts with <see cref="AddressBlock.After"/>: the lines up to the next
+    /// label of the partner or mail address, or one line with the parts separated by commas.
+    /// </summary>
+    public static void ReadAddressBlock(
+        string text,
+        AddressBlock address,
+        IReadOnlyCollection<string> labels,
+        Dictionary<string, ReadValue> values,
+        List<Issue> issues)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        ArgumentNullException.ThrowIfNull(address);
+        ArgumentNullException.ThrowIfNull(labels);
+        var lines = text.ReplaceLineEndings("\n").Split('\n')
+            .Select((line, index) => (Text: line.Trim(), Line: index + 1))
+            .Where(l => l.Text.Length > 0)
+            .ToList();
+        var anchors = lines.Where(l => l.Text.StartsWith(address.After, StringComparison.OrdinalIgnoreCase)).ToList();
+        var block = anchors.Count != 1
+            ? []
+            : lines.SkipWhile(l => l.Line <= anchors[0].Line)
+                .TakeWhile(l => !l.Text.Contains('@', StringComparison.Ordinal)
+                    && !labels.Any(label => l.Text.StartsWith(label, StringComparison.OrdinalIgnoreCase)))
+                .Take(MostAddressLines)
+                .ToList();
+        if (block.Count == 1)
+        {
+            var line = block[0].Line;
+            block = [.. block[0].Text.Split(',', StringSplitOptions.TrimEntries).Select(part => (part, line))];
+        }
+
+        AddressLines.Take(block, address, "mail text", values, issues);
+    }
+
     public static void Read(
         string text,
         IReadOnlyDictionary<string, string> labels,

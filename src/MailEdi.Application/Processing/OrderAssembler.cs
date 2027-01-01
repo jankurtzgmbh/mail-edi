@@ -25,7 +25,7 @@ public static class OrderAssembler
         @"^\s*([A-Za-z]{1,3})\s*-?\s*(?=[0-9])", RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
 
     // As partners write dates, day before month.
-    private static readonly string[] DateFormats = ["d.M.yyyy", "d.M.yy", "yyyy-MM-dd"];
+    private static readonly string[] DateFormats = ["d.M.yyyy", "d.M.yy", "yyyy-MM-dd", "yyyy'/'MM'/'dd"];
 
     public static (Order? Order, Extraction.Extraction Read) Assemble(
         InboundMail mail,
@@ -40,8 +40,19 @@ public static class OrderAssembler
         var values = new Dictionary<string, ReadValue>(StringComparer.Ordinal);
         var issues = new List<Issue>();
         MailTextReader.Read(mail.TextBody, profile.MailTextLabels, values, issues);
+        if (profile.MailTextAddressBlock is { } address)
+        {
+            MailTextReader.ReadAddressBlock(mail.TextBody, address, [.. profile.MailTextLabels.Values], values, issues);
+        }
+
         var lines = !profile.Items.InMailText
-            ? AttachmentReader.Read(mail.Attachments, profile.Items, documents, values, issues)
+            ? AttachmentReader.Read(
+                mail.Attachments,
+                profile.Items,
+                documents,
+                values,
+                issues,
+                profile.Items.PdfLine is null ? null : configuration.ItemPattern(profile.Items.Identifier))
             : MailTextItemReader.Read(
                 mail,
                 profile.Items,
@@ -50,6 +61,10 @@ public static class OrderAssembler
                 values.GetValueOrDefault(OrderFields.OrderNumber)?.Value,
                 issues);
         JoinParts(profile, values, issues);
+        if (profile.Items.ItemNumberMatch is { } match)
+        {
+            lines = TakeItemNumbers(lines, match, issues);
+        }
 
         CheckItemNumbers(lines, profile.Items.Identifier, configuration.ItemNumberPattern, issues);
         issues.AddRange(lines
@@ -76,8 +91,10 @@ public static class OrderAssembler
             Value(OrderFields.PostCode),
             Value(OrderFields.City),
             country ?? "");
-        var result = AssignmentResolver.Resolve(
-            profile.CustomerNumber, profile.Rules, configuration.DeliveryRules, ForRules(values, country), shipTo);
+        var result = profile.DeliveryNumber is { } fixedNumber
+            ? new(new(profile.CustomerNumber, fixedNumber, OrderKind.Warehouse, null), null)
+            : AssignmentResolver.Resolve(
+                profile.CustomerNumber, profile.Rules, configuration.DeliveryRules, ForRules(values, country), shipTo);
         if (result.Issue is not null)
         {
             issues.Add(result.Issue);
@@ -89,7 +106,6 @@ public static class OrderAssembler
         {
             issues.RemoveAll(i => i.Code == IssueCode.ValueMissing && AddressFields.Contains(i.Subject));
         }
-
         else
         {
             NoteMissingContact(profile, values, issues);
@@ -120,6 +136,27 @@ public static class OrderAssembler
             .Where(fields => fields.Any(profile.Reads)
                 && !fields.Any(f => values.ContainsKey(f) || issues.Any(i => i.Concerns(f))))
             .Select(fields => new Issue(IssueCode.ContactMissing, fields.First(profile.Reads))));
+    }
+
+    // A cell that does not have the expected shape holds the order: its number must not be guessed.
+    private static List<OrderLine> TakeItemNumbers(IReadOnlyList<OrderLine> lines, string pattern, List<Issue> issues)
+    {
+        var expression = new Regex($"^(?:{pattern})$", RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
+        return lines.Select(line =>
+        {
+            var match = expression.Match(line.ItemNumber);
+            if (match.Success && match.Groups[1].Value.Length > 0)
+            {
+                return line with { ItemNumber = match.Groups[1].Value };
+            }
+
+            if (line.ItemNumber.Length > 0)
+            {
+                issues.Add(new(IssueCode.RowUnclear, line.ItemNumber));
+            }
+
+            return line;
+        }).ToList();
     }
 
     private static void JoinParts(PartnerProfile profile, Dictionary<string, ReadValue> values, List<Issue> issues)

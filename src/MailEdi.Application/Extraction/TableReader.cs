@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.RegularExpressions;
 using MailEdi.Application.Documents;
 using MailEdi.Application.Profiles;
 using MailEdi.Domain;
@@ -99,16 +100,24 @@ public static class TableReader
         return lines;
     }
 
-    /// <summary>A whole number above zero; otherwise null with a note.</summary>
+    // A whole number, also with zero decimals or a unit for pieces behind it: "2", "2,00", "2 Stück", "1,00 St.".
+    private static readonly Regex Pieces = new(
+        @"^([0-9]+)(?:,0+)?(?:\s*(?:Stück|Stk\.?|St\.|pcs))?$",
+        RegexOptions.CultureInvariant | RegexOptions.IgnoreCase,
+        TimeSpan.FromSeconds(1));
+
+    /// <summary>A whole number of pieces above zero; otherwise null with a note.</summary>
     internal static int? Quantity(string text, List<Issue> issues)
     {
-        if (int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out var number) && number > 0)
+        var match = Pieces.Match(text);
+        var digits = match.Success ? match.Groups[1].Value : text;
+        if (int.TryParse(digits, NumberStyles.None, CultureInfo.InvariantCulture, out var number) && number > 0)
         {
             return number;
         }
 
         // Digits only, but too many for a number: swapped columns, so the order must not pass as if it had no quantity.
-        var tooLarge = text.Length > 0 && text.All(char.IsAsciiDigit) && text.Any(c => c != '0');
+        var tooLarge = digits.Length > 0 && digits.All(char.IsAsciiDigit) && digits.Any(c => c != '0');
         issues.Add(new(tooLarge ? IssueCode.QuantityTooLarge : IssueCode.QuantityInvalid, text));
         return null;
     }
