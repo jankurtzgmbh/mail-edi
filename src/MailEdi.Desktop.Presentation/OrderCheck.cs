@@ -138,7 +138,7 @@ public sealed class OrderCheck(Configuration configuration, IDocumentReader docu
             // The central rule reports the country code as its name.
             profile.Rules.Any(r => r.Name == assignment.Rule)
                 ? DesktopTexts.Format("Origin_Rule", assignment.Rule!)
-                : DesktopTexts.Get("Origin_Central")));
+                : DesktopTexts.Get(profile.DeliveryNumber is null ? "Origin_Central" : "Origin_Profile")));
         rows.Add(FromMail(OrderFields.OrderDate));
         rows.Add(FromMail(OrderFields.Phone));
         rows.Add(FromMail(OrderFields.Mail));

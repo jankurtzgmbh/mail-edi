@@ -8,6 +8,8 @@ namespace MailEdi.Application.Profiles;
 /// ERP system for this partner, <paramref name="InvoicingPartyNumber"/> the partner who gets the invoice.
 /// <paramref name="CustomerGln"/> identifies the customer by GLN; <paramref name="CustomerNumber"/> may then be empty.
 /// <paramref name="ShippingMethod"/> applies if a mail names none.
+/// <paramref name="DeliveryNumber"/> is for a partner whose orders state no delivery address: every order goes to this
+/// recipient the ERP system knows.
 /// </summary>
 public sealed record PartnerProfile(
     string Id,
@@ -24,7 +26,8 @@ public sealed record PartnerProfile(
     string? InvoicingPartyNumber = null,
     string? CustomerGln = null,
     string? InvoicingPartyGln = null,
-    string? ShippingMethod = null)
+    string? ShippingMethod = null,
+    string? DeliveryNumber = null)
 {
     /// <summary>
     /// An order without a single item, with an empty mandatory field, with a doubtful order line, an implausible

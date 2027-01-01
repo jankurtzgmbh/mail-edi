@@ -111,6 +111,14 @@ public static class ConfigurationLoader
             : profile.Reads(OrderFields.HouseNumber) && !profile.Reads(OrderFields.Street) ? "HouseNumber needs Street"
             : profile.Items.EndOfTable is { } end && string.IsNullOrWhiteSpace(end) ? "empty end of table"
             : profile.Items.ItemNumberLabel is { } label && string.IsNullOrWhiteSpace(label) ? "empty item number label"
+            : profile.Items.ItemNumberMatch is { } match && (!IsPattern(match) || new Regex(match).GetGroupNumbers().Length < 2)
+                ? "itemNumberMatch needs a regular expression with a group"
+            : profile.Items.InMailText && profile.Items.ItemNumberMatch is not null ? "itemNumberMatch applies to an attachment only"
+            : profile.DeliveryNumber is { } fixedNumber && (string.IsNullOrWhiteSpace(fixedNumber) || profile.Rules.Count > 0
+                || AddressFieldNames.Any(field => profile.Reads(field) || profile.Defaults?.ContainsKey(field) == true))
+                ? "deliveryNumber is for orders without a delivery address: no rules and no address fields"
+            : profile.Items.PositionColumn is { } positions && (string.IsNullOrWhiteSpace(positions) || profile.Items.InMailText)
+                ? "positionColumn applies to a PDF attachment only and needs a name"
             : profile.Items.InMailText && (profile.Items.ItemNumberLabel ?? (object?)profile.Items.AddressBlock ?? profile.Items.Shops) is not null
                 ? "itemNumberLabel, addressBlock and shops apply to a PDF attachment only"
             : profile.Items.Shops?.Any(s => string.IsNullOrWhiteSpace(s.Key) || string.IsNullOrWhiteSpace(s.Value)) == true
@@ -167,6 +175,12 @@ public static class ConfigurationLoader
             throw new ConfigurationException($"{path}: a rule uses a field that the profile does not read: {unread}");
         }
     }
+
+    private static readonly string[] AddressFieldNames =
+    [
+        OrderFields.Name, OrderFields.FirstName, OrderFields.Street, OrderFields.HouseNumber, OrderFields.PostCode,
+        OrderFields.City, OrderFields.Country,
+    ];
 
     private static readonly string[] KnownFields =
     [

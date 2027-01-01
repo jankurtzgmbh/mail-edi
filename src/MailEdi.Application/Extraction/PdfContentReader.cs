@@ -43,6 +43,11 @@ public static class PdfContentReader
             return [];
         }
 
+        if (source.PositionColumn is { } positions && !table[0].Cells.Contains(positions, StringComparer.OrdinalIgnoreCase))
+        {
+            issues.Add(new(IssueCode.ColumnMissing, positions));
+        }
+
         return TableReader.Read(fileName, table, source, values, issues);
     }
 
@@ -324,8 +329,12 @@ public static class PdfContentReader
         var item = cells[names.FindIndex(n => string.Equals(n, source.ItemNumberColumn, StringComparison.OrdinalIgnoreCase))];
         var quantity = cells[names.FindIndex(n => string.Equals(n, source.QuantityColumn, StringComparison.OrdinalIgnoreCase))];
 
-        // Neither item nor quantity: a description that runs over several lines.
-        if (item.Length == 0 && quantity.Length == 0)
+        var positionColumn = source.PositionColumn is { } column
+            ? names.FindIndex(n => string.Equals(n, column, StringComparison.OrdinalIgnoreCase))
+            : -1;
+
+        // Neither item nor quantity, or no position number and no quantity: a description over several lines.
+        if (quantity.Length == 0 && (item.Length == 0 || (positionColumn >= 0 && cells[positionColumn].Length == 0)))
         {
             return false;
         }
