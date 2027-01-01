@@ -270,7 +270,7 @@ internal sealed class MainForm : Form
 
     private IEnumerable<Place> Places() => _view is null
         ? []
-        : _view.Fields.Select(f => f.Place)
+        : _view.Fields.SelectMany(f => f.FurtherPlaces.Prepend(f.Place))
             .Concat(_view.Items.SelectMany(i => new[] { i.Place, i.QuantityPlace }))
             .OfType<Place>();
 
@@ -351,7 +351,7 @@ internal sealed class MainForm : Form
         {
             var row = grid.Rows.Cast<DataGridViewRow>().FirstOrDefault(r => r.Tag switch
             {
-                FieldRow field => field.Place == place,
+                FieldRow field => field.Place == place || field.FurtherPlaces.Contains(place),
                 ItemRow item => item.Place == place || item.QuantityPlace == place,
                 _ => false,
             });

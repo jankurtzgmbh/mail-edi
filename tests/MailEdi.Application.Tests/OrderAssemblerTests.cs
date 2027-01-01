@@ -623,7 +623,7 @@ public sealed class OrderAssemblerTests
         order.ShouldNotBeNull();
         order.ShipTo.Name.ShouldBe("Erika Beispiel");
         order.ShipTo.Street.ShouldBe("Beispielweg 5");
-        order.Lines.ShouldHaveSingleItem().ShouldBe(new OrderLine("123456", 2, "mail text", 15));
+        order.Lines.ShouldHaveSingleItem().ShouldBe(new OrderLine("123456", 2, "mail text", 15, QuantityLine: 14));
         read.Issues.ShouldBeEmpty();
     }
 

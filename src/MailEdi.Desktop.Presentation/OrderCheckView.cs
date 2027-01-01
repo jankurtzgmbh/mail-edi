@@ -12,7 +12,11 @@ public enum FieldState
 /// <summary>A place in the original: the line <paramref name="Line"/> of the source <paramref name="Source"/>.</summary>
 public sealed record Place(int Source, int Line, string Value);
 
-public sealed record FieldRow(string Field, string Label, string Value, string Origin, FieldState State, Place? Place);
+public sealed record FieldRow(string Field, string Label, string Value, string Origin, FieldState State, Place? Place)
+{
+    /// <summary>The places beside <see cref="Place"/> if the value is joined from several.</summary>
+    public IReadOnlyList<Place> FurtherPlaces { get; init; } = [];
+}
 
 /// <summary>One order line. The item number and the quantity may stand in different lines of the original.</summary>
 public sealed record ItemRow(int Position, string ItemNumber, string Quantity, Place? Place, Place? QuantityPlace);

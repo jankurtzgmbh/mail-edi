@@ -180,7 +180,11 @@ public static class OrderAssembler
             return;
         }
 
-        values[field] = stated[0] with { Value = string.Join(' ', stated.Select(v => v.Value)) };
+        values[field] = stated[0] with
+        {
+            Value = string.Join(' ', stated.Select(v => v.Value)),
+            Parts = stated.Count > 1 ? stated : null,
+        };
     }
 
     // "D-27498" is the postcode 27498, provided the letters name the delivery country.

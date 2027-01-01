@@ -52,7 +52,7 @@ public sealed class OrderCheck(Configuration configuration, IDocumentReader docu
                     line.ItemNumber,
                     quantity,
                     PlaceOf(line.Source, line.ItemLine ?? line.Line, line.ItemNumber),
-                    quantity.Length == 0 ? null : PlaceOf(line.Source, line.Line, quantity));
+                    quantity.Length == 0 ? null : PlaceOf(line.Source, line.QuantityLine ?? line.Line, quantity));
             })
             .ToList();
         var notes = read.Issues.Select(SharedTexts.Issue).ToList();
@@ -117,7 +117,15 @@ public sealed class OrderCheck(Configuration configuration, IDocumentReader docu
             var origin = value.Source == MailText
                 ? DesktopTexts.Format("Origin_Line", DesktopTexts.Get("Source_MailText"), value.Line)
                 : DesktopTexts.Format("Origin_Line", value.Source, value.Line);
-            return new(field, label, value.Value, origin, FieldState.Ok, placeOf(value.Source, value.Line, value.Value));
+            // A joined value does not stand in the original as a whole: each of its parts is marked.
+            var places = (value.Parts ?? [value])
+                .Select(p => placeOf(p.Source, p.Line, p.Value))
+                .OfType<Place>()
+                .ToList();
+            return new(field, label, value.Value, origin, FieldState.Ok, places.FirstOrDefault())
+            {
+                FurtherPlaces = [.. places.Skip(1)],
+            };
         }
 
         FieldRow Fixed(string field, string? value, string origin) => new(
