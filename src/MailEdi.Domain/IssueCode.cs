@@ -45,4 +45,5 @@ public enum IssueCode
     AttachmentWithoutText,
     AttachmentIgnored,
     ScanPage,
+    Commission,
 }

@@ -20,6 +20,10 @@ public static class OrderFields
     public const string LastName = "LastName";
     public const string HouseNumber = "HouseNumber";
 
+    // The end customer a partner orders for. Written into the note only, never used as the recipient.
+    public const string CommissionNumber = "CommissionNumber";
+    public const string CommissionName = "CommissionName";
+
     // Not read from the mail, but the configuration can require them as well.
     public const string DeliveryNumber = "DeliveryNumber";
     public const string ItemNumber = "ItemNumber";
