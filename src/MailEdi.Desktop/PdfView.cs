@@ -51,12 +51,14 @@ internal sealed class PdfView : ScrollableControl
     /// <exception cref="Exception">Windows cannot draw the file (damaged, protected, too large).</exception>
     public async Task ShowAsync(PdfSource document, IReadOnlyList<Place> places, Place? selected)
     {
-        var changed = !ReferenceEquals(document, _document);
+        // Every new reading of the mail brings a new object for the same file. Its pages stay as drawn, so that
+        // a click does not throw the view back to the top.
+        var changed = _document is null || !document.Content.Span.SequenceEqual(_document.Content.Span);
+        _document = document;
         _places = places;
         _selected = selected;
         if (changed)
         {
-            _document = document;
             _drawnWidth = 0;
             Clear();
         }
