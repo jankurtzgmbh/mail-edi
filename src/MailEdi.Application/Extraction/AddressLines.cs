@@ -6,7 +6,7 @@ namespace MailEdi.Application.Extraction;
 
 /// <summary>
 /// An address without labels: name, street, postcode with city and optionally the country. The name may take several
-/// lines; any other shape is not guessed at.
+/// lines; any other shape, such as a second postcode above, is not guessed at.
 /// </summary>
 internal static class AddressLines
 {
@@ -31,6 +31,7 @@ internal static class AddressLines
         // With several lines above, the one taken as the street needs a house number. Without a country line the
         // default of the partner applies, so the postcode must be one of that country.
         if (!postAndCity.Success
+            || block.Take(postLine).Any(l => PostAndCity.IsMatch(l.Text))
             || (postLine > 2 && !block[postLine - 1].Text.Any(char.IsAsciiDigit))
             || (!hasCountry && !Regex.IsMatch(post, $"^(?:{address.PostCodePattern})$", RegexOptions.CultureInvariant, Timeout)))
         {

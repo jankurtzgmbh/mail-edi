@@ -6,8 +6,8 @@ namespace MailEdi.Application.Extraction;
 /// <summary>Reads "Label: value" lines of the mail text. Two different values for one label are ambiguous.</summary>
 public static class MailTextReader
 {
-    // One more than an address has, so that a longer block is recognised as unclear.
-    private const int MostAddressLines = 5;
+    // A name over several lines, street, postcode with city and the country. A longer block is not an address.
+    private const int MostAddressLines = 8;
 
     /// <summary>
     /// The address below the one line that starts with <see cref="AddressBlock.After"/>: the lines up to the next
@@ -33,8 +33,15 @@ public static class MailTextReader
             : lines.SkipWhile(l => l.Line <= anchors[0].Line)
                 .TakeWhile(l => !l.Text.Contains('@', StringComparison.Ordinal)
                     && !labels.Any(label => l.Text.StartsWith(label, StringComparison.OrdinalIgnoreCase)))
-                .Take(MostAddressLines)
+                .Take(MostAddressLines + 1)
                 .ToList();
+
+        // Cutting a long block short could leave off the country, so none of it is read.
+        if (block.Count > MostAddressLines)
+        {
+            block = [];
+        }
+
         if (block.Count == 1)
         {
             var line = block[0].Line;
