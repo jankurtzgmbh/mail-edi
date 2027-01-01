@@ -82,6 +82,36 @@ public sealed class InstallerTests : IDisposable
         Directory.Exists(Path.Combine(Paths.Data, "trial")).ShouldBeTrue();
     }
 
+    [Fact]
+    public async Task AWebAddressTakesItsCertificateIntoTheStoreAndKeepsItOnAnUpdate()
+    {
+        var request = Request(Source) with { Import = "https://erp.example.com/edi/in/" };
+        await InstallAsync(request with { ImportCertificate = new("erp.pfx", "secret") });
+        var token = TestContext.Current.CancellationToken;
+        (await ServiceSettingsLoader.LoadAsync(Paths.Configuration, token)).ImportCertificate.ShouldBe(FakeMachine.ErpThumbprint);
+        _machine.Commands.ShouldContain(@"icacls.exe erp-key-file /grant NT SERVICE\MailEDI:R");
+        _machine.Commands.Clear();
+
+        await InstallAsync(request);
+
+        var settings = await ServiceSettingsLoader.LoadAsync(Paths.Configuration, token);
+        settings.Import.ShouldBe("https://erp.example.com/edi/in/");
+        settings.ImportCertificate.ShouldBe(FakeMachine.ErpThumbprint);
+        _machine.Commands.ShouldContain(@"icacls.exe erp-key-file /grant NT SERVICE\MailEDI:R");
+    }
+
+    [Theory]
+    [InlineData("http://erp.example.com/in/", true)]
+    [InlineData("https://erp.example.com/in/", false)]
+    public async Task AWebAddressNeedsHttpsAndACertificate(string address, bool certificate)
+    {
+        var request = Request(Source) with { Import = address, ImportCertificate = certificate ? new("erp.pfx", "x") : null };
+
+        await Should.ThrowAsync<SetupException>(() => InstallAsync(request));
+
+        _machine.Commands.ShouldBeEmpty();
+    }
+
     [Theory]
     [InlineData("same")]
     [InlineData("relative")]
@@ -164,6 +194,18 @@ public sealed class InstallerTests : IDisposable
         public void StopService(string name) => Stopped = true;
 
         public void Run(string program, params string[] arguments) => Commands.Add($"{program} {string.Join(' ', arguments)}");
+
+        public const string ErpThumbprint = "2222222222222222222222222222222222222222";
+
+        private static MachineCertificate Erp => new(ErpThumbprint, new byte[] { 2 }, "erp-key-file", false);
+
+        public void CheckCertificateFile(CertificateFile file)
+        {
+        }
+
+        public MachineCertificate ImportCertificate(CertificateFile file) => Erp;
+
+        public MachineCertificate? FindCertificate(string thumbprint) => thumbprint == ErpThumbprint ? Erp : null;
 
         public MachineCertificate EnsureCertificate(string? thumbprint)
         {

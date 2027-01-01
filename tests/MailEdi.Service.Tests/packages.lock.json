@@ -495,6 +495,12 @@
           "MailEdi.Domain": "[0.0.0-dev, )"
         }
       },
+      "mailedi.delivery.webdav": {
+        "type": "Project",
+        "dependencies": {
+          "MailEdi.Application": "[0.0.0-dev, )"
+        }
+      },
       "mailedi.documents": {
         "type": "Project",
         "dependencies": {
@@ -532,6 +538,7 @@
         "type": "Project",
         "dependencies": {
           "MailEdi.Application": "[0.0.0-dev, )",
+          "MailEdi.Delivery.WebDav": "[0.0.0-dev, )",
           "MailEdi.Documents": "[0.0.0-dev, )",
           "MailEdi.Domain": "[0.0.0-dev, )",
           "MailEdi.Export.Xml": "[0.0.0-dev, )",

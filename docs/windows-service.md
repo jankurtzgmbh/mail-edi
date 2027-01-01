@@ -12,6 +12,10 @@
 
 Program: `C:\Program Files\MailEDI`. Configuration and archive: `C:\ProgramData\MailEDI`, readable for administrators and the service only.
 
+**ERP import folder over WebDAV:** a service does not see network drives a person has mapped. Enter the `https` address of the folder instead and choose the certificate the ERP system issued for this computer (`.pfx`, best for a technical user). The setup takes it into the store of the computer, without the option to export it, and lets the service read its key. The certificate of the server must be trusted by Windows. *Verbindung testen* only asks for the folder; it writes nothing, so the first real order shows whether writing works. Files of partners on trial always go to the local trial folder.
+
+In `service.json` this is `"import": "https://erp.example.com/edi/in/"` with `"importCertificate": "<thumbprint>"`. A file is uploaded as `*.tmp` and renamed when complete; an existing file is not overwritten.
+
 **Update:** start the newer setup, leave the configuration folder empty and the date unchecked, and press *Installieren*. Certificate and configuration stay; a running service runs again afterwards. The certificate is replaced when it ends within 60 days; the new one has to be uploaded.
 
 **Remove:** *Dienst entfernen* removes service and program. Configuration, archive and certificate stay.

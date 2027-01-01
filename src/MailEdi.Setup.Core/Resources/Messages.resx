@@ -8,4 +8,6 @@
   <data name="Error_Inside" xml:space="preserve"><value>Import- und Testordner dürfen nicht im Programm- oder Datenordner von MailEDI liegen.</value></data>
   <data name="Error_Profile" xml:space="preserve"><value>Ein Partnerprofil ist fehlerhaft:</value></data>
   <data name="Description_Service" xml:space="preserve"><value>Verarbeitet Bestellungen aus dem Postfach.</value></data>
+  <data name="Error_Https" xml:space="preserve"><value>Als Webadresse geht nur eine Adresse mit https.</value></data>
+  <data name="Error_ImportCertificate" xml:space="preserve"><value>Für die Webadresse bitte das ERP-Zertifikat (.pfx) auswählen.</value></data>
 </root>

@@ -14,6 +14,12 @@
           "MailEdi.Domain": "[0.0.0-dev, )"
         }
       },
+      "mailedi.delivery.webdav": {
+        "type": "Project",
+        "dependencies": {
+          "MailEdi.Application": "[0.0.0-dev, )"
+        }
+      },
       "mailedi.domain": {
         "type": "Project"
       },

@@ -2,6 +2,7 @@ using System.IO.Compression;
 using System.Reflection;
 using MailEdi.Application.Processing;
 using MailEdi.Application.Profiles;
+using MailEdi.Delivery.WebDav;
 using MailEdi.Mail.Graph;
 using MailEdi.Setup.Core;
 using MailEdi.Setup.Resources;
@@ -57,7 +58,18 @@ internal sealed class Setup
         using var client = new HttpClient();
         var mailbox = new GraphMailbox(client, settings, certificate, TimeProvider.System);
         var waiting = await MailboxProcessor.WaitingAsync(mailbox, settings, cancellationToken);
-        return $"{Messages.Get("Status_Connected")} {waiting.Count}";
+        var result = $"{Messages.Get("Status_Connected")} {waiting.Count}";
+        var service = await InstalledSettingsAsync(cancellationToken);
+        if (!ServiceSettings.IsWebAddress(service.Import))
+        {
+            return result;
+        }
+
+        // Only asks for the folder: nothing is written into a folder the ERP system imports from.
+        using var erpCertificate = CertificateStore.Find(service.ImportCertificate!);
+        using var erp = WebDavConnection.Open(erpCertificate);
+        await WebDavConnection.CheckAsync(erp, new Uri(service.Import), cancellationToken);
+        return result + Environment.NewLine + Messages.Get("Status_Erp");
     }
 
     public string Start()

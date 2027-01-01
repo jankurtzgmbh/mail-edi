@@ -14,6 +14,7 @@
   <ItemGroup>
     <ProjectReference Include="..\MailEdi.Setup.Core\MailEdi.Setup.Core.csproj" />
     <ProjectReference Include="..\MailEdi.Application\MailEdi.Application.csproj" />
+    <ProjectReference Include="..\MailEdi.Delivery.WebDav\MailEdi.Delivery.WebDav.csproj" />
     <ProjectReference Include="..\MailEdi.Mail.Graph\MailEdi.Mail.Graph.csproj" />
     <ProjectReference Include="..\MailEdi.Storage.Files\MailEdi.Storage.Files.csproj" />
   </ItemGroup>
