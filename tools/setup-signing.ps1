@@ -1,19 +1,19 @@
 #requires -Version 7
 <#
 .SYNOPSIS
-    Sets up everything the workflow "Release" needs to sign: certificate profile, app registration with federated
-    credential and role, GitHub environment and variables (docs/release.md).
+    Sets up everything the workflow "Release" needs to sign: app registration with federated credential and role,
+    GitHub environment and variables (docs/release.md).
 .DESCRIPTION
     Meant for Azure Cloud Shell (PowerShell), which has the Azure CLI and the GitHub CLI and is already signed in to
-    Azure. The signing account and the validated identity are taken from an existing certificate profile, so nothing
-    has to be looked up or typed. Running it again only adds what is missing.
+    Azure. The signing account is found by the publisher's certificate profile, so nothing has to be looked up or
+    typed. The profile is used as it is, never created or changed: a signing account of the Basic tier holds only one
+    of each type. Running the script again only adds what is missing.
 #>
 [CmdletBinding()]
 param(
     [string] $Repository = 'jankurtzgmbh/mail-edi',
-    # An existing profile of the same publisher; its account and validated identity are used for the new one.
-    [string] $ReferenceProfile = 'zoll-ausfuhr-public',
-    [string] $ProfileName = 'mail-edi-public',
+    # The publisher's certificate profile. The workflow Release names the same one.
+    [string] $ProfileName = 'zoll-ausfuhr-public',
     [string] $Application = 'mail-edi-release',
     [switch] $Yes
 )
@@ -75,19 +75,19 @@ $repo = Invoke-Tool 'gh' @('api', "repos/$Repository") | ConvertFrom-Json
 $subject = "repo:$($repo.owner.login)@$($repo.owner.id)/$($repo.name)@$($repo.id):environment:$environment"
 $reviewer = Invoke-Tool 'gh' @('api', 'user') | ConvertFrom-Json
 
-# Find the signing account that holds the reference profile, in any subscription of this sign-in.
+# Find the signing account that holds the profile, in any subscription of this sign-in.
 $found = @()
 foreach ($subscription in (Get-AzJson @('account', 'list'))) {
     if ($subscription.state -ne 'Enabled') { continue }
     $accounts = Get-AzJson @('resource', 'list', '--resource-type', 'Microsoft.CodeSigning/codeSigningAccounts', '--subscription', $subscription.id)
     foreach ($account in $accounts) {
         $profiles = Get-AzJson @('artifact-signing', 'certificate-profile', 'list', '--account-name', $account.name, '--resource-group', $account.resourceGroup, '--subscription', $subscription.id)
-        if ($profiles | Where-Object { $_.name -eq $ReferenceProfile }) {
-            $found += [pscustomobject]@{ Account = $account; Subscription = $subscription; Profiles = $profiles }
+        if ($profiles | Where-Object { $_.name -eq $ProfileName }) {
+            $found += [pscustomobject]@{ Account = $account; Subscription = $subscription }
         }
     }
 }
-if ($found.Count -ne 1) { throw "Genau ein Signaturkonto mit dem Profil '$ReferenceProfile' erwartet, gefunden: $($found.Count)." }
+if ($found.Count -ne 1) { throw "Genau ein Signaturkonto mit dem Profil '$ProfileName' erwartet, gefunden: $($found.Count)." }
 $account = $found[0].Account
 $subscription = $found[0].Subscription
 if ($account.location -ne 'northeurope') { throw "Das Signaturkonto liegt in '$($account.location)'; der Workflow erwartet North Europe." }
@@ -95,23 +95,11 @@ if ($account.location -ne 'northeurope') { throw "Das Signaturkonto liegt in '$(
 Write-Host @"
 
 Signaturkonto:    $($account.name) (Abonnement $($subscription.name))
-Zertifikatprofil: $ProfileName (neu, falls es fehlt; Herausgeber wie bei $ReferenceProfile)
+Zertifikatprofil: $ProfileName (vorhanden, bleibt unverändert)
 App-Registrierung: $Application, darf nur mit diesem Profil signieren
 GitHub:           $Repository, Environment '$environment' mit $($reviewer.login) als Freigeber
 "@
 if (-not $Yes -and (Read-Host 'So anlegen? (j/n)') -ne 'j') { Write-Host 'Abgebrochen, nichts geändert.'; return }
-
-$accountArguments = @('--account-name', $account.name, '--resource-group', $account.resourceGroup, '--subscription', $subscription.id)
-if (-not ($found[0].Profiles | Where-Object { $_.name -eq $ProfileName })) {
-    $reference = Get-AzJson (@('artifact-signing', 'certificate-profile', 'show', '--name', $ReferenceProfile) + $accountArguments)
-    $identity = Get-Field $reference 'identityValidationId'
-    if (-not $identity) { throw "Das Profil '$ReferenceProfile' nennt keine Identitätsprüfung." }
-    $create = @('artifact-signing', 'certificate-profile', 'create', '--name', $ProfileName, '--profile-type', 'PublicTrust', '--identity-validation-id', $identity) + $accountArguments
-    if (Get-Field $reference 'includeStreetAddress') { $create += @('--include-street-address', 'true') }
-    if (Get-Field $reference 'includePostalCode') { $create += @('--include-postal-code', 'true') }
-    Invoke-Tool 'az' $create | Out-Null
-    Write-Host "Zertifikatprofil $ProfileName angelegt."
-}
 
 $apps = @(Get-AzJson @('ad', 'app', 'list', '--filter', "displayName eq '$Application'") | Where-Object { $_ })
 if ($apps.Count -gt 1) { throw "Es gibt mehrere App-Registrierungen mit dem Namen '$Application'." }

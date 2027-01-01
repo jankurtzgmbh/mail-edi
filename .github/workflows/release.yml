@@ -128,7 +128,7 @@ jobs:
         with:
           endpoint: https://neu.codesigning.azure.net/
           signing-account-name: ${{ vars.SIGNING_ACCOUNT_NAME }}
-          certificate-profile-name: mail-edi-public
+          certificate-profile-name: zoll-ausfuhr-public
           files-folder: ${{ github.workspace }}\artifacts
           files-folder-filter: MailEdi.*.exe,MailEdi.*.dll
           file-digest: SHA256
@@ -216,7 +216,7 @@ jobs:
         with:
           endpoint: https://neu.codesigning.azure.net/
           signing-account-name: ${{ vars.SIGNING_ACCOUNT_NAME }}
-          certificate-profile-name: mail-edi-public
+          certificate-profile-name: zoll-ausfuhr-public
           files-folder: ${{ github.workspace }}\artifacts
           files-folder-filter: MailEdi.Setup.exe
           file-digest: SHA256
