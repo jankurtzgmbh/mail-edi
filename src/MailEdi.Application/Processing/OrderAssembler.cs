@@ -25,7 +25,7 @@ public static class OrderAssembler
         @"^\s*([A-Za-z]{1,3})\s*-?\s*(?=[0-9])", RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
 
     // As partners write dates, day before month.
-    private static readonly string[] DateFormats = ["d.M.yyyy", "d.M.yy", "yyyy-MM-dd"];
+    private static readonly string[] DateFormats = ["d.M.yyyy", "d.M.yy", "yyyy-MM-dd", "yyyy'/'MM'/'dd"];
 
     public static (Order? Order, Extraction.Extraction Read) Assemble(
         InboundMail mail,
@@ -40,6 +40,11 @@ public static class OrderAssembler
         var values = new Dictionary<string, ReadValue>(StringComparer.Ordinal);
         var issues = new List<Issue>();
         MailTextReader.Read(mail.TextBody, profile.MailTextLabels, values, issues);
+        if (profile.MailTextAddressBlock is { } address)
+        {
+            MailTextReader.ReadAddressBlock(mail.TextBody, address, [.. profile.MailTextLabels.Values], values, issues);
+        }
+
         var lines = !profile.Items.InMailText
             ? AttachmentReader.Read(mail.Attachments, profile.Items, documents, values, issues)
             : MailTextItemReader.Read(

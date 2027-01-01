@@ -125,6 +125,9 @@ public static class ConfigurationLoader
                 ? "empty entry in shops"
             : profile.Items.AddressBlock is { } address && (string.IsNullOrWhiteSpace(address.After)
                 || !IsPattern(address.PostCodePattern)) ? "addressBlock needs the start of the line above and a valid postcode pattern"
+            : profile.MailTextAddressBlock is { } mailAddress && (string.IsNullOrWhiteSpace(mailAddress.After)
+                || !IsPattern(mailAddress.PostCodePattern))
+                ? "mailTextAddressBlock needs the start of the line above and a valid postcode pattern"
             : profile.Rules.Any(r => r.Conditions.Count == 0) ? "rule without condition"
             : profile.Rules.Any(r => string.IsNullOrWhiteSpace(r.DeliveryNumber)) ? "rule without delivery number"
             : profile.Rules.Any(r => r.Conditions.Values.Any(v => TextComparison.Normalize(v).Length == 0)) ? "empty condition"
@@ -158,7 +161,7 @@ public static class ConfigurationLoader
             .Concat(profile.Items.Labels?.Keys ?? [])
             .Concat(profile.Defaults?.Keys ?? [])
             .Concat(profile.Reads(OrderFields.FirstName) ? [OrderFields.Name] : [])
-            .Concat(profile.Items.AddressBlock is null
+            .Concat((profile.Items.AddressBlock ?? profile.MailTextAddressBlock) is null
                 ? []
                 : new[] { OrderFields.Name, OrderFields.Street, OrderFields.PostCode, OrderFields.City, OrderFields.Country })
             .ToList();

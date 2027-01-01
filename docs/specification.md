@@ -105,6 +105,8 @@ A position may instead take several labelled lines (`items.mailTextBlock` with t
 
 A PDF may state the delivery address without labels, like the address field of a letter (`items.addressBlock`): the lines below the line that starts with `after`, beginning where it begins, are name, street, postcode with city and optionally the country. Without a country line the postcode must match `postCodePattern` (five digits if left out). Any other shape, or a rotated or cut page, holds the order; only the first page is looked at.
 
+The mail text may state the delivery address without labels too (`mailTextAddressBlock` of the profile): the lines after the one line that starts with `after`, up to the next label of the partner or a line with an `@`, or a single line `name, street, postcode city, country`. Shape and postcode are checked as in a PDF.
+
 Where the item column holds the partner's own number, `items.itemNumberLabel` names the label in front of the ERP item number below a position. A position without such a number, or with two different ones, holds the order.
 
 Where a partner runs several shops and names the shop on a line of its own below the positions, `items.shops` maps that whole line to a short code, for example `"SHOP.EXAMPLE": "S"`. The code is a note on the order; the order number stays as the partner wrote it. The line also ends the table. No known shop line, or two different ones, holds the order.
