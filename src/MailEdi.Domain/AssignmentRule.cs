@@ -8,8 +8,8 @@ namespace MailEdi.Domain;
 public sealed record AssignmentRule(
     string Name,
     IReadOnlyDictionary<string, string> Conditions,
-    string? DeliveryNumber,
     OrderKind Kind,
+    string? DeliveryNumber = null,
     string? CustomerNumber = null)
 {
     public RuleMatch Match(IReadOnlyDictionary<string, ReadValue> values)
