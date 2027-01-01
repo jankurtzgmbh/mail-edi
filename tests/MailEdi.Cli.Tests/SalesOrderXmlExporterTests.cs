@@ -38,6 +38,13 @@ public sealed class SalesOrderXmlExporterTests
     }
 
     [Theory]
+    [InlineData("-S", "B-1-S")]
+    [InlineData(null, "B-1")]
+    public void TheShopSuffixFollowsTheOrderNumber(string? suffix, string expected) =>
+        Export(Format, Complete with { OrderNumberSuffix = suffix })
+            .Descendants(Erp + "purchaseOrder").Single().Value.ShouldBe(expected);
+
+    [Theory]
     [InlineData(NoteLayout.Texts, "Texts")]
     [InlineData(NoteLayout.Value, "value")]
     public void NotesGoIntoTheConfiguredField(NoteLayout layout, string child)

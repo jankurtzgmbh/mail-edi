@@ -127,8 +127,11 @@ public static class ConfigurationLoader
                 ? "positionColumn applies to a PDF attachment only and needs a name"
             : profile.Items.InMailText && (profile.Items.ItemNumberLabel ?? (object?)profile.Items.AddressBlock ?? profile.Items.Shops) is not null
                 ? "itemNumberLabel, addressBlock and shops apply to a PDF attachment only"
-            : profile.Items.Shops?.Any(s => string.IsNullOrWhiteSpace(s.Key) || string.IsNullOrWhiteSpace(s.Value)) == true
+            : profile.Items.Shops?.Any(s => string.IsNullOrWhiteSpace(s.Key) || s.Value is null
+                || string.IsNullOrWhiteSpace(s.Value.Name)) == true
                 ? "empty entry in shops"
+            : profile.Items.Shops?.Values.GroupBy(s => s.Name).Any(g => g.Distinct().Count() > 1) == true
+                ? "one shop name with different order number suffixes"
             : profile.Items.AddressBlock is { } address && (string.IsNullOrWhiteSpace(address.After)
                 || !IsPattern(address.PostCodePattern)) ? "addressBlock needs the start of the line above and a valid postcode pattern"
             : profile.MailTextAddressBlock is { } mailAddress && (string.IsNullOrWhiteSpace(mailAddress.After)

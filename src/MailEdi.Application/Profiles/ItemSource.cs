@@ -23,7 +23,7 @@ namespace MailEdi.Application.Profiles;
 /// <paramref name="ItemNumberMatch"/> applies to attachments only: a regular expression the whole read item number
 /// must match, whose first group is the item number, for example to drop a prefix of the partner.
 /// <paramref name="Shops"/> applies to PDF only: it maps a whole line below the table that names the partner's shop
-/// to the code written into the notes of the order. Such a line also ends the table.
+/// to that shop. Such a line also ends the table.
 /// </summary>
 public sealed record ItemSource(
     string FileNamePattern = "",
@@ -39,7 +39,7 @@ public sealed record ItemSource(
     IReadOnlyList<string>? IgnoredAttachments = null,
     string? ItemNumberLabel = null,
     AddressBlock? AddressBlock = null,
-    IReadOnlyDictionary<string, string>? Shops = null,
+    IReadOnlyDictionary<string, Shop>? Shops = null,
     string? ItemNumberMatch = null,
     string? PositionColumn = null,
     string? PdfLine = null)
