@@ -28,6 +28,7 @@ public sealed class ConfigurationLoaderTests : IDisposable
     [InlineData("partners/MUSTER/profile.json", "\"rules\": [", "\"mailTextAddressBlock\": { \"after\": \" \" }, \"rules\": [", "mailTextAddressBlock needs")]
     [InlineData("partners/MUSTER/profile.json", "\"fields\": {}", "\"fields\": {}, \"itemNumberMatch\": \"x\\\\d+\"", "with a group")]
     [InlineData("partners/MUSTER/profile.json", "\"rules\": [", "\"deliveryNumber\": \"90500\", \"rules\": [", "without a delivery address")]
+    [InlineData("partners/MUSTER/profile.json", "\"quantityColumn\": \"Menge\"", "\"quantityColumn\": \"artikelnummer\"", "two different columns")]
     public async Task AFaultyConfigurationIsRejected(string file, string old, string changed, string message)
     {
         var samples = Path.Combine(AppContext.BaseDirectory, "samples", "config");

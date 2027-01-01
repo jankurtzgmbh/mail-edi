@@ -42,4 +42,6 @@ public enum IssueCode
     Shop,
     ShopUnclear,
     ContactMissing,
+    AttachmentWithoutText,
+    AttachmentIgnored,
 }

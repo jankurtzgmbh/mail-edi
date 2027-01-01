@@ -97,7 +97,7 @@ A profile may combine several:
 | PDF attachment | labels (`labels`) and table columns |
 | CSV or Excel attachment (xlsx, xls) | column headers |
 
-If several attachments exist, the profile says which one counts: the file name pattern and, if several names match, the item and quantity columns. If the expected file is missing or matches more than once, no file is picked and the case is held. Partners who send only a mail without attachment are covered by the mail text source.
+If several attachments exist, the profile says which one counts: the file name pattern and, if several names match, the item and quantity columns. If the expected file is missing or matches more than once, no file is picked and the case is held. Where several files match the name and one of them has the columns, that one counts and each other is named in a note; another PDF without any text, such as a scan, holds the order. Item and quantity need two different columns. Partners who send only a mail without attachment are covered by the mail text source.
 
 Order lines in the mail text are described by a template for one line (`items.mailTextLine`), for example `{quantity} x {item}`; `*` stands for any text, and `items.endOfTable` names the line where reading stops. A line that does not fit the template but contains an item number or a quantity (`3 x`, `3 Stück`, `3 Stk`, `3 St.`, `3 pcs`) holds the order, and so does such a sign of a second position in the text that `*` stands for. Between `{item}` and `{quantity}` a blank of the template needs a blank in the mail, and neither is read from within a number. Any attachment of such a mail other than a picture or a signature holds the order. This needs `itemNumberPattern`.
 
@@ -133,6 +133,7 @@ How tables are read:
 - In Excel a number format of zeros keeps its leading zeros, also as the first section of a format such as `000000;-000000`.
 - In a PDF the table may run over several pages. Rows with neither item nor quantity continue a description. A row without quantity whose item cell holds several words is taken for a footer or remark: it is left out and named in a note.
 - A later PDF page that repeats the header may have the columns in another order; its cells are assigned by the column names. On a page without the header, a row without quantity is doubtful.
+- The value of a label may stand further right on the same line; a run of text that ends with a colon or starts with a label of the profile is not taken, so the field stays empty.
 - A damaged or password protected file holds the order, as does a CSV file with a quoted cell that is not closed or goes on after its closing quote.
 
 How mails are read:

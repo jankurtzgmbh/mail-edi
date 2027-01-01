@@ -136,6 +136,23 @@ public sealed class OrderAssemblerTests
     }
 
     [Theory]
+    // A second file without any text is a scan that may hold a second order; a readable one without the table is named.
+    [InlineData(false, IssueCode.AttachmentWithoutText, false)]
+    [InlineData(true, IssueCode.AttachmentIgnored, true)]
+    public void ASecondMatchingFileIsNeverPassedOverSilently(bool hasText, IssueCode code, bool usable)
+    {
+        var profile = Profile with { Items = new("*.pdf", "Artikel", "Menge") };
+        var mail = new InboundMail(
+            "id", "a@example.com", "Order", false, "", [new Attachment("1.pdf", new byte[] { 1 }), new Attachment("2.pdf", new byte[] { 2 })], Array.Empty<byte>());
+
+        var (order, read) = OrderAssembler.Assemble(mail, profile, Configuration, new TwoPdfs(hasText));
+
+        (order is not null).ShouldBe(usable);
+        read.Lines.ShouldHaveSingleItem();
+        read.Issues.ShouldContain(new Issue(code, "2.pdf"));
+    }
+
+    [Theory]
     [InlineData("2 Stück")]
     [InlineData("2 Stk")]
     [InlineData("2 Stk.")]
@@ -792,6 +809,19 @@ public sealed class OrderAssemblerTests
         var mail = new InboundMail("id", "a@example.com", "Order", false, body, attachments, Array.Empty<byte>());
         return OrderAssembler.Assemble(mail, profile, Configuration, new NoDocuments());
     }
+}
+
+// The first PDF has the item table, the second one some other text or none at all.
+internal sealed class TwoPdfs(bool secondHasText) : IDocumentReader
+{
+    public IReadOnlyList<Sheet> ReadWorkbook(ReadOnlyMemory<byte> content) => throw new DocumentException();
+
+    public IReadOnlyList<PdfLine> ReadPdf(ReadOnlyMemory<byte> content) => content.Span[0] == 1
+        ? [Line(1, "Artikel", "Menge"), Line(2, "123456", "2")]
+        : secondHasText ? [Line(1, "Lagerliste", "Januar")] : [];
+
+    private static PdfLine Line(int number, string first, string second) =>
+        new(number, 1, [new(50, 90, first), new(300, 340, second)]);
 }
 
 // The CSV tests never reach a PDF or Excel reader.

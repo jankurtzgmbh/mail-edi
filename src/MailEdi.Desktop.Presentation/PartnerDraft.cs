@@ -61,8 +61,9 @@ public sealed partial class PartnerDraft
             field = value;
             Pattern = value is { } index ? Generalise(Attachments[index]) : "";
             var columns = Columns();
-            ItemColumn = columns.FirstOrDefault(c => c.Contains("artikel", StringComparison.OrdinalIgnoreCase)) ?? "";
+            // A header such as "Artikelmenge" names the quantity, not the item.
             QuantityColumn = columns.FirstOrDefault(c => c.Contains("menge", StringComparison.OrdinalIgnoreCase)) ?? "";
+            ItemColumn = columns.FirstOrDefault(c => c != QuantityColumn && c.Contains("artikel", StringComparison.OrdinalIgnoreCase)) ?? "";
 
             // Labels of another PDF do not apply to this one.
             foreach (var name in _labels.Where(l => l.Value.InPdf).Select(l => l.Key).ToList())
@@ -269,6 +270,10 @@ public sealed partial class PartnerDraft
         else if (string.IsNullOrWhiteSpace(ItemColumn) || string.IsNullOrWhiteSpace(QuantityColumn))
         {
             problems.Add(DesktopTexts.Get("Problem_Columns"));
+        }
+        else if (string.Equals(ItemColumn.Trim(), QuantityColumn.Trim(), StringComparison.OrdinalIgnoreCase))
+        {
+            problems.Add(DesktopTexts.Get("Problem_SameColumn"));
         }
         else if (!view.Items.Any(i => i.ItemNumber.Length > 0))
         {

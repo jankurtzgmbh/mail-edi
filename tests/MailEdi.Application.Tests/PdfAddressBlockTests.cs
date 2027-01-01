@@ -217,6 +217,25 @@ public sealed class PdfAddressBlockTests
         return (lines, issues);
     }
 
+    [Theory]
+    // The next run of text is a label itself: the field is empty.
+    [InlineData("Datum:", null)]
+    [InlineData("Lieferdatum 01.02.2027", null)]
+    [InlineData("B-4711", "B-4711")]
+    public void AnEmptyFieldDoesNotTakeTheNextLabel(string next, string? expected)
+    {
+        var source = new ItemSource("*.pdf", "Artikel", "Menge", Labels: new Dictionary<string, string>
+        {
+            [OrderFields.OrderNumber] = "Bestellnummer:",
+            [OrderFields.OrderDate] = "Lieferdatum",
+        });
+        var values = new Dictionary<string, ReadValue>();
+
+        PdfContentReader.Read("order.pdf", [Row(1, ("Bestellnummer:", 50), (next, 200))], source, values, []);
+
+        values.GetValueOrDefault(OrderFields.OrderNumber)?.Value.ShouldBe(expected);
+    }
+
     private static (IReadOnlyList<OrderLine> Lines, Dictionary<string, ReadValue> Values, List<Issue> Issues) Read(
         string[] address,
         params PdfLine[] table)

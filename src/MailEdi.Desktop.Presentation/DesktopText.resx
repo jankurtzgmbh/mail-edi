@@ -110,6 +110,7 @@ Betreff: {1}</value></data>
   <data name="Problem_Gln" xml:space="preserve"><value>Die Kunden-GLN braucht 13 Ziffern mit gültiger Prüfziffer.</value></data>
   <data name="Problem_Attachment" xml:space="preserve"><value>Kein Anhang mit Positionen gewählt.</value></data>
   <data name="Problem_Columns" xml:space="preserve"><value>Spalte Artikel und Spalte Menge wählen.</value></data>
+  <data name="Problem_SameColumn" xml:space="preserve"><value>Artikel und Menge brauchen verschiedene Spalten.</value></data>
   <data name="Problem_NoLines" xml:space="preserve"><value>Aus dieser E-Mail werden noch keine Positionen gelesen.</value></data>
   <data name="Error_Save" xml:space="preserve"><value>Der Partner kann nicht gespeichert werden.</value></data>
   <data name="Pdf_MorePages" xml:space="preserve"><value>Nur die ersten {0} von {1} Seiten werden angezeigt.</value></data>
