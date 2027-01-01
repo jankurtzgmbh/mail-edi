@@ -4,6 +4,8 @@ All notable changes to this project are listed here. Versions follow [Semantic V
 
 ## [Unreleased]
 
+## [0.1.0] - 2027-01-01
+
 ### Added
 
 - Command line: turns an order mail (text, CSV, Excel or PDF) into an ERP import file, also from a Microsoft 365 mailbox.
