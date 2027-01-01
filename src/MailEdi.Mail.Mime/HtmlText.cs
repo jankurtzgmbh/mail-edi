@@ -14,10 +14,13 @@ internal static class HtmlText
         var tokenizer = new HtmlTokenizer(new StringReader(html)) { DecodeCharacterReferences = true };
         var text = new StringBuilder();
         var hidden = 0;
+        var open = new List<(HtmlTagId Id, string Name, bool Hides)>();
         while (tokenizer.ReadNextToken(out var token))
         {
             if (token is HtmlTagToken tag)
             {
+                Track(open, tag);
+
                 // </head> may be left out in HTML, so the body ends everything that is not shown.
                 if (tag.Id == HtmlTagId.Body)
                 {
@@ -37,7 +40,7 @@ internal static class HtmlText
                     text.Append(' ');
                 }
             }
-            else if (hidden == 0 && token.Kind == HtmlTokenKind.Data && token is HtmlDataToken data)
+            else if (hidden == 0 && !open.Any(e => e.Hides) && token.Kind == HtmlTokenKind.Data && token is HtmlDataToken data)
             {
                 // Line breaks of the source are blanks on the screen.
                 text.Append(data.Data.ReplaceLineEndings(" ").Replace('\u00a0', ' '));
@@ -49,4 +52,54 @@ internal static class HtmlText
             .Where(line => line.Length > 0);
         return string.Join('\n', lines);
     }
+
+    // The elements around the current text. An end tag also ends what was left open inside its element.
+    private static void Track(List<(HtmlTagId Id, string Name, bool Hides)> open, HtmlTagToken tag)
+    {
+        if (tag.IsEndTag)
+        {
+            var start = open.FindLastIndex(e => string.Equals(e.Name, tag.Name, StringComparison.OrdinalIgnoreCase));
+            if (start >= 0)
+            {
+                open.RemoveRange(start, open.Count - start);
+            }
+
+            return;
+        }
+
+        // A paragraph, list item, row or cell ends the one before it, whose end tag may be left out.
+        if (tag.Id is HtmlTagId.P or HtmlTagId.LI or HtmlTagId.TR or HtmlTagId.TD or HtmlTagId.TH)
+        {
+            var before = open.FindLastIndex(e => e.Id == tag.Id);
+            var container = open.FindLastIndex(e => e.Id is HtmlTagId.Table or HtmlTagId.UL or HtmlTagId.OL or HtmlTagId.Div);
+            if (before > container)
+            {
+                open.RemoveRange(before, open.Count - before);
+            }
+        }
+
+        if (!tag.IsEmptyElement && !HasNoContent(tag.Id))
+        {
+            open.Add((tag.Id, tag.Name, IsHidden(tag)));
+        }
+    }
+
+    private static bool HasNoContent(HtmlTagId id) =>
+        id is HtmlTagId.Area or HtmlTagId.Base or HtmlTagId.Br or HtmlTagId.Col or HtmlTagId.Embed or HtmlTagId.HR
+            or HtmlTagId.Image or HtmlTagId.Input or HtmlTagId.Link or HtmlTagId.Meta or HtmlTagId.Source or HtmlTagId.Wbr;
+
+    // Only what the element itself says; rules of a style sheet are not applied.
+    private static bool IsHidden(HtmlTagToken tag) => tag.Attributes.Any(a =>
+    {
+        if (string.Equals(a.Name, "hidden", StringComparison.OrdinalIgnoreCase))
+        {
+            return true;
+        }
+
+        var style = a.Id == HtmlAttributeId.Style
+            ? string.Concat((a.Value ?? "").Where(c => !char.IsWhiteSpace(c)))
+            : "";
+        return style.Contains("display:none", StringComparison.OrdinalIgnoreCase)
+            || style.Contains("visibility:hidden", StringComparison.OrdinalIgnoreCase);
+    });
 }

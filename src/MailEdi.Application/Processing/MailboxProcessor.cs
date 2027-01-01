@@ -24,6 +24,12 @@ public sealed class MailboxProcessor(IMailbox mailbox, IMailParser parser, MailP
             ProcessingResult? result = null;
             try
             {
+                // A run takes a while: somebody may have dealt with the mail since it was listed.
+                if (IsTagged(await mailbox.TagsAsync(message.Id, cancellationToken), tags))
+                {
+                    continue;
+                }
+
                 var mail = parser.Parse(await mailbox.ReadAsync(message.Id, cancellationToken));
                 subject = mail.Subject;
                 result = await processor.ProcessAsync(mail, configuration, cancellationToken);
@@ -37,7 +43,13 @@ public sealed class MailboxProcessor(IMailbox mailbox, IMailParser parser, MailP
                 }
 
                 var tag = TagFor(result, tags);
-                await mailbox.TagAsync(message.Id, [.. message.Tags, tag], tag == tags.Processed, cancellationToken);
+                // Writing replaces all tags, so those set in the meantime are read again first.
+                var current = await mailbox.TagsAsync(message.Id, cancellationToken);
+                await mailbox.TagAsync(
+                    message.Id,
+                    [.. current.Where(t => !string.Equals(t, tag, StringComparison.OrdinalIgnoreCase)), tag],
+                    tag == tags.Processed,
+                    cancellationToken);
                 outcomes.Add(new(message.Received, subject, result));
             }
 #pragma warning disable CA1031 // One mail that cannot be handled must not keep the others waiting.
@@ -60,13 +72,16 @@ public sealed class MailboxProcessor(IMailbox mailbox, IMailParser parser, MailP
         ArgumentNullException.ThrowIfNull(mailbox);
         ArgumentNullException.ThrowIfNull(settings);
 
-        var known = (settings.Tags ?? new MailboxTags()).All;
+        var known = settings.Tags ?? new MailboxTags();
         var messages = await mailbox.ListAsync(settings.ReceivedSince, cancellationToken);
         return [.. messages
             .Where(m => m.Received >= settings.ReceivedSince)
-            .Where(m => !m.Tags.Any(t => known.Contains(t, StringComparer.OrdinalIgnoreCase)))
+            .Where(m => !IsTagged(m.Tags, known))
             .OrderBy(m => m.Received)];
     }
+
+    private static bool IsTagged(IReadOnlyList<string> found, MailboxTags known) =>
+        found.Any(t => known.All.Contains(t, StringComparer.OrdinalIgnoreCase));
 
     // A file for a partner on trial only reached the test folder: somebody still has to enter the order, so the
     // mail stays unread.

@@ -37,7 +37,7 @@ public sealed class GraphMailbox(HttpClient client, MailboxSettings settings, X5
                 messages.Add(new(
                     message.GetProperty("id").GetString()!,
                     message.GetProperty("receivedDateTime").GetDateTimeOffset(),
-                    [.. message.GetProperty("categories").EnumerateArray().Select(c => c.GetString()!)]));
+                    Categories(message)));
             }
 
             address = page.RootElement.TryGetProperty("@odata.nextLink", out var next) ? next.GetString() : null;
@@ -60,6 +60,15 @@ public sealed class GraphMailbox(HttpClient client, MailboxSettings settings, X5
             async (content, token) => (ReadOnlyMemory<byte>)await content.ReadAsByteArrayAsync(token),
             cancellationToken);
 
+    public async Task<IReadOnlyList<string>> TagsAsync(string id, CancellationToken cancellationToken)
+    {
+        using var message = await SendAsync(
+            HttpMethod.Get, Message(id) + "?$select=categories", null, ReadJsonAsync, cancellationToken);
+        return message.RootElement.TryGetProperty("categories", out _)
+            ? Categories(message.RootElement)
+            : throw new MailboxException("Microsoft Graph did not name the categories of the mail.");
+    }
+
     public async Task TagAsync(string id, IReadOnlyList<string> tags, bool markRead, CancellationToken cancellationToken)
     {
         var change = new Dictionary<string, object> { ["categories"] = tags };
@@ -71,6 +80,9 @@ public sealed class GraphMailbox(HttpClient client, MailboxSettings settings, X5
         using var body = JsonContent.Create(change);
         await SendAsync(HttpMethod.Patch, Message(id), body, (_, _) => Task.FromResult(true), cancellationToken);
     }
+
+    private static IReadOnlyList<string> Categories(JsonElement message) =>
+        [.. message.GetProperty("categories").EnumerateArray().Select(c => c.GetString()!)];
 
     private string Message(string id) => Mailbox + "/messages/" + Uri.EscapeDataString(id);
 

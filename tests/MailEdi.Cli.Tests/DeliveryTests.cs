@@ -1,4 +1,5 @@
 using System.Text;
+using MailEdi.Application.Ports;
 using MailEdi.Application.Processing;
 using MailEdi.Documents;
 using MailEdi.Domain;
@@ -25,6 +26,18 @@ public sealed class DeliveryTests : IDisposable
         await File.WriteAllTextAsync(blocked, "a file where the folder should be", TestContext.Current.CancellationToken);
 
         var first = await ProcessAsync(Sample(), Path.Combine(blocked, "import"), Path.Combine(blocked, "trial"));
+        var second = await ProcessAsync(Sample());
+
+        first.Status.ShouldBe(CaseStatus.Failed);
+        second.Status.ShouldBe(CaseStatus.Delivered);
+    }
+
+    [Fact]
+    public async Task AnExportCopyThatCannotBeWrittenLeavesNothingUnconfirmed()
+    {
+        var archive = new FolderCaseArchive(Path.Combine(_work, "archive"), TimeProvider.System);
+
+        var first = await ProcessAsync(Sample(), archive: new FullDisk(archive));
         var second = await ProcessAsync(Sample());
 
         first.Status.ShouldBe(CaseStatus.Failed);
@@ -184,6 +197,22 @@ public sealed class DeliveryTests : IDisposable
 
     private static string Sample() => File.ReadAllText(Path.Combine(Samples, "mails", "direct-order.eml"));
 
+    // Everything works except writing the copy of the import file into the case folder.
+    private sealed class FullDisk(ICaseArchive inner) : ICaseArchive
+    {
+        public Task<StoredCase> AddAsync(CaseRecord record, ReadOnlyMemory<byte> mail, CancellationToken cancellationToken) =>
+            inner.AddAsync(record, mail, cancellationToken);
+
+        public Task AddExportAsync(string caseId, string fileName, ReadOnlyMemory<byte> content, CancellationToken cancellationToken) =>
+            throw new IOException("disk full");
+
+        public Task MarkDeliveredAsync(string caseId, CancellationToken cancellationToken) =>
+            inner.MarkDeliveredAsync(caseId, cancellationToken);
+
+        public Task MarkFailedAsync(string caseId, Issue reason, CancellationToken cancellationToken) =>
+            inner.MarkFailedAsync(caseId, reason, cancellationToken);
+    }
+
     // A copy of the sample configuration with only its partner MUSTER, changed.
     private string Configured(Func<string, string> change, string id = "MUSTER")
     {
@@ -195,14 +224,14 @@ public sealed class DeliveryTests : IDisposable
         return folder;
     }
 
-    private async Task<ProcessingResult> ProcessAsync(string mail, string? import = null, string? trial = null, string? configuration = null)
+    private async Task<ProcessingResult> ProcessAsync(string mail, string? import = null, string? trial = null, string? configuration = null, ICaseArchive? archive = null)
     {
         var token = TestContext.Current.CancellationToken;
         var loaded = await ConfigurationLoader.LoadAsync(configuration ?? Path.Combine(Samples, "config"), token);
         var processor = new MailProcessor(
             new DocumentReader(),
             new SalesOrderXmlExporter(loaded.ErpFormat, SharedTexts.Issue),
-            new FolderCaseArchive(Path.Combine(_work, "archive"), TimeProvider.System),
+            archive ?? new FolderCaseArchive(Path.Combine(_work, "archive"), TimeProvider.System),
             new FolderOrderDestination(import ?? Path.Combine(_work, "import"), trial ?? Path.Combine(_work, "trial")));
         return await processor.ProcessAsync(new MimeMailParser().Parse(Encoding.UTF8.GetBytes(mail)), loaded, token);
     }

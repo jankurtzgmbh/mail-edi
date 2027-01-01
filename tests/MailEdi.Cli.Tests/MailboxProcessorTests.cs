@@ -125,6 +125,26 @@ public sealed class MailboxProcessorTests : IDisposable
         Directory.GetFiles(Path.Combine(_work, "import")).Length.ShouldBe(1);
     }
 
+    [Fact]
+    public async Task ATagSetDuringTheRunIsRespected()
+    {
+        _mailbox.Add("a", Since.AddHours(1), Sample("direct-order"));
+        _mailbox.Add("b", Since.AddHours(2), Sample("warehouse-order"));
+
+        // While the first mail is read, somebody marks the second one as done and flags the first one.
+        _mailbox.Reading = _ =>
+        {
+            _mailbox.TagsNow["a"] = ["Wichtig"];
+            _mailbox.TagsNow["b"] = [Tags.Processed];
+        };
+
+        var outcomes = await RunAsync(ProfileStage.Active);
+
+        outcomes.ShouldHaveSingleItem();
+        _mailbox.Tagged["a"].Tags.ShouldBe(["Wichtig", Tags.Processed]);
+        _mailbox.Tagged.Keys.ShouldBe(["a"]);
+    }
+
     public void Dispose() => Directory.Delete(_work, recursive: true);
 
     private static byte[] Sample(string name) => File.ReadAllBytes(Path.Combine(Samples, "mails", name + ".eml"));
@@ -156,15 +176,26 @@ public sealed class MailboxProcessorTests : IDisposable
 
         public bool TaggingFails { get; set; }
 
+        public Dictionary<string, IReadOnlyList<string>> TagsNow { get; } = [];
+
+        public Action<string>? Reading { get; set; }
+
+        public Task<IReadOnlyList<string>> TagsAsync(string id, CancellationToken cancellationToken) =>
+            Task.FromResult(TagsNow.GetValueOrDefault(id) ?? _mails.Single(m => m.Message.Id == id).Message.Tags);
+
         public void Add(string id, DateTimeOffset received, byte[] content, params string[] tags) =>
             _mails.Add((new(id, received, tags), content));
 
         public Task<IReadOnlyList<MailboxMessage>> ListAsync(DateTimeOffset since, CancellationToken cancellationToken) =>
             Task.FromResult<IReadOnlyList<MailboxMessage>>([.. _mails.Select(m => m.Message)]);
 
-        public Task<ReadOnlyMemory<byte>> ReadAsync(string id, CancellationToken cancellationToken) => id == Unreadable
-            ? throw new MailboxException("gone")
-            : Task.FromResult<ReadOnlyMemory<byte>>(_mails.Single(m => m.Message.Id == id).Content);
+        public Task<ReadOnlyMemory<byte>> ReadAsync(string id, CancellationToken cancellationToken)
+        {
+            Reading?.Invoke(id);
+            return id == Unreadable
+                ? throw new MailboxException("gone")
+                : Task.FromResult<ReadOnlyMemory<byte>>(_mails.Single(m => m.Message.Id == id).Content);
+        }
 
         public Task TagAsync(string id, IReadOnlyList<string> tags, bool markRead, CancellationToken cancellationToken)
         {
