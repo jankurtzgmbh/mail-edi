@@ -9,7 +9,7 @@ $ErrorActionPreference = 'Stop'
 # Publishing for win-x64 with the runtime needs more than the committed lock files list. It gets a lock file of its own
 # below obj, so that those stay as they are; the versions are pinned centrally.
 $publish = '-c', 'Release', '-r', 'win-x64', '--self-contained', "-p:Version=$Version", '-p:DebugType=none',
-    '-p:GenerateDocumentationFile=false', '-p:RestoreLockedMode=false', '-p:NuGetLockFilePath=obj/publish.lock.json'
+    '-p:RestoreLockedMode=false', '-p:NuGetLockFilePath=obj/publish.lock.json'
 $root = Split-Path $PSScriptRoot -Parent
 $service = Join-Path $root 'artifacts/service'
 $package = Join-Path $root 'artifacts/service.zip'
