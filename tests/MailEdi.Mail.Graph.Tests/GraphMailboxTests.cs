@@ -70,6 +70,18 @@ public sealed class GraphMailboxTests : IDisposable
     }
 
     [Fact]
+    public async Task ReadsTheCategoriesAMailHasNow()
+    {
+        _server.Answer(Token);
+        _server.Answer("""{ "id": "a", "categories": ["Wichtig"] }""");
+
+        var tags = await _mailbox.TagsAsync("a", TestContext.Current.CancellationToken);
+
+        tags.ShouldBe(["Wichtig"]);
+        _server.Requests[1].Address.ShouldBe(Mailbox + "/messages/a?$select=categories");
+    }
+
+    [Fact]
     public async Task ListsEveryPageOfTheInbox()
     {
         const string next = Mailbox + "/mailFolders/inbox/messages?$skip=1";

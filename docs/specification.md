@@ -47,7 +47,7 @@ The application is **neutral**: nothing company- or partner-specific is in the c
 | query | a reply or question, not an order | no |
 | no profile | unknown sender | no |
 
-The tag is set only after the import file is safely in the folder. If the delivery certainly failed, the mail gets no tag and the run ends, so that the next run tries again. If a tag cannot be written after a delivery, the next run holds the mail as already delivered; nothing is sent twice. The subject of a received mail cannot be changed through Graph and stays untouched. Category names are configurable.
+The tag is set only after the import file is safely in the folder. If the delivery certainly failed, the mail gets no tag and the run ends, so that the next run tries again. If a tag cannot be written after a delivery, the next run holds the mail as already delivered; nothing is sent twice. The categories are read again before a mail is processed and before its tag is written: a mail somebody has tagged meanwhile is left alone, and categories added meanwhile stay. A delivery also counts as failed if the copy of the import file cannot be written into the case folder. The subject of a received mail cannot be changed through Graph and stays untouched. Category names are configurable.
 
 ### 3.2 Steps
 
@@ -136,7 +136,7 @@ How tables are read:
 
 How mails are read:
 
-- The plain text part counts. A mail with HTML only is read from the HTML, a table row as one line.
+- The plain text part counts. A mail with HTML only is read from the HTML, a table row as one line. Text the HTML does not show (`display: none`, `visibility: hidden` or `hidden` on an element) is not read; rules of a style sheet are not applied.
 - Every part with a file name is an attachment, also one marked to be shown inside the text; pictures shown in the text are not.
 
 ### 3.5 Import file

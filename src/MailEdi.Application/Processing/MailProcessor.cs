@@ -38,20 +38,34 @@ public sealed class MailProcessor(
         }
 
         var fileName = FilePrefix + stored.CaseId + exporter.FileExtension;
-        await archive.AddExportAsync(stored.CaseId, fileName, content, cancellationToken);
+        try
+        {
+            await archive.AddExportAsync(stored.CaseId, fileName, content, cancellationToken);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            // Nothing has been delivered yet, so the case must not count as possibly delivered.
+            return await FailAsync(stored.CaseId, exception.Message, cancellationToken);
+        }
+
         try
         {
             await destination.DeliverAsync(fileName, content, assessment.Profile!.Stage, cancellationToken);
         }
         catch (DeliveryFailedException exception)
         {
-            var failed = new Issue(IssueCode.DeliveryFailed, exception.Message);
-            await archive.MarkFailedAsync(stored.CaseId, failed, cancellationToken);
-            return new(stored.CaseId, CaseStatus.Failed, [failed]);
+            return await FailAsync(stored.CaseId, exception.Message, cancellationToken);
         }
 
         await archive.MarkDeliveredAsync(stored.CaseId, cancellationToken);
         return new(stored.CaseId, CaseStatus.Delivered, order.Notes, assessment.Profile.Stage);
+    }
+
+    private async Task<ProcessingResult> FailAsync(string caseId, string reason, CancellationToken cancellationToken)
+    {
+        var failed = new Issue(IssueCode.DeliveryFailed, reason);
+        await archive.MarkFailedAsync(caseId, failed, cancellationToken);
+        return new(caseId, CaseStatus.Failed, [failed]);
     }
 
     private async Task<ProcessingResult> StoreAsync(CaseRecord record, InboundMail mail, CancellationToken cancellationToken)
