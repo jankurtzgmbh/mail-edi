@@ -121,6 +121,30 @@ public sealed class PdfAddressBlockTests
     }
 
     [Fact]
+    public void ADescriptionBelowTheItemNumberIsNoPosition()
+    {
+        var source = new ItemSource("*.pdf", "Artikel", "Menge", PositionColumn: "Pos");
+        var issues = new List<Issue>();
+
+        var lines = PdfContentReader.Read(
+            "order.pdf",
+            [
+                Row(20, ("Pos", 50), ("Artikel", 100), ("Menge", 400)),
+                Row(21, ("Bezeichnung", 100)),
+                Row(22, ("10", 50), ("499001", 100), ("4", 400)),
+                Row(23, ("Muster Stuhl aus Holz", 100)),
+                Row(24, ("schwarz", 100)),
+                Row(25, ("20", 50), ("499002", 100)),
+            ],
+            source,
+            [],
+            issues);
+
+        lines.Select(l => (l.ItemNumber, l.Quantity)).ShouldBe([("499001", 4), ("499002", null)]);
+        issues.ShouldHaveSingleItem().Code.ShouldBe(IssueCode.QuantityInvalid);
+    }
+
+    [Fact]
     public void TheFooterBelowAnUnknownShopIsNotReadAsPositions()
     {
         var (lines, issues) = ReadWithShops(

@@ -109,6 +109,10 @@ Where the item column holds the partner's own number, `items.itemNumberLabel` na
 
 Where a partner runs several shops and names the shop on a line of its own below the positions, `items.shops` maps that whole line to a short code, for example `"SHOP.EXAMPLE": "S"`. The code is a note on the order; the order number stays as the partner wrote it. The line also ends the table. No known shop line, or two different ones, holds the order.
 
+A quantity is a whole number of pieces. Zero decimals and a unit for pieces behind it are accepted (`2,00`, `2 Stück`, `1,00 St.`, `3 pcs`); anything else is an invalid quantity.
+
+Where the read item number carries more than the ERP item number, such as a prefix, `items.itemNumberMatch` is a regular expression the whole value must match, whose first group is the item number, for example `(?i)xy[-_](\d+)`. A value of another shape holds the order.
+
 A mail with its positions in the text may carry files that are not read, for example delivery notes. The profile names them (`items.ignoredAttachments`, for example `*.pdf`); any other file still holds the order.
 
 A name stated as first and last name (`FirstName`, `LastName`) and a house number beside the street (`HouseNumber`) are joined to `Name` and `Street`. A missing part is a note; a contradictory one leaves the whole field empty.
@@ -117,6 +121,7 @@ A mail with two orders is held because of its two order numbers; splitting it is
 
 How tables are read:
 
+- Where a PDF prints the description of a position below its item number, in the same column, `items.positionColumn` names the column with the position number: a row without a position number and without a quantity is then part of the description.
 - The header row carries the item and the quantity column. In Excel it may stand below a title, on any visible sheet; two sheets with such a row are ambiguous.
 - The table ends before the first row that starts with the profile's `endOfTable`, for example the totals. In a PDF this is decided by the line as it stands. A row from there on with a single word containing a digit in the item column and a number in the quantity column holds the order.
 - In Excel a number format of zeros keeps its leading zeros, also as the first section of a format such as `000000;-000000`.
@@ -184,6 +189,8 @@ The numbers are determined from the values read, per partner.
 Before comparing, case, repeated blanks, punctuation and `str.`/`straße` are levelled; punctuation between two numbers stays as it is, so house number `1-2` is neither `12` nor `1/2`. A rule of which only the country matches does not apply and gives no note. The country is compared by its code, however the mail writes it. Rules may use any field that was read (GLN, country, subject, a keyword). The review view shows which rule applied. Checking the check digit of a GLN that was read, and noting a contradiction with the customer number, is not built yet. Neither is a rule on the subject.
 
 A warehouse is a recipient the ERP system knows: the file carries only its delivery number, and a missing address is neither noted nor holds the order. A rule may name it by any field that was read, for example the recipient's GLN. All other orders carry name and address with the country.
+
+A partner whose orders state no delivery address names the recipient in the profile (`deliveryNumber`): every order goes to it as a warehouse order. Such a profile has no rules and reads no address.
 
 **Central rule for direct shipments** (configuration, numbers invented here):
 

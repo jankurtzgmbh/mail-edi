@@ -50,6 +50,10 @@ public static class OrderAssembler
                 values.GetValueOrDefault(OrderFields.OrderNumber)?.Value,
                 issues);
         JoinParts(profile, values, issues);
+        if (profile.Items.ItemNumberMatch is { } match)
+        {
+            lines = TakeItemNumbers(lines, match, issues);
+        }
 
         CheckItemNumbers(lines, profile.Items.Identifier, configuration.ItemNumberPattern, issues);
         issues.AddRange(lines
@@ -76,8 +80,10 @@ public static class OrderAssembler
             Value(OrderFields.PostCode),
             Value(OrderFields.City),
             country ?? "");
-        var result = AssignmentResolver.Resolve(
-            profile.CustomerNumber, profile.Rules, configuration.DeliveryRules, ForRules(values, country), shipTo);
+        var result = profile.DeliveryNumber is { } fixedNumber
+            ? new(new(profile.CustomerNumber, fixedNumber, OrderKind.Warehouse, null), null)
+            : AssignmentResolver.Resolve(
+                profile.CustomerNumber, profile.Rules, configuration.DeliveryRules, ForRules(values, country), shipTo);
         if (result.Issue is not null)
         {
             issues.Add(result.Issue);
@@ -104,6 +110,27 @@ public static class OrderAssembler
                 new(Value(OrderFields.Phone), Value(OrderFields.Mail), Value(OrderFields.Mobile)),
                 profile.InvoicingPartyGln, shippingMethod);
         return (order, new(values, lines, issues) { Assignment = result.Assignment, CountryCode = country });
+    }
+
+    // A cell that does not have the expected shape holds the order: its number must not be guessed.
+    private static List<OrderLine> TakeItemNumbers(IReadOnlyList<OrderLine> lines, string pattern, List<Issue> issues)
+    {
+        var expression = new Regex($"^(?:{pattern})$", RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
+        return lines.Select(line =>
+        {
+            var match = expression.Match(line.ItemNumber);
+            if (match.Success && match.Groups[1].Value.Length > 0)
+            {
+                return line with { ItemNumber = match.Groups[1].Value };
+            }
+
+            if (line.ItemNumber.Length > 0)
+            {
+                issues.Add(new(IssueCode.RowUnclear, line.ItemNumber));
+            }
+
+            return line;
+        }).ToList();
     }
 
     private static void JoinParts(PartnerProfile profile, Dictionary<string, ReadValue> values, List<Issue> issues)

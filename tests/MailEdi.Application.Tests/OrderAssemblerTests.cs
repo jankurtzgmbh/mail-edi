@@ -50,6 +50,43 @@ public sealed class OrderAssemblerTests
     }
 
     [Fact]
+    public void TheItemNumberIsTakenOutOfTheCell()
+    {
+        var csv = Csv.Replace(";A-1;", ";Xy_123456;", StringComparison.Ordinal);
+        var profile = Profile with { Items = Source with { ItemNumberMatch = @"(?i)xy[-_](\d+)" } };
+
+        var (order, _) = Assemble(profile, ("order.csv", csv));
+
+        order.ShouldNotBeNull();
+        order.Lines.ShouldHaveSingleItem().ItemNumber.ShouldBe("123456");
+    }
+
+    [Fact]
+    public void AnItemNumberOfAnotherShapeHoldsTheOrder()
+    {
+        var profile = Profile with { Items = Source with { ItemNumberMatch = @"(?i)xy[-_](\d+)" } };
+
+        var result = Assemble(profile, ("order.csv", Csv));
+
+        result.Order.ShouldBeNull();
+        result.Read.Issues.ShouldContain(new Issue(IssueCode.RowUnclear, "A-1"));
+    }
+
+    [Fact]
+    public void AFixedRecipientNeedsNoAddress()
+    {
+        var items = Source with { Fields = new Dictionary<string, string> { [OrderFields.OrderNumber] = "Nummer" } };
+        var profile = Profile with { Items = items, Defaults = null, DeliveryNumber = "90500" };
+
+        var (order, _) = Assemble(profile, ("order.csv", Csv));
+
+        order.ShouldNotBeNull();
+        order.Assignment.DeliveryNumber.ShouldBe("90500");
+        order.Assignment.Kind.ShouldBe(OrderKind.Warehouse);
+        order.Notes.ShouldBeEmpty();
+    }
+
+    [Fact]
     public void MissingFileGivesNoOrder()
     {
         var result = Assemble(("stock.csv", Csv));
@@ -68,6 +105,28 @@ public sealed class OrderAssemblerTests
     }
 
     [Theory]
+    [InlineData("2 Stück")]
+    [InlineData("2 Stk")]
+    [InlineData("2 Stk.")]
+    [InlineData("2 St.")]
+    [InlineData("2 pcs")]
+    [InlineData("2,00 St.")]
+    [InlineData("2,00")]
+    public void AUnitBehindAWholeQuantityIsAccepted(string quantity)
+    {
+        var csv = Csv.Replace(";A-1;2", ";A-1;" + quantity, StringComparison.Ordinal);
+
+        var (order, _) = Assemble(("order.csv", csv));
+
+        order.ShouldNotBeNull();
+        order.Lines.ShouldHaveSingleItem().Quantity.ShouldBe(2);
+    }
+
+    [Theory]
+    [InlineData("0 Stück")]
+    [InlineData("1,50 St.")]
+    [InlineData("1.000 Stück")]
+    [InlineData("2 Paar")]
     [InlineData("0")]
     [InlineData("1,5")]
     [InlineData("")]
