@@ -51,6 +51,9 @@
   <data name="Field_DeliveryNumber" xml:space="preserve"><value>Liefernummer</value></data>
   <data name="Field_ItemNumber" xml:space="preserve"><value>Artikelnummer</value></data>
   <data name="Field_Quantity" xml:space="preserve"><value>Menge</value></data>
+  <data name="Field_FirstName" xml:space="preserve"><value>Vorname</value></data>
+  <data name="Field_LastName" xml:space="preserve"><value>Nachname</value></data>
+  <data name="Field_HouseNumber" xml:space="preserve"><value>Hausnummer</value></data>
   <data name="Issue_HiddenRow" xml:space="preserve"><value>Ausgeblendete Zeile mit Menge in der Tabelle: {0}</value></data>
   <data name="Issue_ProfileBroken" xml:space="preserve"><value>Fehlerhaftes Partnerprofil, bitte korrigieren: {0}</value></data>
   <data name="Issue_RowAfterTableEnd" xml:space="preserve"><value>Position unterhalb des Tabellenendes: {0}</value></data>

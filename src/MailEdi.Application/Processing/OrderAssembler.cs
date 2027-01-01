@@ -40,10 +40,16 @@ public static class OrderAssembler
         var values = new Dictionary<string, ReadValue>(StringComparer.Ordinal);
         var issues = new List<Issue>();
         MailTextReader.Read(mail.TextBody, profile.MailTextLabels, values, issues);
-        var lines = profile.Items.MailTextLine is null
+        var lines = !profile.Items.InMailText
             ? AttachmentReader.Read(mail.Attachments, profile.Items, documents, values, issues)
             : MailTextItemReader.Read(
-                mail, profile.Items, configuration.ItemPattern(profile.Items.Identifier), [.. profile.MailTextLabels.Values], issues);
+                mail,
+                profile.Items,
+                configuration.ItemPattern(profile.Items.Identifier),
+                [.. profile.MailTextLabels.Values],
+                values.GetValueOrDefault(OrderFields.OrderNumber)?.Value,
+                issues);
+        JoinParts(profile, values, issues);
 
         CheckItemNumbers(lines, profile.Items.Identifier, configuration.ItemNumberPattern, issues);
         issues.AddRange(lines
@@ -98,6 +104,51 @@ public static class OrderAssembler
                 new(Value(OrderFields.Phone), Value(OrderFields.Mail), Value(OrderFields.Mobile)),
                 profile.InvoicingPartyGln, shippingMethod);
         return (order, new(values, lines, issues) { Assignment = result.Assignment, CountryCode = country });
+    }
+
+    private static void JoinParts(PartnerProfile profile, Dictionary<string, ReadValue> values, List<Issue> issues)
+    {
+        if (profile.Reads(OrderFields.FirstName))
+        {
+            Join(OrderFields.Name, [OrderFields.FirstName, OrderFields.LastName], values, issues);
+        }
+
+        if (profile.Reads(OrderFields.HouseNumber))
+        {
+            Join(OrderFields.Street, [OrderFields.Street, OrderFields.HouseNumber], values, issues);
+        }
+    }
+
+    // A contradictory part leaves the whole field empty; a missing part is named in a note.
+    private static void Join(string field, string[] parts, Dictionary<string, ReadValue> values, List<Issue> issues)
+    {
+        if (parts.Any(p => issues.Any(i => i.Concerns(p))))
+        {
+            values.Remove(field);
+            var ambiguous = new Issue(IssueCode.ValueAmbiguous, field);
+            if (!issues.Contains(ambiguous))
+            {
+                issues.Add(ambiguous);
+            }
+
+            return;
+        }
+
+        var stated = parts.Where(values.ContainsKey).Select(p => values[p]).ToList();
+        if (stated.Count == 0)
+        {
+            return;
+        }
+
+        issues.AddRange(parts.Where(p => p != field && !values.ContainsKey(p)).Select(p => new Issue(IssueCode.ValueMissing, p)));
+
+        // A house number alone is no street.
+        if (parts.Contains(field) && !values.ContainsKey(field))
+        {
+            return;
+        }
+
+        values[field] = stated[0] with { Value = string.Join(' ', stated.Select(v => v.Value)) };
     }
 
     // "D-27498" is the postcode 27498, provided the letters name the delivery country.

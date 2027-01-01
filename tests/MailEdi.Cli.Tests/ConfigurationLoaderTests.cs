@@ -17,6 +17,11 @@ public sealed class ConfigurationLoaderTests : IDisposable
     [InlineData("partners/MUSTER/profile.json", "\"Street\": \"Lagerstraße 1\"", "\"Strasse\": \"Lagerstraße 1\"", "does not read")]
     [InlineData("partners/MUSTER/profile.json", "\"Name\": \"Muster Zentrallager\"", "\"Name\": null", "empty entry")]
     [InlineData("partners/MUSTER/profile.json", "\"rules\": [", "\"rules\": [null,", "empty entry")]
+    [InlineData("partners/MUSTER/profile.json", "\"Name\": \"Empfänger:\"", "\"FirstName\": \"Vorname:\"", "read together")]
+    [InlineData("partners/MUSTER/profile.json", "\"Name\": \"Empfänger:\",", "\"Name\": \"Empfänger:\", \"FirstName\": \"Vorname:\", \"LastName\": \"Nachname:\",", "not both")]
+    [InlineData("partners/MUSTER/profile.json", "\"Street\": \"Straße:\"", "\"HouseNumber\": \"Hausnummer:\"", "HouseNumber needs Street")]
+    [InlineData("partners/MUSTER/profile.json", "\"fields\": {}", "\"fields\": {}, \"ignoredAttachments\": [\"*.pdf\"]", "applies only")]
+    [InlineData("partners/MUSTER/profile.json", "\"fields\": {}", "\"fields\": {}, \"mailTextBlock\": { \"item\": \"Artikel:\", \"quantity\": \"Menge:\" }", "not both")]
     public async Task AFaultyConfigurationIsRejected(string file, string old, string changed, string message)
     {
         var samples = Path.Combine(AppContext.BaseDirectory, "samples", "config");

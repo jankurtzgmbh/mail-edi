@@ -505,6 +505,129 @@ public sealed class OrderAssemblerTests
         read.Lines.Count.ShouldBe(count);
     }
 
+    private const string BlockMail = """
+        ========================================
+        ORDER 700001
+        ========================================
+        Order: 700001
+        First: Erika
+        Last: Beispiel
+        Street: Beispielweg
+        Number: 5
+        Postcode: 12345
+        City: Beispielstadt
+        Country: Deutschland
+
+        Items:
+        Qty: 2
+        Article: 123456
+        Text: Table 80 x 80
+        EAN: 4000000000006
+        ========================================
+
+        Our customer number: 10001
+        Hotline 1234567
+        """;
+
+    private static readonly PartnerProfile BlockProfile = Profile with
+    {
+        MailTextLabels = new Dictionary<string, string>
+        {
+            [OrderFields.OrderNumber] = "Order:",
+            [OrderFields.FirstName] = "First:",
+            [OrderFields.LastName] = "Last:",
+            [OrderFields.Street] = "Street:",
+            [OrderFields.HouseNumber] = "Number:",
+            [OrderFields.PostCode] = "Postcode:",
+            [OrderFields.City] = "City:",
+            [OrderFields.Country] = "Country:",
+        },
+        Items = new(
+            EndOfTable: "Our customer number:",
+            MailTextBlock: new("Article:", "Qty:", "Text:"),
+            IgnoredAttachments: ["*.pdf"]),
+    };
+
+    private static (Order? Order, Extraction.Extraction Read) AssembleBlock(string text, params string[] files)
+    {
+        var mail = new InboundMail(
+            "id", "a@example.com", "Order", false, text, [.. files.Select(f => new Attachment(f, Array.Empty<byte>()))], Array.Empty<byte>());
+        var configuration = Configuration with { ItemNumberPattern = @"\d{6,7}", MaxQuantity = 99 };
+        return OrderAssembler.Assemble(mail, BlockProfile, configuration, new NoDocuments());
+    }
+
+    [Fact]
+    public void APositionOfLabelledLinesAndAnAddressInPartsAreRead()
+    {
+        var (order, read) = AssembleBlock(BlockMail, "delivery-note.pdf");
+
+        order.ShouldNotBeNull();
+        order.ShipTo.Name.ShouldBe("Erika Beispiel");
+        order.ShipTo.Street.ShouldBe("Beispielweg 5");
+        order.Lines.ShouldHaveSingleItem().ShouldBe(new OrderLine("123456", 2, "mail text", 15));
+        read.Issues.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void SeveralPositionsOfLabelledLinesAreRead()
+    {
+        var (order, _) = AssembleBlock(BlockMail.Replace("EAN: 4000000000006", "Qty: 1\nArticle: 234567", StringComparison.Ordinal));
+
+        order.ShouldNotBeNull();
+        order.Lines.Select(l => (l.ItemNumber, l.Quantity)).ShouldBe([("123456", 2), ("234567", 1)]);
+    }
+
+    [Theory]
+    // Half a position, also before a complete one or across the end of an order.
+    [InlineData("EAN: 4000000000006", "Qty: 1")]
+    [InlineData("EAN: 4000000000006", "Article: 234567")]
+    [InlineData("Qty: 2", "Qty: 3\nQty: 2")]
+    [InlineData("Article: 123456", "===\nArticle: 123456")]
+    [InlineData("Article: 123456", "City: Beispielstadt\nArticle: 123456")]
+    // Something that names a position without its labels, or below the end.
+    [InlineData("EAN: 4000000000006", "please add 234567")]
+    [InlineData("EAN: 4000000000006", "and 3 x the chair")]
+    [InlineData("Text: Table 80 x 80", "Text: with 234567")]
+    [InlineData("Hotline 1234567", "Qty: 1\nArticle: 234567")]
+    [InlineData("Article: 123456", "Article: 123456 and 234567")]
+    // A second order in the same mail.
+    [InlineData("Our customer number: 10001", "Order: 700002\nQty: 1\nArticle: 234567")]
+    public void ADoubtfulBlockMailIsHeld(string line, string replacement)
+    {
+        var (order, _) = AssembleBlock(BlockMail.Replace(line, replacement, StringComparison.Ordinal));
+
+        order.ShouldBeNull();
+    }
+
+    [Fact]
+    public void AFileTheProfileDoesNotIgnoreHoldsABlockOrder()
+    {
+        var (order, read) = AssembleBlock(BlockMail, "note.pdf", "positions.xlsx");
+
+        order.ShouldBeNull();
+        read.Issues.ShouldHaveSingleItem().ShouldBe(new Issue(IssueCode.AttachmentNotRead, "positions.xlsx"));
+    }
+
+    [Fact]
+    public void AMissingHouseNumberIsANote()
+    {
+        var (order, _) = AssembleBlock(BlockMail.Replace("Number: 5", "Number:", StringComparison.Ordinal));
+
+        order.ShouldNotBeNull();
+        order.ShipTo.Street.ShouldBe("Beispielweg");
+        order.Notes.ShouldHaveSingleItem().ShouldBe(new Issue(IssueCode.ValueMissing, OrderFields.HouseNumber));
+    }
+
+    [Fact]
+    public void AContradictoryPartLeavesTheWholeFieldEmpty()
+    {
+        var (order, _) = AssembleBlock(BlockMail.Replace("Number: 5", "Number: 5\nNumber: 7", StringComparison.Ordinal));
+
+        order.ShouldNotBeNull();
+        order.ShipTo.Street.ShouldBeEmpty();
+        order.Notes.ShouldContain(new Issue(IssueCode.ValueAmbiguous, OrderFields.Street));
+    }
+
     [Fact]
     public void AnAnchoredItemPatternStillFindsANumberWithinALine()
     {

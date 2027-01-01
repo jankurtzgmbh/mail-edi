@@ -91,12 +91,24 @@ public static class ConfigurationLoader
             : profile.ShippingMethod is { } shipping && string.IsNullOrWhiteSpace(shipping) ? "empty shipping method"
             : profile.MailTextLabels.Values.Any(string.IsNullOrWhiteSpace) ? "empty label"
             : profile.Items.Labels?.Values.Any(string.IsNullOrWhiteSpace) == true ? "empty PDF label"
-            : profile.Items.MailTextLine is null
+            : !profile.Items.InMailText
                 && new[] { profile.Items.FileNamePattern, profile.Items.ItemNumberColumn, profile.Items.QuantityColumn }
                     .Any(string.IsNullOrWhiteSpace) ? "items need a file name pattern, an item column and a quantity column"
             : profile.Items.MailTextLine is { } line && !MailTextItemReader.IsTemplate(line) ? "mailTextLine needs {item} and {quantity} once each"
-            : profile.Items.MailTextLine is not null && (profile.Items.FileNamePattern.Length > 0 || profile.Items.Fields.Count > 0)
+            : profile.Items.InMailText && (profile.Items.FileNamePattern.Length > 0 || profile.Items.Fields.Count > 0)
                 ? "items stand in the mail text or in an attachment, not both"
+            : profile.Items is { MailTextLine: not null, MailTextBlock: not null } ? "mailTextLine or mailTextBlock, not both"
+            : profile.Items.MailTextBlock is { } block && (string.IsNullOrWhiteSpace(block.Item)
+                || string.IsNullOrWhiteSpace(block.Quantity)
+                || block.Description is { } text && string.IsNullOrWhiteSpace(text)) ? "mailTextBlock has an empty label"
+            : profile.Items.IgnoredAttachments is not null && !profile.Items.InMailText
+                ? "ignoredAttachments applies only to order lines in the mail text"
+            : profile.Items.IgnoredAttachments?.Any(string.IsNullOrWhiteSpace) == true ? "empty entry in ignoredAttachments"
+            : profile.Reads(OrderFields.FirstName) != profile.Reads(OrderFields.LastName)
+                ? "FirstName and LastName are read together"
+            : profile.Reads(OrderFields.FirstName) && profile.Reads(OrderFields.Name)
+                ? "Name or FirstName and LastName, not both"
+            : profile.Reads(OrderFields.HouseNumber) && !profile.Reads(OrderFields.Street) ? "HouseNumber needs Street"
             : profile.Items.EndOfTable is { } end && string.IsNullOrWhiteSpace(end) ? "empty end of table"
             : profile.Rules.Any(r => r.Conditions.Count == 0) ? "rule without condition"
             : profile.Rules.Any(r => string.IsNullOrWhiteSpace(r.DeliveryNumber)) ? "rule without delivery number"
@@ -117,7 +129,7 @@ public static class ConfigurationLoader
     // Without the pattern a line that the template misses could not be told from a greeting.
     private static void ValidateMailTextItems(PartnerProfile profile, string? itemNumberPattern, string path)
     {
-        if (profile.Items is { MailTextLine: not null, Identifier: ItemIdentifier.ItemNumber } && itemNumberPattern is null)
+        if (profile.Items is { InMailText: true, Identifier: ItemIdentifier.ItemNumber } && itemNumberPattern is null)
         {
             throw new ConfigurationException($"{path}: order lines in the mail text need itemNumberPattern in global.json");
         }
@@ -130,6 +142,7 @@ public static class ConfigurationLoader
             .Concat(profile.Items.Fields.Keys)
             .Concat(profile.Items.Labels?.Keys ?? [])
             .Concat(profile.Defaults?.Keys ?? [])
+            .Concat(profile.Reads(OrderFields.FirstName) ? [OrderFields.Name] : [])
             .ToList();
         var misspelled = read.FirstOrDefault(name => !KnownFields.Contains(name, StringComparer.Ordinal)
             && KnownFields.Contains(name, StringComparer.OrdinalIgnoreCase));
@@ -150,6 +163,7 @@ public static class ConfigurationLoader
         OrderFields.OrderNumber, OrderFields.Name, OrderFields.Street, OrderFields.PostCode, OrderFields.City,
         OrderFields.Country, OrderFields.OrderDate, OrderFields.Phone, OrderFields.Mail, OrderFields.Mobile,
         OrderFields.ShippingMethod, OrderFields.DeliveryNumber, OrderFields.ItemNumber, OrderFields.Quantity,
+        OrderFields.FirstName, OrderFields.LastName, OrderFields.HouseNumber,
     ];
 
     private static void ValidatePattern(string? pattern, string path)

@@ -1,3 +1,4 @@
+using System.IO.Enumeration;
 using System.Text.RegularExpressions;
 using MailEdi.Application.Mails;
 using MailEdi.Application.Profiles;
@@ -6,8 +7,8 @@ using MailEdi.Domain;
 namespace MailEdi.Application.Extraction;
 
 /// <summary>
-/// Reads order lines from the mail text by the line template of a profile, for example <c>{quantity} x {item}</c>.
-/// A line that does not fit but carries an item number or a quantity is never passed over, and neither is a second
+/// Reads order lines from the mail text, by the line template of a profile, for example <c>{quantity} x {item}</c>,
+/// or by the labels of positions that take several lines. A line that does not fit but carries an item number or a quantity is never passed over, and neither is a second
 /// position within the free text of a line.
 /// </summary>
 public static class MailTextItemReader
@@ -28,12 +29,16 @@ public static class MailTextItemReader
         return template.Split(Item).Length == 2 && template.Split(Quantity).Length == 2;
     }
 
-    /// <remarks><paramref name="itemPattern"/> says what an item number looks like, to find one in a line that does not fit.</remarks>
+    /// <remarks>
+    /// <paramref name="itemPattern"/> says what an item number looks like, to find one in a line that does not fit.
+    /// <paramref name="orderNumber"/> may look like one and stand in a heading.
+    /// </remarks>
     public static IReadOnlyList<OrderLine> Read(
         InboundMail mail,
         ItemSource source,
         string itemPattern,
         IReadOnlyCollection<string> labels,
+        string? orderNumber,
         List<Issue> issues)
     {
         ArgumentNullException.ThrowIfNull(mail);
@@ -43,12 +48,17 @@ public static class MailTextItemReader
 
         // The template says nothing about a table in an attachment, so one must not be passed over.
         issues.AddRange(mail.Attachments
-            .Where(a => !IsHarmless(a.FileName))
+            .Where(a => !IsHarmless(a.FileName) && !IsIgnored(a.FileName, source))
             .Select(a => new Issue(IssueCode.AttachmentNotRead, a.FileName)));
 
-        var line = Expression(source.MailTextLine!);
         var positions = new PositionSigns(itemPattern);
         var texts = mail.TextBody.ReplaceLineEndings("\n").Split('\n');
+        if (source.MailTextBlock is { } block)
+        {
+            return ReadBlocks(texts, block, source.EndOfTable, positions, labels, orderNumber, issues);
+        }
+
+        var line = Expression(source.MailTextLine!);
         var lines = new List<OrderLine>();
         for (var i = 0; i < texts.Length; i++)
         {
@@ -78,6 +88,103 @@ public static class MailTextItemReader
 
         return lines;
     }
+
+    // A position is one line for the item and one for the quantity, in the order the first position has them. Another
+    // label of the order or a ruled line between them ends a position, so that two halves are never joined.
+    private static List<OrderLine> ReadBlocks(
+        string[] texts,
+        MailTextBlock block,
+        string? endOfTable,
+        PositionSigns positions,
+        IReadOnlyCollection<string> labels,
+        string? orderNumber,
+        List<Issue> issues)
+    {
+        var lines = new List<OrderLine>();
+        (bool IsItem, string Value, string Text, int Number)? open = null;
+        bool? itemFirst = null;
+        var ended = false;
+
+        void Unclear(string text) => issues.Add(new(IssueCode.RowUnclear, text));
+        void Close()
+        {
+            if (open is { } half)
+            {
+                Unclear(half.Text);
+                open = null;
+            }
+        }
+
+        for (var i = 0; i < texts.Length; i++)
+        {
+            var text = texts[i].Trim();
+            ended |= endOfTable is not null && text.StartsWith(endOfTable, StringComparison.OrdinalIgnoreCase);
+            var isItem = Starts(text, block.Item);
+            if (isItem || Starts(text, block.Quantity))
+            {
+                if (ended)
+                {
+                    issues.Add(new(IssueCode.RowAfterTableEnd, text));
+                    continue;
+                }
+
+                var value = text[(isItem ? block.Item : block.Quantity).Length..].Trim();
+                itemFirst ??= isItem;
+                if (open is { } half && half.IsItem != isItem)
+                {
+                    var item = isItem ? value : half.Value;
+                    var count = TableReader.Quantity(isItem ? half.Value : value, issues);
+                    if (item.Length == 0 || item.Any(char.IsWhiteSpace))
+                    {
+                        Unclear(isItem ? text : half.Text);
+                    }
+
+                    lines.Add(new(item, count, "mail text", isItem ? i + 1 : half.Number));
+                    open = null;
+                }
+                else
+                {
+                    Close();
+                    if (isItem == itemFirst)
+                    {
+                        open = (isItem, value, text, i + 1);
+                    }
+                    else
+                    {
+                        Unclear(text);
+                    }
+                }
+            }
+            else if (ended)
+            {
+                continue;
+            }
+            else if (labels.Any(l => Starts(text, l)) || IsRule(text))
+            {
+                Close();
+            }
+            else if (block.Description is { } description && Starts(text, description)
+                ? positions.NamesItem(Without(text, orderNumber))
+                : positions.In(Without(text, orderNumber)))
+            {
+                Unclear(text);
+            }
+        }
+
+        Close();
+        return lines;
+    }
+
+    private static bool Starts(string text, string label) => text.StartsWith(label, StringComparison.OrdinalIgnoreCase);
+
+    private static bool IsRule(string text) => text.Length >= 3 && text.All(c => c is '=' or '-' or '_' or '*');
+
+    private static string Without(string text, string? orderNumber) => string.IsNullOrEmpty(orderNumber)
+        ? text
+        : Regex.Replace(text, $@"(?<!\w){Regex.Escape(orderNumber)}(?!\w)", " ", RegexOptions.CultureInvariant, Timeout);
+
+    private static bool IsIgnored(string fileName, ItemSource source) =>
+        source.IgnoredAttachments?.Any(p => FileSystemName.MatchesSimpleExpression(p, fileName)) == true;
 
     private static bool IsHarmless(string fileName) =>
         HarmlessTypes.Any(e => fileName.EndsWith(e, StringComparison.OrdinalIgnoreCase));
@@ -121,9 +228,10 @@ public static class MailTextItemReader
 
         private readonly Regex _word = new(@"\w+(?:[-./]\w+)*", RegexOptions.CultureInvariant, Timeout);
 
-        public bool In(string text) =>
-            _quantity.IsMatch(text)
-            || _within.IsMatch(text)
+        public bool In(string text) => _quantity.IsMatch(text) || NamesItem(text);
+
+        public bool NamesItem(string text) =>
+            _within.IsMatch(text)
             || _word.Matches(text).Any(w => _whole.IsMatch(w.Value));
     }
 }
