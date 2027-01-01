@@ -53,6 +53,7 @@ Betreff: {1}</value></data>
   <data name="Origin_Default" xml:space="preserve"><value>Standardwert des Profils</value></data>
   <data name="Origin_Profile" xml:space="preserve"><value>Profil</value></data>
   <data name="Origin_Rule" xml:space="preserve"><value>Regel „{0}“</value></data>
+  <data name="Value_DefaultWarehouse" xml:space="preserve"><value>Standardlager</value></data>
   <data name="Origin_Central" xml:space="preserve"><value>zentrale Regel</value></data>
   <data name="Origin_Missing" xml:space="preserve"><value>fehlt</value></data>
   <data name="Origin_NotStated" xml:space="preserve"><value>nicht angegeben</value></data>

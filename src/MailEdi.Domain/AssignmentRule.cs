@@ -1,11 +1,16 @@
 namespace MailEdi.Domain;
 
-/// <summary>An exception of one partner, for example its warehouse: it applies only if every condition matches.</summary>
+/// <summary>
+/// An exception of one partner, for example its warehouse: it applies only if every condition matches. A warehouse
+/// rule without <paramref name="DeliveryNumber"/> stands for the partner's default warehouse, which the ERP system
+/// chooses itself. <paramref name="CustomerNumber"/> replaces that of the partner.
+/// </summary>
 public sealed record AssignmentRule(
     string Name,
     IReadOnlyDictionary<string, string> Conditions,
-    string DeliveryNumber,
-    OrderKind Kind)
+    OrderKind Kind,
+    string? DeliveryNumber = null,
+    string? CustomerNumber = null)
 {
     public RuleMatch Match(IReadOnlyDictionary<string, ReadValue> values)
     {

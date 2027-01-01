@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using MailEdi.Storage.Files;
 using Shouldly;
 using Xunit;
@@ -7,6 +8,28 @@ namespace MailEdi.Cli.Tests;
 public sealed class ConfigurationLoaderTests : IDisposable
 {
     private readonly string _root = Directory.CreateTempSubdirectory("mailedi-config-").FullName;
+
+    [Fact]
+    public async Task AWarehouseRuleMayLeaveOutTheDeliveryNumber()
+    {
+        var samples = Path.Combine(AppContext.BaseDirectory, "samples", "config");
+        foreach (var source in Directory.GetFiles(samples, "*.json", SearchOption.AllDirectories))
+        {
+            var target = Path.Combine(_root, Path.GetRelativePath(samples, source));
+            Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+            File.Copy(source, target);
+        }
+
+        var path = Path.Combine(_root, "partners", "MUSTER", "profile.json");
+        var text = File.ReadAllText(path);
+        var changed = Regex.Replace(text, "\"deliveryNumber\": \"[^\"]*\",", "");
+        changed.ShouldNotBe(text);
+        File.WriteAllText(path, changed);
+
+        var configuration = await ConfigurationLoader.LoadAsync(_root, TestContext.Current.CancellationToken);
+
+        configuration.Profiles.Single(p => p.Id == "MUSTER").Rules.ShouldHaveSingleItem().DeliveryNumber.ShouldBeNull();
+    }
 
     [Theory]
     [InlineData("partners/MUSTER/profile.json", "\"90500\"", "\"\"", "rule without delivery number")]
@@ -29,6 +52,8 @@ public sealed class ConfigurationLoaderTests : IDisposable
     [InlineData("partners/MUSTER/profile.json", "\"fields\": {}", "\"fields\": {}, \"itemNumberMatch\": \"x\\\\d+\"", "with a group")]
     [InlineData("partners/MUSTER/profile.json", "\"rules\": [", "\"deliveryNumber\": \"90500\", \"rules\": [", "without a delivery address")]
     [InlineData("partners/MUSTER/profile.json", "\"quantityColumn\": \"Menge\"", "\"quantityColumn\": \"artikelnummer\"", "two different columns")]
+    [InlineData("partners/MUSTER/profile.json", "\"rules\": [", "\"defaultWarehouse\": true, \"rules\": [", "without a delivery address")]
+    [InlineData("partners/MUSTER/profile.json", "\"kind\": \"Warehouse\"", "\"kind\": \"Warehouse\", \"customerNumber\": \" \"", "empty customer number")]
     public async Task AFaultyConfigurationIsRejected(string file, string old, string changed, string message)
     {
         var samples = Path.Combine(AppContext.BaseDirectory, "samples", "config");

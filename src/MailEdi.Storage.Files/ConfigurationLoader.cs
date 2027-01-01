@@ -123,9 +123,11 @@ public static class ConfigurationLoader
             : profile.Items.ItemNumberMatch is { } match && (!IsPattern(match) || new Regex(match).GetGroupNumbers().Length < 2)
                 ? "itemNumberMatch needs a regular expression with a group"
             : profile.Items.InMailText && profile.Items.ItemNumberMatch is not null ? "itemNumberMatch applies to an attachment only"
-            : profile.DeliveryNumber is { } fixedNumber && (string.IsNullOrWhiteSpace(fixedNumber) || profile.Rules.Count > 0
+            : (profile.DeliveryNumber is not null || profile.DefaultWarehouse)
+                && ((profile.DeliveryNumber is { } fixedNumber && (string.IsNullOrWhiteSpace(fixedNumber) || profile.DefaultWarehouse))
+                || profile.Rules.Count > 0
                 || AddressFieldNames.Any(field => profile.Reads(field) || profile.Defaults?.ContainsKey(field) == true))
-                ? "deliveryNumber is for orders without a delivery address: no rules and no address fields"
+                ? "deliveryNumber or defaultWarehouse is for orders without a delivery address: one of them, no rules and no address fields"
             : profile.Items.PositionColumn is { } positions && (string.IsNullOrWhiteSpace(positions) || profile.Items.InMailText)
                 ? "positionColumn applies to a PDF attachment only and needs a name"
             : profile.Items.InMailText && (profile.Items.ItemNumberLabel ?? (object?)profile.Items.AddressBlock ?? profile.Items.Shops) is not null
@@ -141,7 +143,10 @@ public static class ConfigurationLoader
                 || !IsPattern(mailAddress.PostCodePattern))
                 ? "mailTextAddressBlock needs the start of the line above and a valid postcode pattern"
             : profile.Rules.Any(r => r.Conditions.Count == 0) ? "rule without condition"
-            : profile.Rules.Any(r => string.IsNullOrWhiteSpace(r.DeliveryNumber)) ? "rule without delivery number"
+            : profile.Rules.Any(r => string.IsNullOrWhiteSpace(r.DeliveryNumber)
+                && (r.DeliveryNumber is not null || r.Kind != OrderKind.Warehouse)) ? "rule without delivery number"
+            : profile.Rules.Any(r => r.CustomerNumber is { } number && string.IsNullOrWhiteSpace(number))
+                ? "rule with an empty customer number"
             : profile.Rules.Any(r => r.Conditions.Values.Any(v => TextComparison.Normalize(v).Length == 0)) ? "empty condition"
             : null;
         if (problem is not null)

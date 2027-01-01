@@ -9,7 +9,8 @@ namespace MailEdi.Application.Profiles;
 /// <paramref name="CustomerGln"/> identifies the customer by GLN; <paramref name="CustomerNumber"/> may then be empty.
 /// <paramref name="ShippingMethod"/> applies if a mail names none.
 /// <paramref name="DeliveryNumber"/> is for a partner whose orders state no delivery address: every order goes to this
-/// recipient the ERP system knows. <paramref name="MailTextAddressBlock"/> reads a delivery address that stands in
+/// recipient the ERP system knows. <paramref name="DefaultWarehouse"/> does the same without a number: the ERP system
+/// delivers to the partner's default warehouse. <paramref name="MailTextAddressBlock"/> reads a delivery address that stands in
 /// the mail text without labels.
 /// </summary>
 public sealed record PartnerProfile(
@@ -29,7 +30,8 @@ public sealed record PartnerProfile(
     string? InvoicingPartyGln = null,
     string? ShippingMethod = null,
     string? DeliveryNumber = null,
-    AddressBlock? MailTextAddressBlock = null)
+    AddressBlock? MailTextAddressBlock = null,
+    bool DefaultWarehouse = false)
 {
     /// <summary>
     /// An order without a single item, with an empty mandatory field, with a doubtful order line, an implausible
