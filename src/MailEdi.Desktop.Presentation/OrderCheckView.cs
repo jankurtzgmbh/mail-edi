@@ -36,4 +36,12 @@ public sealed record OrderCheckView(
     IReadOnlyList<FieldRow> Fields,
     IReadOnlyList<ItemRow> Items,
     IReadOnlyList<string> Notes,
-    string? ImportFile);
+    string? ImportFile)
+{
+    /// <summary>The original to show first: the mail text, or the first attachment if the mail says nothing.</summary>
+    public int FirstWithText()
+    {
+        var index = Sources.ToList().FindIndex(s => s.Lines.Any(l => !string.IsNullOrWhiteSpace(l.Text)));
+        return Math.Max(0, index);
+    }
+}

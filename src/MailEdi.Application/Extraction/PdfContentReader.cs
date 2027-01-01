@@ -110,8 +110,8 @@ public static class PdfContentReader
             : new(IssueCode.ShopUnclear, string.Join(", ", codes.Count == 0 ? shops.Values.Distinct() : codes)));
     }
 
-    // The lines below the anchor that start where it starts and follow each other without a gap. Anything but name,
-    // street, postcode with city and an optional country is not guessed at.
+    // The lines below the anchor that start where it starts and follow each other without a gap. The name may take several
+    // lines; any other shape is not guessed at.
     private static void ReadAddressBlock(
         string fileName,
         IReadOnlyList<PdfLine> pdf,
@@ -126,12 +126,19 @@ public static class PdfContentReader
                 .Select(s => (Line: l, Segment: s)))
             .ToList();
         var block = anchors.Count == 1 ? Block(pdf, anchors[0].Line, anchors[0].Segment) : [];
-        var postAndCity = block.Count is 3 or 4 ? PostAndCity.Match(block[2].Text) : Match.Empty;
+
+        // Read from the bottom: an optional country, postcode with city, street, and above it the name.
+        var hasCountry = block.Count > 0 && !PostAndCity.IsMatch(block[^1].Text);
+        var postLine = block.Count - (hasCountry ? 2 : 1);
+        var postAndCity = postLine >= 2 ? PostAndCity.Match(block[postLine].Text) : Match.Empty;
         var post = postAndCity.Groups["post"].Value;
 
-        // Without a country line the default of the partner applies, so the postcode must be one of that country.
+        // With several lines above, the one taken as the street needs a house number: otherwise a floor or a
+        // building below the street would move the street into the name. Without a country line the default of the
+        // partner applies, so the postcode must be one of that country.
         if (!postAndCity.Success
-            || (block.Count == 3 && !Regex.IsMatch(post, $"^(?:{address.PostCodePattern})$", RegexOptions.CultureInvariant, Timeout)))
+            || (postLine > 2 && !block[postLine - 1].Text.Any(char.IsAsciiDigit))
+            || (!hasCountry && !Regex.IsMatch(post, $"^(?:{address.PostCodePattern})$", RegexOptions.CultureInvariant, Timeout)))
         {
             issues.Add(new(IssueCode.AddressBlockUnclear, address.After));
             return;
@@ -139,13 +146,13 @@ public static class PdfContentReader
 
         void Take(string field, string value, int line) =>
             FieldValues.Merge(field, [new ReadValue(value, fileName, line)], values, issues);
-        Take(OrderFields.Name, block[0].Text, block[0].Line);
-        Take(OrderFields.Street, block[1].Text, block[1].Line);
-        Take(OrderFields.PostCode, post, block[2].Line);
-        Take(OrderFields.City, postAndCity.Groups["city"].Value, block[2].Line);
-        if (block.Count == 4)
+        Take(OrderFields.Name, string.Join('\n', block.Take(postLine - 1).Select(l => l.Text)), block[0].Line);
+        Take(OrderFields.Street, block[postLine - 1].Text, block[postLine - 1].Line);
+        Take(OrderFields.PostCode, post, block[postLine].Line);
+        Take(OrderFields.City, postAndCity.Groups["city"].Value, block[postLine].Line);
+        if (hasCountry)
         {
-            Take(OrderFields.Country, block[3].Text, block[3].Line);
+            Take(OrderFields.Country, block[^1].Text, block[^1].Line);
         }
     }
 
@@ -265,7 +272,30 @@ public static class PdfContentReader
             TakeItemNumbers(rows, numbers, columns, source, issues);
         }
 
+        if (source.Shops is { } shops && !pdf.Any(l => shops.Keys.Contains(string.Join(' ', Texts(l)), StringComparer.OrdinalIgnoreCase)))
+        {
+            DropFooter(rows, columns, source);
+        }
+
         return rows;
+    }
+
+    // Without its shop line the end of the table is not known, and the page footer follows the positions. The order is
+    // held for the unknown shop anyway; a row with neither a quantity in figures nor an item number is not shown as a
+    // position.
+    private static void DropFooter(List<TableRow> rows, List<string> columns, ItemSource source)
+    {
+        var item = columns.FindIndex(c => string.Equals(c, source.ItemNumberColumn, StringComparison.OrdinalIgnoreCase));
+        var quantity = columns.FindIndex(c => string.Equals(c, source.QuantityColumn, StringComparison.OrdinalIgnoreCase));
+        for (var i = rows.Count - 1; i > 0; i--)
+        {
+            var count = rows[i].Cells[quantity];
+            var numbered = source.ItemNumberLabel is not null && rows[i].Cells[item].Length > 0;
+            if (!numbered && (count.Length == 0 || !count.All(char.IsAsciiDigit)))
+            {
+                rows.RemoveAt(i);
+            }
+        }
     }
 
     private static string? LabelledItemNumber(PdfLine line, ItemSource source)

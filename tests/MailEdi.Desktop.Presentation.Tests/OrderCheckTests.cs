@@ -45,6 +45,17 @@ public sealed class OrderCheckTests
     }
 
     [Fact]
+    public async Task AMailWithoutTextOpensOnTheAttachment()
+    {
+        var view = await CheckAsync("direct-order");
+        var empty = view.Sources[0] with { Lines = [] };
+
+        view.FirstWithText().ShouldBe(0);
+        (view with { Sources = [empty, view.Sources[1]] }).FirstWithText().ShouldBe(1);
+        (view with { Sources = [empty] }).FirstWithText().ShouldBe(0);
+    }
+
+    [Fact]
     public async Task AReplyHasNoFieldsAndNoImportFile()
     {
         var view = await CheckAsync("query");

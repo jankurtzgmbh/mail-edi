@@ -58,6 +58,16 @@ static async Task DrawPartnerAsync(MainForm main, string output)
     form.StartPosition = FormStartPosition.Manual;
     form.Location = new(0, 0);
     form.Show();
+
+    // As it opens, before anything is filled in: the original has to be there.
+    await form.Rendering;
+    Application.DoEvents();
+    using (var start = new Bitmap(form.Width, form.Height))
+    {
+        form.DrawToBitmap(start, new Rectangle(Point.Empty, form.Size));
+        start.Save(Path.Combine(output, "new-partner-start.png"), ImageFormat.Png);
+    }
+
     form.FillExample();
     await form.Rendering;
     Application.DoEvents();
