@@ -132,6 +132,14 @@ public sealed class SalesOrderXmlExporterTests
     }
 
     [Fact]
+    public void DefaultWarehouseIsSentWithoutDeliveryData()
+    {
+        var order = Complete with { Assignment = new("10001", null, OrderKind.Warehouse, "Lager") };
+
+        Export(Format, order).Descendants(Erp + "deliveryCustomerData").ShouldBeEmpty();
+    }
+
+    [Fact]
     public void OrderDateIsSentIfKnown()
     {
         var root = Export(Format, Complete with { OrderDate = new DateOnly(2026, 1, 31) });
