@@ -46,7 +46,22 @@ public sealed class MailTextAddressBlockTests
         values[OrderFields.Country].Value.ShouldBe("Österreich");
     }
 
+    // A block is read as a whole: a line left off at its end could be the country.
+    [Fact]
+    public void ALongBlockKeepsItsCountry()
+    {
+        var (values, issues) = Read("Kontaktdaten:\nFirma\nAbteilung\nErika Beispiel\nWeg 8\n75012 Stadt\nFrankreich");
+
+        issues.ShouldBeEmpty();
+        values[OrderFields.Name].Value.ShouldBe("Firma\nAbteilung\nErika Beispiel");
+        values[OrderFields.PostCode].Value.ShouldBe("75012");
+        values[OrderFields.Country].Value.ShouldBe("Frankreich");
+    }
+
     [Theory]
+    // Longer than any address, and a second address below the first.
+    [InlineData("Kontaktdaten:\nA\nB\nC\nD\nE\nF\nWeg 1\n12345 Stadt\nFrankreich")]
+    [InlineData("Kontaktdaten:\nErika Beispiel\nWeg 1\n12345 Stadt\nViele Grüße\nWeg 9\n54321 Ort")]
     [InlineData("Erika Beispiel\nWeg 1\n12345 Stadt")]
     [InlineData("Kontaktdaten:\nFirma\nErika Beispiel\nWeg 1\nHinterhaus\n12345 Stadt")]
     [InlineData("Kontaktdaten:\nErika BeispielWeg 112345 StadtTel.:01")]
