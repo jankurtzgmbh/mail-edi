@@ -239,6 +239,7 @@ internal sealed class MainForm : Form
         if (view is not null)
         {
             _tabs.TabPages.AddRange([.. view.Sources.Select(s => new TabPage(s.Title) { UseVisualStyleBackColor = true })]);
+            _tabs.SelectedIndex = view.FirstWithText();
             foreach (var field in view.Fields)
             {
                 var (value, colour) = field.State switch
