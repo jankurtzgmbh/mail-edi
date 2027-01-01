@@ -35,6 +35,9 @@ public sealed class Installer(IMachine machine, InstallPaths paths)
 
         // Everything that can be wrong with the choices is found before anything changes.
         var mailbox = await CheckAsync(request, current, cancellationToken);
+        var web = ServiceSettings.IsWebAddress(request.Import);
+        var erp = web && request.ImportCertificate is null ? await InstalledImportCertificateAsync(cancellationToken) : null;
+        var folders = web ? new[] { request.Trial } : [request.Import, request.Trial];
 
         var exists = machine.ServiceExists(ServiceName);
         if (exists)
@@ -45,8 +48,10 @@ public sealed class Installer(IMachine machine, InstallPaths paths)
         unpack(paths.Program);
         Directory.CreateDirectory(paths.Data);
         Directory.CreateDirectory(paths.Archive);
-        Directory.CreateDirectory(request.Import);
-        Directory.CreateDirectory(request.Trial);
+        foreach (var folder in folders)
+        {
+            Directory.CreateDirectory(folder);
+        }
 
         // Only administrators and the service may read the orders, addresses and profiles kept here.
         Directory.CreateDirectory(paths.Configuration);
@@ -60,7 +65,12 @@ public sealed class Installer(IMachine machine, InstallPaths paths)
 
         var certificate = machine.EnsureCertificate(mailbox.CertificateThumbprint);
         MailboxFile.Write(Path.Combine(paths.Configuration, "mailbox.json"), certificate.Thumbprint, request.ReceivedSince ?? mailbox.ReceivedSince);
-        WriteServiceSettings(request);
+        if (web && request.ImportCertificate is { } file)
+        {
+            erp = machine.ImportCertificate(file);
+        }
+
+        WriteServiceSettings(request, erp?.Thumbprint);
 
         var command = $"\"{paths.Executable}\" --config \"{paths.Configuration}\"";
         if (exists)
@@ -83,12 +93,17 @@ public sealed class Installer(IMachine machine, InstallPaths paths)
         machine.Run("icacls.exe", paths.Data, "/grant", ServiceAccount + ":(RX)");
         machine.Run("icacls.exe", paths.Configuration, "/grant", ServiceAccount + ":(OI)(CI)R");
         machine.Run("icacls.exe", paths.Archive, "/grant", ServiceAccount + ":(OI)(CI)M");
-        foreach (var folder in new[] { request.Import, request.Trial }.Where(f => !f.StartsWith(@"\\", StringComparison.Ordinal)))
+        foreach (var folder in folders.Where(f => !f.StartsWith(@"\\", StringComparison.Ordinal)))
         {
             machine.Run("icacls.exe", folder, "/grant", ServiceAccount + ":(OI)(CI)M");
         }
 
         machine.Run("icacls.exe", certificate.KeyFile, "/grant", ServiceAccount + ":R");
+        if (erp is not null)
+        {
+            machine.Run("icacls.exe", erp.KeyFile, "/grant", ServiceAccount + ":R");
+        }
+
         return certificate;
     }
 
@@ -123,7 +138,13 @@ public sealed class Installer(IMachine machine, InstallPaths paths)
 
     private async Task<MailboxSettings> CheckAsync(InstallRequest request, string configuration, CancellationToken cancellationToken)
     {
-        if (!Path.IsPathFullyQualified(request.Import) || !Path.IsPathFullyQualified(request.Trial))
+        var web = ServiceSettings.IsWebAddress(request.Import);
+        if (web && !(Uri.TryCreate(request.Import, UriKind.Absolute, out var address) && address.Scheme == Uri.UriSchemeHttps))
+        {
+            throw new SetupException(Messages.Get("Error_Https"));
+        }
+
+        if ((!web && !Path.IsPathFullyQualified(request.Import)) || !Path.IsPathFullyQualified(request.Trial))
         {
             throw new SetupException(Messages.Get("Error_FullPath"));
         }
@@ -140,8 +161,20 @@ public sealed class Installer(IMachine machine, InstallPaths paths)
 
         try
         {
-            // Rejects the same folder for both.
-            _ = new FolderOrderDestination(request.Import, request.Trial);
+            if (!web)
+            {
+                // Rejects the same folder for both.
+                _ = new FolderOrderDestination(request.Import, request.Trial);
+            }
+            else if (request.ImportCertificate is { } file)
+            {
+                machine.CheckCertificateFile(file);
+            }
+            else if (await InstalledImportCertificateAsync(cancellationToken) is null)
+            {
+                throw new SetupException(Messages.Get("Error_ImportCertificate"));
+            }
+
             var loaded = await ConfigurationLoader.LoadAsync(configuration, cancellationToken);
             if (loaded.BrokenProfiles is [var broken, ..])
             {
@@ -165,9 +198,22 @@ public sealed class Installer(IMachine machine, InstallPaths paths)
         }
     }
 
-    private void WriteServiceSettings(InstallRequest request)
+    // The certificate of an earlier installation with a web address, as long as its key is still there.
+    private async Task<MachineCertificate?> InstalledImportCertificateAsync(CancellationToken cancellationToken)
     {
-        var settings = new ServiceSettings(paths.Archive, request.Import, request.Trial, request.IntervalMinutes);
+        if (!File.Exists(Path.Combine(paths.Configuration, "service.json")))
+        {
+            return null;
+        }
+
+        var installed = await ServiceSettingsLoader.LoadAsync(paths.Configuration, cancellationToken);
+        return installed.ImportCertificate is { } thumbprint ? machine.FindCertificate(thumbprint) : null;
+    }
+
+    private void WriteServiceSettings(InstallRequest request, string? importCertificate)
+    {
+        var settings = new ServiceSettings(
+            paths.Archive, request.Import, request.Trial, request.IntervalMinutes, importCertificate);
         File.WriteAllText(Path.Combine(paths.Configuration, "service.json"), JsonSerializer.Serialize(settings, Written));
     }
 

@@ -6,7 +6,7 @@
   <data name="Title" xml:space="preserve"><value>MailEDI einrichten</value></data>
   <data name="Label_Source" xml:space="preserve"><value>Konfiguration vom bisherigen Rechner:</value></data>
   <data name="Label_SourceKeep" xml:space="preserve"><value>Konfiguration (leer lassen, um die vorhandene zu behalten):</value></data>
-  <data name="Label_Import" xml:space="preserve"><value>Importordner des ERP:</value></data>
+  <data name="Label_Import" xml:space="preserve"><value>Importordner des ERP (Ordner oder Webadresse mit https):</value></data>
   <data name="Label_Trial" xml:space="preserve"><value>Testordner (Partner im Probebetrieb):</value></data>
   <data name="Label_Interval" xml:space="preserve"><value>Abruf alle (Minuten):</value></data>
   <data name="Label_Since" xml:space="preserve"><value>E-Mails verarbeiten ab (ohne Haken bleibt der bisherige Stand):</value></data>
@@ -32,4 +32,9 @@
   <data name="Error_Command" xml:space="preserve"><value>Befehl fehlgeschlagen:</value></data>
   <data name="Error_Stop" xml:space="preserve"><value>Der Dienst ließ sich nicht anhalten.</value></data>
   <data name="Error_Key" xml:space="preserve"><value>Der private Schlüssel des Zertifikats wurde nicht gefunden.</value></data>
+  <data name="Label_Certificate" xml:space="preserve"><value>ERP-Zertifikat (.pfx, nur bei Webadresse; leer behält das vorhandene):</value></data>
+  <data name="Label_Password" xml:space="preserve"><value>Kennwort des ERP-Zertifikats:</value></data>
+  <data name="Filter_Certificate" xml:space="preserve"><value>Zertifikat (*.pfx;*.p12)|*.pfx;*.p12</value></data>
+  <data name="Status_Erp" xml:space="preserve"><value>Das ERP-Verzeichnis ist erreichbar. Geschrieben wurde nichts.</value></data>
+  <data name="Error_NoKey" xml:space="preserve"><value>Die Datei enthält kein Zertifikat mit privatem RSA-Schlüssel.</value></data>
 </root>

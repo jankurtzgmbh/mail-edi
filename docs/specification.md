@@ -167,7 +167,7 @@ Namespace, root element, the note field, the shipping field (`shippingElement`) 
 
 ### 3.6 Runs of the service
 
-The service works through the mailbox, waits, and starts again. `service.json` in the configuration folder names the archive, the import folder, the folder for partners on trial and `intervalMinutes` (5 if left out). Configuration and profiles are read anew for every run.
+The service works through the mailbox, waits, and starts again. `service.json` in the configuration folder names the archive, the import folder or its https address (section 7), the folder for partners on trial and `intervalMinutes` (5 if left out). Configuration and profiles are read anew for every run.
 
 - A run started by hand and the service never work on the same archive at once; the later one does nothing.
 - Stopping the service finishes the mail in work and takes up no further one.
@@ -270,7 +270,7 @@ The configuration lies in a shared folder that both the service and the app can 
 |------|---------|-------|
 | 1 | Core and command line: an example mail becomes an import file | in place |
 | 2 | Real ERP format, PDF and Excel readers, first two partners | readers and import file in place; test import and partners open |
-| 3 | Mailbox and ERP delivery | mailbox read and tagged by one run of the command line; not yet tried against a real mailbox; forwarding queries and ERP delivery over WebDAV open |
+| 3 | Mailbox and ERP delivery | mailbox read and tagged by one run of the command line; not yet tried against a real mailbox; the service delivers over WebDAV, writing not yet tried against the ERP system; forwarding queries open |
 | 4 | Windows service with signed installer, trial run | the service runs over the mailbox and delivers into a plain folder, a setup file installs it (docs/windows-service.md); signature of the setup, status file for profiles and trial run open |
 | 5 | Administration app | begun ahead of steps 3 and 4: checking one mail file (split view and preview), setting up a new partner as a draft |
 | 6 | Optional: reading unknown mails with an AI service | |

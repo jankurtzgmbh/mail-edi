@@ -18,6 +18,15 @@ public interface IMachine
     /// a new one otherwise.
     /// </summary>
     MachineCertificate EnsureCertificate(string? thumbprint);
+
+    /// <summary>Reads the file without changing anything, and fails if the password is wrong or the key missing.</summary>
+    void CheckCertificateFile(CertificateFile file);
+
+    /// <summary>Takes the certificate into the store of the computer; its key cannot be exported again.</summary>
+    MachineCertificate ImportCertificate(CertificateFile file);
+
+    /// <summary>The certificate with <paramref name="thumbprint"/> in the store of the computer, if it has its key.</summary>
+    MachineCertificate? FindCertificate(string thumbprint);
 }
 
 /// <summary>A certificate in the store of the computer.</summary>

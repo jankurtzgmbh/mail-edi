@@ -231,6 +231,12 @@
           "System.CommandLine": "[3.0.1, )"
         }
       },
+      "mailedi.delivery.webdav": {
+        "type": "Project",
+        "dependencies": {
+          "MailEdi.Application": "[0.0.0-dev, )"
+        }
+      },
       "mailedi.desktop.presentation": {
         "type": "Project",
         "dependencies": {

@@ -4,6 +4,7 @@
     <ProjectReference Include="..\..\src\MailEdi.Application\MailEdi.Application.csproj" />
     <ProjectReference Include="..\..\src\MailEdi.Mail.Graph\MailEdi.Mail.Graph.csproj" />
     <ProjectReference Include="..\..\src\MailEdi.Mail.Mime\MailEdi.Mail.Mime.csproj" />
+    <ProjectReference Include="..\..\src\MailEdi.Delivery.WebDav\MailEdi.Delivery.WebDav.csproj" />
     <ProjectReference Include="..\..\src\MailEdi.Documents\MailEdi.Documents.csproj" />
     <ProjectReference Include="..\..\src\MailEdi.Export.Xml\MailEdi.Export.Xml.csproj" />
     <ProjectReference Include="..\..\src\MailEdi.Storage.Files\MailEdi.Storage.Files.csproj" />

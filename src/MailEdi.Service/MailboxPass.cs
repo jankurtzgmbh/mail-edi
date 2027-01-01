@@ -60,11 +60,12 @@ public sealed partial class MailboxPass(
             $"{SharedTexts.Issue(new(IssueCode.ProfileBroken, broken.Id))} {broken.Problem}"));
         var settings = await MailboxSettingsLoader.LoadAsync(configFolder, stop);
 
+        using var destination = Destination.Open(service);
         var processor = new MailProcessor(
             new DocumentReader(),
             new SalesOrderXmlExporter(configuration.ErpFormat, SharedTexts.Issue),
             new FolderCaseArchive(service.Archive, time),
-            new FolderOrderDestination(service.Import, service.Trial));
+            destination.Orders);
         using var runLock = RunLock.TryAcquire(service.Archive);
         if (runLock is null)
         {
