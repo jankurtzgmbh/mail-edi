@@ -51,6 +51,47 @@ public sealed class PdfAddressBlockTests
     }
 
     [Fact]
+    public void AMailAddressOrTelephoneNumberBelowTheAddressEndsIt()
+    {
+        var (_, values, issues) = Read(["Erika Beispiel", "Weg 1", "12345 Stadt", "erika@example.com", "000000000"]);
+
+        issues.ShouldNotContain(i => i.Code == IssueCode.AddressBlockUnclear);
+        values[OrderFields.City].Value.ShouldBe("Stadt");
+    }
+
+    [Fact]
+    public void SeveralLinesAboveTheStreetAreTheName()
+    {
+        var (_, values, _) = Read(["Beispiel Hochschule", "z.Hd. Erika Beispiel", "Weg 1", "12345 Stadt"]);
+
+        values[OrderFields.Name].Value.ShouldBe("Beispiel Hochschule\nz.Hd. Erika Beispiel");
+        values[OrderFields.Street].Value.ShouldBe("Weg 1");
+    }
+
+    [Fact]
+    public void PositionsStandAsLinesOfAPdfWithoutTable()
+    {
+        var source = new ItemSource("*.pdf", PdfLine: "{quantity} x * {item}");
+        var issues = new List<Issue>();
+
+        var lines = PdfContentReader.Read(
+            "order.pdf",
+            [
+                Row(1, ("Hallo,", 50)),
+                Row(2, ("3 x Muster Ständer, weiß– 499001", 50)),
+                Row(3, ("1 x Muster Regal 41cm - 499002", 50)),
+                Row(4, ("Bitte 499003 auch", 50)),
+            ],
+            source,
+            [],
+            issues,
+            @"\d{6}");
+
+        lines.Select(l => (l.ItemNumber, l.Quantity, l.Line)).ShouldBe([("499001", 3, 2), ("499002", 1, 3)]);
+        issues.ShouldHaveSingleItem().ShouldBe(new Issue(IssueCode.RowUnclear, "Bitte 499003 auch"));
+    }
+
+    [Fact]
     public void SeveralLinesAboveTheStreetAreTheNameAsTheyStand()
     {
         var (_, values, issues) = Read(["Erika Beispiel", "Beispiel Elektro", "Weg 1", "12345 Stadt"]);
@@ -63,7 +104,7 @@ public sealed class PdfAddressBlockTests
 
     [Theory]
     [InlineData("Erika Beispiel", "12345 Stadt")]
-    [InlineData("Erika Beispiel", "Weg 1", "Hinterhaus", "12345 Stadt")]
+    [InlineData("Firma", "Erika Beispiel", "Weg 1", "Hinterhaus", "12345 Stadt")]
     [InlineData("Erika Beispiel", "Weg 1", "1010 Wien")]
     [InlineData("Erika Beispiel", "Weg 1", "Stadt")]
     public void AnAddressThatCannotBeToldForSureIsNotTaken(params string[] address)

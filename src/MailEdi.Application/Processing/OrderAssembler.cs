@@ -46,7 +46,13 @@ public static class OrderAssembler
         }
 
         var lines = !profile.Items.InMailText
-            ? AttachmentReader.Read(mail.Attachments, profile.Items, documents, values, issues)
+            ? AttachmentReader.Read(
+                mail.Attachments,
+                profile.Items,
+                documents,
+                values,
+                issues,
+                profile.Items.PdfLine is null ? null : configuration.ItemPattern(profile.Items.Identifier))
             : MailTextItemReader.Read(
                 mail,
                 profile.Items,
