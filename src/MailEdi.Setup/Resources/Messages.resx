@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <data name="Title" xml:space="preserve"><value>MailEDI einrichten</value></data>
+  <data name="Label_Source" xml:space="preserve"><value>Konfiguration vom bisherigen Rechner:</value></data>
+  <data name="Label_SourceKeep" xml:space="preserve"><value>Konfiguration (leer lassen, um die vorhandene zu behalten):</value></data>
+  <data name="Label_Import" xml:space="preserve"><value>Importordner des ERP:</value></data>
+  <data name="Label_Trial" xml:space="preserve"><value>Testordner (Partner im Probebetrieb):</value></data>
+  <data name="Label_Interval" xml:space="preserve"><value>Abruf alle (Minuten):</value></data>
+  <data name="Label_Since" xml:space="preserve"><value>E-Mails verarbeiten ab (ohne Haken bleibt der bisherige Stand):</value></data>
+  <data name="Button_Browse" xml:space="preserve"><value>Wählen…</value></data>
+  <data name="Button_Install" xml:space="preserve"><value>Installieren</value></data>
+  <data name="Button_Test" xml:space="preserve"><value>Verbindung testen</value></data>
+  <data name="Button_Start" xml:space="preserve"><value>Dienst starten</value></data>
+  <data name="Button_Remove" xml:space="preserve"><value>Dienst entfernen</value></data>
+  <data name="Button_Licences" xml:space="preserve"><value>Lizenzen</value></data>
+  <data name="Status_Installing" xml:space="preserve"><value>Wird installiert …</value></data>
+  <data name="Status_Installed" xml:space="preserve"><value>Installiert. Der Dienst läuft noch nicht.</value></data>
+  <data name="Status_Certificate" xml:space="preserve"><value>Neues Zertifikat erzeugt. Diese Datei in Entra hochladen (App-Registrierungen, MailEDI, Zertifikate &amp; Geheimnisse):</value></data>
+  <data name="Status_CertificateKept" xml:space="preserve"><value>Das vorhandene Zertifikat bleibt. In Entra ist nichts zu tun, wenn es dort schon hochgeladen ist:</value></data>
+  <data name="Status_Next" xml:space="preserve"><value>Danach „Verbindung testen“ und „Dienst starten“. Das Postfach darf nur ein Rechner abrufen: auf dem bisherigen Rechner nicht mehr abrufen.</value></data>
+  <data name="Status_Updated" xml:space="preserve"><value>Aktualisiert. Der Dienst läuft wieder.</value></data>
+  <data name="Status_Started" xml:space="preserve"><value>Der Dienst läuft. Fehler stehen in der Ereignisanzeige unter „Anwendung“, Quelle MailEDI.</value></data>
+  <data name="Status_Removed" xml:space="preserve"><value>Dienst und Programm entfernt. Konfiguration, Archiv und Zertifikat sind erhalten.</value></data>
+  <data name="Status_Testing" xml:space="preserve"><value>Verbindung wird geprüft …</value></data>
+  <data name="Status_Connected" xml:space="preserve"><value>Verbindung in Ordnung. Wartende E-Mails:</value></data>
+  <data name="Confirm_Remove" xml:space="preserve"><value>Dienst und Programm entfernen? Konfiguration und Archiv bleiben erhalten.</value></data>
+  <data name="Error_Prefix" xml:space="preserve"><value>Fehler:</value></data>
+  <data name="Error_NoPackage" xml:space="preserve"><value>Diese Setup-Datei enthält das Programm nicht. Sie wird mit tools/build-setup.ps1 gebaut.</value></data>
+  <data name="Error_Command" xml:space="preserve"><value>Befehl fehlgeschlagen:</value></data>
+  <data name="Error_Stop" xml:space="preserve"><value>Der Dienst ließ sich nicht anhalten.</value></data>
+  <data name="Error_Key" xml:space="preserve"><value>Der private Schlüssel des Zertifikats wurde nicht gefunden.</value></data>
+</root>

@@ -271,7 +271,7 @@ The configuration lies in a shared folder that both the service and the app can 
 | 1 | Core and command line: an example mail becomes an import file | in place |
 | 2 | Real ERP format, PDF and Excel readers, first two partners | readers and import file in place; test import and partners open |
 | 3 | Mailbox and ERP delivery | mailbox read and tagged by one run of the command line; not yet tried against a real mailbox; forwarding queries and ERP delivery over WebDAV open |
-| 4 | Windows service with signed installer, trial run | the service runs over the mailbox and delivers into a plain folder (docs/windows-service.md); signed installer, status file for profiles and trial run open |
+| 4 | Windows service with signed installer, trial run | the service runs over the mailbox and delivers into a plain folder, a setup file installs it (docs/windows-service.md); signature of the setup, status file for profiles and trial run open |
 | 5 | Administration app | begun ahead of steps 3 and 4: checking one mail file (split view and preview), setting up a new partner as a draft |
 | 6 | Optional: reading unknown mails with an AI service | |
 

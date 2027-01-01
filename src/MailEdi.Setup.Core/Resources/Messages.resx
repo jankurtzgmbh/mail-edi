@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <data name="Error_FullPath" xml:space="preserve"><value>Import- und Testordner bitte mit vollständigem Pfad angeben.</value></data>
+  <data name="Error_Interval" xml:space="preserve"><value>Der Abstand muss zwischen 1 und 1440 Minuten liegen.</value></data>
+  <data name="Error_Inside" xml:space="preserve"><value>Import- und Testordner dürfen nicht im Programm- oder Datenordner von MailEDI liegen.</value></data>
+  <data name="Error_Profile" xml:space="preserve"><value>Ein Partnerprofil ist fehlerhaft:</value></data>
+  <data name="Description_Service" xml:space="preserve"><value>Verarbeitet Bestellungen aus dem Postfach.</value></data>
+</root>
