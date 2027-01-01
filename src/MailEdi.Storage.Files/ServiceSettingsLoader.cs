@@ -24,8 +24,15 @@ public static class ServiceSettingsLoader
             throw new ConfigurationException($"{path}: {exception.Message}", exception);
         }
 
+        var web = ServiceSettings.IsWebAddress(settings.Import);
         var problem =
             new[] { settings.Archive, settings.Import, settings.Trial }.Any(string.IsNullOrWhiteSpace) ? "empty folder name"
+            : web && !(Uri.TryCreate(settings.Import, UriKind.Absolute, out var address) && address.Scheme == Uri.UriSchemeHttps
+                && address.Query.Length == 0 && address.Fragment.Length == 0 && address.UserInfo.Length == 0)
+                ? "import must be a folder or an https address"
+            : web && !(settings.ImportCertificate is { Length: 40 } thumbprint && thumbprint.All(char.IsAsciiHexDigit))
+                ? "an https address needs importCertificate with 40 hex digits"
+            : ServiceSettings.IsWebAddress(settings.Trial) ? "trial must be a folder"
             : settings.IntervalMinutes is < 1 or > MinutesPerDay ? $"intervalMinutes must be between 1 and {MinutesPerDay}"
             : null;
         if (problem is not null)
@@ -34,6 +41,6 @@ public static class ServiceSettingsLoader
         }
 
         string Full(string folder) => Path.GetFullPath(folder, Path.GetFullPath(root));
-        return settings with { Archive = Full(settings.Archive), Import = Full(settings.Import), Trial = Full(settings.Trial) };
+        return settings with { Archive = Full(settings.Archive), Import = web ? settings.Import : Full(settings.Import), Trial = Full(settings.Trial) };
     }
 }

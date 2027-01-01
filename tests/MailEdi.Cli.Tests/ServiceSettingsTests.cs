@@ -22,7 +22,23 @@ public sealed class ServiceSettingsTests : IDisposable
         settings.IntervalMinutes.ShouldBe(5);
     }
 
+    [Fact]
+    public async Task AWebAddressStaysAsItIsAndCarriesItsCertificate()
+    {
+        await WriteAsync("""
+            { "archive": "a", "import": "https://erp.example.com/edi/in/", "trial": "t",
+              "importCertificate": "0000000000000000000000000000000000000000" }
+            """);
+
+        var settings = await ServiceSettingsLoader.LoadAsync(_work, TestContext.Current.CancellationToken);
+
+        settings.Import.ShouldBe("https://erp.example.com/edi/in/");
+    }
+
     [Theory]
+    [InlineData("""{ "archive": "a", "import": "http://erp.example.com/in/", "trial": "t", "importCertificate": "0000000000000000000000000000000000000000" }""")]
+    [InlineData("""{ "archive": "a", "import": "https://erp.example.com/in/", "trial": "t" }""")]
+    [InlineData("""{ "archive": "a", "import": "i", "trial": "https://erp.example.com/in/" }""")]
     [InlineData("""{ "archive": "a", "import": "i" }""")]
     [InlineData("""{ "archive": " ", "import": "i", "trial": "t" }""")]
     [InlineData("""{ "archive": "a", "import": "i", "trial": "t", "intervalMinutes": 0 }""")]

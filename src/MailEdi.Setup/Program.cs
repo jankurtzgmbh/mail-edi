@@ -35,8 +35,10 @@ internal static class Program
             // No window and no message loop, so waiting here blocks nothing.
             var result = Task.Run(async () => command switch
             {
-                ["install", var source, var import, var trial] => await setup.InstallAsync(
-                    new(source.Length == 0 ? null : source, import, trial, 5, source.Length == 0 ? null : TimeProvider.System.GetLocalNow()),
+                ["install", var source, var import, var trial, .. var certificate] => await setup.InstallAsync(
+                    new(source.Length == 0 ? null : source, import, trial, 5,
+                        source.Length == 0 ? null : TimeProvider.System.GetLocalNow(),
+                        certificate is [var file, var password] ? new(file, password) : null),
                     CancellationToken.None),
                 ["start"] => setup.Start(),
                 ["remove"] => setup.Remove(),

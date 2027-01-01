@@ -23,6 +23,7 @@ public sealed class LayerRulesTests
         { MailEdi.Export.Xml.AssemblyReference.Assembly, Inner },
         { MailEdi.Storage.Files.AssemblyReference.Assembly, Inner },
         { MailEdi.Texts.AssemblyReference.Assembly, Inner },
+        { MailEdi.Delivery.WebDav.AssemblyReference.Assembly, Inner },
         { MailEdi.Setup.Core.AssemblyReference.Assembly, [.. Inner, "MailEdi.Storage.Files"] },
         { MailEdi.Desktop.Presentation.AssemblyReference.Assembly, [.. Inner, "MailEdi.Texts"] },
     };

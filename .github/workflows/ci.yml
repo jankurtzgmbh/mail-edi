@@ -56,6 +56,14 @@ jobs:
           if (-not ($events.Message -match 'Sign-in')) { throw 'The service did not get as far as signing in.' }
           Invoke-Setup install, '', "$env:RUNNER_TEMP\import", "$env:RUNNER_TEMP\trial"
           if ((Get-Service MailEDI).Status -ne 'Running') { throw 'The update did not start the service again.' }
+          # A web address with an invented certificate: the setup takes it over and grants its key to the service.
+          $erp = New-SelfSignedCertificate -Subject 'CN=erp-test' -CertStoreLocation Cert:\CurrentUser\My
+          $password = 'invented-for-this-run'
+          Export-PfxCertificate -Cert $erp -FilePath "$env:RUNNER_TEMP\erp.pfx" -Password (ConvertTo-SecureString $password -AsPlainText -Force) | Out-Null
+          Invoke-Setup install, '', 'https://localhost:9/edi/', "$env:RUNNER_TEMP\trial", "$env:RUNNER_TEMP\erp.pfx", $password
+          Invoke-Setup install, '', 'https://localhost:9/edi/', "$env:RUNNER_TEMP\trial"
+          Start-Sleep -Seconds 10
+          if ((Get-Service MailEDI).Status -ne 'Running') { throw 'The service does not run with a web address.' }
           Invoke-Setup remove
           if (Get-Service MailEDI -ErrorAction SilentlyContinue) { throw 'The service is still there.' }
           if (-not (Test-Path "$env:ProgramData\MailEDI\config\mailbox.json")) { throw 'The configuration is gone.' }

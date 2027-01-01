@@ -14,7 +14,7 @@ internal sealed partial class WindowsMachine(TimeProvider time) : IMachine
     private const int Stopped = 1;
     private const int Running = 4;
 
-    private static readonly string[] KeyFolders = ["Keys", "SystemKeys"];
+    private static readonly string[] KeyFolders = ["Keys", "SystemKeys", Path.Combine("RSA", "MachineKeys")];
 
     public bool ServiceExists(string name) => State(name) is not null;
 
@@ -87,6 +87,82 @@ internal sealed partial class WindowsMachine(TimeProvider time) : IMachine
         using var certificate = request.CreateSelfSigned(now.AddMinutes(-5), now.AddYears(2));
         store.Add(certificate);
         return Describe(certificate, created: true);
+    }
+
+    public void CheckCertificateFile(CertificateFile file)
+    {
+        var certificates = Load(file, X509KeyStorageFlags.EphemeralKeySet);
+        try
+        {
+            WithKey(certificates);
+        }
+        finally
+        {
+            Release(certificates);
+        }
+    }
+
+    public MachineCertificate ImportCertificate(CertificateFile file)
+    {
+        // Without "Exportable" the key cannot be taken out of the computer again.
+        var certificates = Load(file, X509KeyStorageFlags.MachineKeySet | X509KeyStorageFlags.PersistKeySet);
+        try
+        {
+            var own = WithKey(certificates);
+            using var store = new X509Store(StoreName.My, StoreLocation.LocalMachine);
+            store.Open(OpenFlags.ReadWrite);
+            store.Add(own);
+
+            // Certificates between this one and its root are kept to be sent along; nothing is added to the trusted roots.
+            using var between = new X509Store(StoreName.CertificateAuthority, StoreLocation.LocalMachine);
+            between.Open(OpenFlags.ReadWrite);
+            foreach (var other in certificates.Where(c => !c.HasPrivateKey && c.Subject != c.Issuer))
+            {
+                between.Add(other);
+            }
+
+            return Describe(own, created: false);
+        }
+        finally
+        {
+            Release(certificates);
+        }
+    }
+
+    public MachineCertificate? FindCertificate(string thumbprint)
+    {
+        using var store = new X509Store(StoreName.My, StoreLocation.LocalMachine);
+        store.Open(OpenFlags.ReadOnly);
+        var found = store.Certificates.Find(X509FindType.FindByThumbprint, thumbprint, validOnly: false)
+            .FirstOrDefault(c => c.HasPrivateKey);
+        return found is null ? null : Describe(found, created: false);
+    }
+
+    private static X509Certificate2Collection Load(CertificateFile file, X509KeyStorageFlags flags)
+    {
+        try
+        {
+            return X509CertificateLoader.LoadPkcs12CollectionFromFile(file.Path, file.Password, flags);
+        }
+        catch (Exception exception) when (exception is CryptographicException or IOException or UnauthorizedAccessException)
+        {
+            throw new SetupException($"{file.Path}: {exception.Message}", exception);
+        }
+    }
+
+    private static X509Certificate2 WithKey(X509Certificate2Collection certificates)
+    {
+        var own = certificates.FirstOrDefault(c => c.HasPrivateKey);
+        using var key = own?.GetRSAPrivateKey();
+        return key is null ? throw new SetupException(Messages.Get("Error_NoKey")) : own!;
+    }
+
+    private static void Release(X509Certificate2Collection certificates)
+    {
+        foreach (var certificate in certificates)
+        {
+            certificate.Dispose();
+        }
     }
 
     private static MachineCertificate Describe(X509Certificate2 certificate, bool created)

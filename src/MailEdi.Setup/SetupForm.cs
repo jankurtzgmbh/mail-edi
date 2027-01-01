@@ -12,6 +12,8 @@ internal sealed class SetupForm : Form
     private readonly TextBox _source = new() { Dock = DockStyle.Fill };
     private readonly TextBox _import = new() { Dock = DockStyle.Fill };
     private readonly TextBox _trial = new() { Dock = DockStyle.Fill };
+    private readonly TextBox _certificate = new() { Dock = DockStyle.Fill };
+    private readonly TextBox _password = new() { UseSystemPasswordChar = true, Width = 240 };
     private readonly NumericUpDown _interval = new() { Minimum = 1, Maximum = 1440, Value = 5, Width = 80 };
     private readonly DateTimePicker _since = new() { Format = DateTimePickerFormat.Custom, CustomFormat = "dd.MM.yyyy HH:mm", Width = 180, ShowCheckBox = true };
     private readonly TextBox _log = new() { Multiline = true, ReadOnly = true, ScrollBars = ScrollBars.Vertical, Dock = DockStyle.Fill };
@@ -21,8 +23,8 @@ internal sealed class SetupForm : Form
     {
         Text = Messages.Get("Title");
         AutoScaleMode = AutoScaleMode.Dpi;
-        ClientSize = new Size(680, 560);
-        MinimumSize = new Size(600, 500);
+        ClientSize = new Size(680, 680);
+        MinimumSize = new Size(600, 620);
         StartPosition = FormStartPosition.CenterScreen;
 
         _trial.Text = Path.Combine(_setup.Paths.Data, "trial");
@@ -35,6 +37,8 @@ internal sealed class SetupForm : Form
         table.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
         AddFolder(table, _setup.IsInstalled ? "Label_SourceKeep" : "Label_Source", _source);
         AddFolder(table, "Label_Import", _import);
+        AddFile(table, "Label_Certificate", _certificate);
+        AddRow(table, "Label_Password", _password);
         AddFolder(table, "Label_Trial", _trial);
         AddRow(table, "Label_Interval", _interval);
         AddRow(table, "Label_Since", _since);
@@ -89,7 +93,15 @@ internal sealed class SetupForm : Form
         _since.Checked
             ? new DateTimeOffset(_since.Value.Year, _since.Value.Month, _since.Value.Day, _since.Value.Hour, _since.Value.Minute, 0,
                 TimeZoneInfo.Local.GetUtcOffset(_since.Value))
-            : null);
+            : null,
+        _certificate.Text.Trim().Length == 0 ? null : new CertificateFile(_certificate.Text.Trim(), _password.Text));
+
+    private static void AddFile(TableLayoutPanel table, string label, TextBox box) =>
+        AddPath(table, label, box, () =>
+        {
+            using var dialog = new OpenFileDialog { Filter = Messages.Get("Filter_Certificate") };
+            return dialog.ShowDialog() == DialogResult.OK ? dialog.FileName : null;
+        });
 
     private Task<string> Remove() =>
         MessageBox.Show(this, Messages.Get("Confirm_Remove"), Text, MessageBoxButtons.YesNo) == DialogResult.Yes
@@ -112,21 +124,21 @@ internal sealed class SetupForm : Form
         table.SetColumnSpan(control, 2);
     }
 
-    private static void AddFolder(TableLayoutPanel table, string label, TextBox box)
+    private static void AddFolder(TableLayoutPanel table, string label, TextBox box) =>
+        AddPath(table, label, box, () =>
+        {
+            using var dialog = new FolderBrowserDialog { SelectedPath = box.Text };
+            return dialog.ShowDialog() == DialogResult.OK ? dialog.SelectedPath : null;
+        });
+
+    private static void AddPath(TableLayoutPanel table, string label, TextBox box, Func<string?> choose)
     {
         var caption = new Label { Text = Messages.Get(label), AutoSize = true, Margin = new Padding(3, 8, 3, 0) };
         table.Controls.Add(caption);
         table.SetColumnSpan(caption, 2);
         table.Controls.Add(box);
         var browse = new Button { Text = Messages.Get("Button_Browse"), AutoSize = true };
-        browse.Click += (_, _) =>
-        {
-            using var dialog = new FolderBrowserDialog { SelectedPath = box.Text };
-            if (dialog.ShowDialog() == DialogResult.OK)
-            {
-                box.Text = dialog.SelectedPath;
-            }
-        };
+        browse.Click += (_, _) => box.Text = choose() ?? box.Text;
         table.Controls.Add(browse);
     }
 
