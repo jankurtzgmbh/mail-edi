@@ -123,8 +123,14 @@ public static class OrderAssembler
             : new Order(values.GetValueOrDefault(OrderFields.OrderNumber)?.Value, shipTo, result.Assignment, lines, issues, profile.OrderType,
                 profile.InvoicingPartyNumber, profile.CustomerGln, profile.Items.Identifier, orderDate,
                 new(Value(OrderFields.Phone), Value(OrderFields.Mail), Value(OrderFields.Mobile)),
-                profile.InvoicingPartyGln, shippingMethod);
+                profile.InvoicingPartyGln, shippingMethod, ShopSuffix(profile, issues));
         return (order, new(values, lines, issues) { Assignment = result.Assignment, CountryCode = country });
+    }
+
+    private static string? ShopSuffix(PartnerProfile profile, List<Issue> issues)
+    {
+        var name = issues.FirstOrDefault(i => i.Code == IssueCode.Shop)?.Subject;
+        return profile.Items.Shops?.Values.FirstOrDefault(s => s.Name == name)?.OrderNumberSuffix;
     }
 
     // Only what the profile reads can be missing from a mail; a mobile number serves as the phone number. A value

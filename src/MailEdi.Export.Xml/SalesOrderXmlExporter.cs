@@ -26,7 +26,7 @@ public sealed class SalesOrderXmlExporter(ErpFormat format, Func<Issue, string> 
             "SalesOrder",
             Group(
                 "customerOrderData",
-                Text("purchaseOrder", order.OrderNumber),
+                Text("purchaseOrder", order.OrderNumber is { } number ? number + order.OrderNumberSuffix : null),
                 Group("date", OrderDate(order.OrderDate))),
             Group(
                 "customerData",

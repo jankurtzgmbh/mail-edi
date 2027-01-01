@@ -108,17 +108,17 @@ public static class PdfContentReader
     }
 
     // Exactly one shop must be named, on however many pages.
-    private static void NoteShop(IReadOnlyList<PdfLine> pdf, IReadOnlyDictionary<string, string> shops, List<Issue> issues)
+    private static void NoteShop(IReadOnlyList<PdfLine> pdf, IReadOnlyDictionary<string, Shop> shops, List<Issue> issues)
     {
-        var codes = pdf
+        var found = pdf
             .Select(line => string.Join(' ', Texts(line)))
             .SelectMany(text => shops.Where(s => string.Equals(s.Key, text, StringComparison.OrdinalIgnoreCase)))
             .Select(s => s.Value)
             .Distinct()
             .ToList();
-        issues.Add(codes.Count == 1
-            ? new(IssueCode.Shop, codes[0])
-            : new(IssueCode.ShopUnclear, string.Join(", ", codes.Count == 0 ? shops.Values.Distinct() : codes)));
+        issues.Add(found.Count == 1
+            ? new(IssueCode.Shop, found[0].Name)
+            : new(IssueCode.ShopUnclear, string.Join(", ", (found.Count == 0 ? shops.Values : found.AsEnumerable()).Select(s => s.Name).Distinct())));
     }
 
     // The lines below the anchor that start where it starts and follow each other without a gap. The name may take several

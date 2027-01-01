@@ -204,7 +204,7 @@ public sealed class PdfAddressBlockTests
         {
             AddressBlock = null,
             EndOfTable = null,
-            Shops = new Dictionary<string, string> { ["SHOP-A.EXAMPLE"] = "A", ["SHOP-B.EXAMPLE"] = "B" },
+            Shops = new Dictionary<string, Shop> { ["SHOP-A.EXAMPLE"] = new("A", "-A"), ["SHOP-B.EXAMPLE"] = new("B") },
         };
         var issues = new List<Issue>();
         PdfLine[] table =

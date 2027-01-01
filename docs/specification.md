@@ -113,7 +113,7 @@ The mail text may state the delivery address without labels too (`mailTextAddres
 
 Where the item column holds the partner's own number, `items.itemNumberLabel` names the label in front of the ERP item number below a position. A position without such a number, or with two different ones, holds the order.
 
-Where a partner runs several shops and names the shop on a line of its own below the positions, `items.shops` maps that whole line to a short code, for example `"SHOP.EXAMPLE": "S"`. The code is a note on the order; the order number stays as the partner wrote it. The line also ends the table. No known shop line, or two different ones, holds the order.
+Where a partner runs several shops and names the shop on a line of its own below the positions, `items.shops` maps that whole line to the shop, for example `"SHOP.EXAMPLE": { "name": "Shop", "orderNumberSuffix": "-S" }`. The name is a note on the order; the suffix, if set, is appended to the order number in the import file. Duplicates are still found by the number as the partner wrote it. The line also ends the table. No known shop line, or two different ones, holds the order.
 
 A quantity is a whole number of pieces. Zero decimals and a unit for pieces behind it are accepted (`2,00`, `2 Stück`, `1,00 St.`, `3 pcs`); anything else is an invalid quantity.
 
