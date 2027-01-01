@@ -13,6 +13,11 @@ namespace MailEdi.Application.Profiles;
 /// the labels of positions that stand as labelled lines. With either, file name and columns are left out.
 /// <paramref name="IgnoredAttachments"/> names files a mail with its positions in the text may carry without being
 /// read, for example a delivery note.
+/// <paramref name="ItemNumberLabel"/> applies to PDF only: the item number is not the cell of the item column but
+/// the value behind this label below the row, and the item column only marks where a position starts.
+/// <paramref name="AddressBlock"/> applies to PDF only.
+/// <paramref name="Shops"/> applies to PDF only: it maps a whole line below the table that names the partner's shop
+/// to the code written into the notes of the order. Such a line also ends the table.
 /// </summary>
 public sealed record ItemSource(
     string FileNamePattern = "",
@@ -25,7 +30,10 @@ public sealed record ItemSource(
     ItemIdentifier Identifier = ItemIdentifier.ItemNumber,
     string? MailTextLine = null,
     MailTextBlock? MailTextBlock = null,
-    IReadOnlyList<string>? IgnoredAttachments = null)
+    IReadOnlyList<string>? IgnoredAttachments = null,
+    string? ItemNumberLabel = null,
+    AddressBlock? AddressBlock = null,
+    IReadOnlyDictionary<string, string>? Shops = null)
 {
     /// <summary>Whether the order lines stand in the mail text.</summary>
     public bool InMailText => MailTextLine is not null || MailTextBlock is not null;

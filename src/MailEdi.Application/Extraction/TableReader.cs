@@ -22,8 +22,10 @@ public static class TableReader
     {
         ArgumentNullException.ThrowIfNull(cells);
         ArgumentNullException.ThrowIfNull(source);
-        return source.EndOfTable is { } end
-            && (cells.FirstOrDefault(c => c.Length > 0)?.StartsWith(end, StringComparison.OrdinalIgnoreCase) ?? false);
+        var first = cells.FirstOrDefault(c => c.Length > 0);
+        return first is not null
+            && ((source.EndOfTable is { } end && first.StartsWith(end, StringComparison.OrdinalIgnoreCase))
+                || source.Shops?.Keys.Contains(first, StringComparer.OrdinalIgnoreCase) == true);
     }
 
     /// <summary>The first row of <paramref name="rows"/> is the header.</summary>

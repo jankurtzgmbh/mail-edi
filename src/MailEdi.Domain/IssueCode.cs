@@ -38,4 +38,7 @@ public enum IssueCode
     AttachmentNotRead,
     RowAfterTableEnd,
     OrderNumberIncomplete,
+    AddressBlockUnclear,
+    Shop,
+    ShopUnclear,
 }

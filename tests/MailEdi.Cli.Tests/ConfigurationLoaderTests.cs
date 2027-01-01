@@ -22,6 +22,8 @@ public sealed class ConfigurationLoaderTests : IDisposable
     [InlineData("partners/MUSTER/profile.json", "\"Street\": \"Straße:\"", "\"HouseNumber\": \"Hausnummer:\"", "HouseNumber needs Street")]
     [InlineData("partners/MUSTER/profile.json", "\"fields\": {}", "\"fields\": {}, \"ignoredAttachments\": [\"*.pdf\"]", "applies only")]
     [InlineData("partners/MUSTER/profile.json", "\"fields\": {}", "\"fields\": {}, \"mailTextBlock\": { \"item\": \"Artikel:\", \"quantity\": \"Menge:\" }", "not both")]
+    [InlineData("partners/MUSTER/profile.json", "\"fields\": {}", "\"fields\": {}, \"addressBlock\": { \"after\": \"\" }", "addressBlock needs")]
+    [InlineData("partners/MUSTER/profile.json", "\"fields\": {}", "\"fields\": {}, \"itemNumberLabel\": \" \"", "empty item number label")]
     public async Task AFaultyConfigurationIsRejected(string file, string old, string changed, string message)
     {
         var samples = Path.Combine(AppContext.BaseDirectory, "samples", "config");
