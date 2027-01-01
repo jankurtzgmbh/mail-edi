@@ -637,6 +637,11 @@ public sealed class OrderAssemblerTests
     [InlineData("{quantity} x {item}", "2 x 123456\n1 x Tisch rund", false, 1)]
     [InlineData("{quantity} x {item}", "2 x 123456\nStuhl rund, 3 Stück", false, 1)]
     [InlineData("{quantity} x {item}", "Guten Tag,\n2 x 123456\nMit freundlichen Grüßen", true, 1)]
+    // After "*" and a blank the item is a whole word, never the end of one.
+    [InlineData("{quantity} x * {item}", "2 x Stuhl AB123456", false, 1)]
+    [InlineData("{quantity} x * {item}", "2 x Stuhl, blau - 123456", true, 1)]
+    [InlineData("{quantity} x * {item}", "2 x 123456", true, 1)]
+    [InlineData("{quantity} x *{item}", "2 x Stuhl AB123456", false, 1)]
     public void NoPositionOfTheMailTextIsChangedOrLost(string template, string text, bool usable, int count)
     {
         var profile = Profile with { Items = new(MailTextLine: template) };
@@ -647,6 +652,35 @@ public sealed class OrderAssemblerTests
 
         (order is not null).ShouldBe(usable);
         read.Lines.Count.ShouldBe(count);
+    }
+
+    [Fact]
+    public void AnItemAfterFreeTextIsNotCutShort()
+    {
+        var profile = Profile with { Items = new(MailTextLine: "{quantity} x * {item}") };
+        var configuration = Configuration with { ItemNumberPattern = @"(?:[A-Z]{2})?\d{6}" };
+        var mail = new InboundMail("id", "a@example.com", "Order", false, "2 x Stuhl AB123456", [], Array.Empty<byte>());
+
+        var (order, _) = OrderAssembler.Assemble(mail, profile, configuration, new NoDocuments());
+
+        order.ShouldNotBeNull();
+        order.Lines.ShouldHaveSingleItem().ItemNumber.ShouldBe("AB123456");
+    }
+
+    [Theory]
+    [InlineData("1 x 123456\nViele Grüße\nBitte zusätzlich:\n3 x 234567", false)]
+    [InlineData("1 x 123456\nViele Grüße\nTel. 1234567", true)]
+    public void APositionBelowTheEndOfTheTextHoldsTheOrder(string text, bool usable)
+    {
+        var profile = Profile with { Items = new(MailTextLine: "{quantity} x {item}", EndOfTable: "Viele Grüße") };
+        var configuration = Configuration with { ItemNumberPattern = @"\d{6,7}" };
+        var mail = new InboundMail("id", "a@example.com", "Order", false, text, [], Array.Empty<byte>());
+
+        var (order, read) = OrderAssembler.Assemble(mail, profile, configuration, new NoDocuments());
+
+        (order is not null).ShouldBe(usable);
+        read.Lines.ShouldHaveSingleItem();
+        read.Issues.Any(i => i.Code == IssueCode.RowAfterTableEnd).ShouldBe(!usable);
     }
 
     private const string BlockMail = """

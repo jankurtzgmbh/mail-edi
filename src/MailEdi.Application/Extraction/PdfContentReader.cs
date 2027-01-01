@@ -232,6 +232,12 @@ public static class PdfContentReader
                 var row = new TableRow(line.Number, Ordered(cells, names, columns)) { EndsTable = ends };
                 if (ends || ended)
                 {
+                    // A position there shows by its labelled item number, also if the item column has none.
+                    if (LabelledItemNumber(line, source) is { } lost)
+                    {
+                        issues.Add(new(IssueCode.RowAfterTableEnd, lost));
+                    }
+
                     rows.Add(row);
                     ended = true;
                     continue;

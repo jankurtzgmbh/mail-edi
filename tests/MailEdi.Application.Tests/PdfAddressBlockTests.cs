@@ -198,6 +198,20 @@ public sealed class PdfAddressBlockTests
         issues.ShouldContain(new Issue(IssueCode.ShopUnclear, "A, B"));
     }
 
+    // A shop line in the footer of every page ends the table on the first one already.
+    [Fact]
+    public void APositionOnAPageAfterTheShopLineIsNoticed()
+    {
+        var (lines, issues) = ReadWithShops(
+            Row(23, ("SHOP-A.EXAMPLE", 50)),
+            Row(24, ("ROT", 50), ("3", 400)),
+            Row(25, ("Herstellernummer: 499002", 200)),
+            Row(26, ("SHOP-A.EXAMPLE", 50)));
+
+        lines.ShouldHaveSingleItem();
+        issues.ShouldContain(new Issue(IssueCode.RowAfterTableEnd, "499002"));
+    }
+
     private static (IReadOnlyList<OrderLine> Lines, List<Issue> Issues) ReadWithShops(params PdfLine[] footer)
     {
         var source = Source with
