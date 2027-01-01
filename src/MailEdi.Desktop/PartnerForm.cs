@@ -299,6 +299,20 @@ internal sealed class PartnerForm : Form
         }
     }
 
+    // Escape in an open cell ends the edit. The grid does so only after something was typed; otherwise the key would
+    // reach the cancel button and close the window with everything entered.
+    protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
+    {
+        if (keyData == Keys.Escape && _fields.IsCurrentCellInEditMode)
+        {
+            _fields.CancelEdit();
+            _fields.EndEdit();
+            return true;
+        }
+
+        return base.ProcessCmdKey(ref msg, keyData);
+    }
+
     private void BuildGrid()
     {
         _fields.Dock = DockStyle.Fill;

@@ -84,6 +84,21 @@ public sealed class ClickTestFindingsTests
         status.ShouldContain(draft.Problems(view)[0]);
     }
 
+    [Fact]
+    public async Task ManyBadPositionsDoNotPushTheFieldsAway()
+    {
+        var configuration = await LoadAsync();
+        var rows = string.Concat(Enumerable.Range(1, 12).Select(i => $"{new string('x', 200)} {i};x\n"));
+        var mail = Mail(new Attachment("positionen.csv", System.Text.Encoding.UTF8.GetBytes("Artikelnummer;Menge\n" + rows)));
+        var draft = new PartnerDraft(mail, configuration, new DocumentReader()) { Id = "NEU", CustomerNumber = "1" };
+        var view = Check(configuration, new DocumentReader()).Check(mail, draft.ToProfile());
+
+        var lines = draft.Status(view, null).Split(Environment.NewLine);
+
+        lines.Length.ShouldBeLessThanOrEqualTo(8);
+        lines.ShouldAllBe(l => l.Length <= 220);
+    }
+
     private static Task<Configuration> LoadAsync() =>
         ConfigurationLoader.LoadAsync(Path.Combine(Samples, "config"), TestContext.Current.CancellationToken);
 

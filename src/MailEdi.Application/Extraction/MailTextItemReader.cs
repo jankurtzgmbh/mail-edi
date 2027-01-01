@@ -162,7 +162,9 @@ public static class MailTextItemReader
                         Unclear(isItem ? text : half.Text);
                     }
 
-                    lines.Add(new(item, count, "mail text", isItem ? i + 1 : half.Number));
+                    var itemAt = isItem ? i + 1 : half.Number;
+                    var quantityAt = isItem ? half.Number : i + 1;
+                    lines.Add(new(item, count, "mail text", itemAt, QuantityLine: quantityAt));
                     open = null;
                 }
                 else
