@@ -49,6 +49,37 @@ public sealed class OrderAssemblerTests
         order.Lines.ShouldHaveSingleItem().Quantity.ShouldBe(2);
     }
 
+    [Theory]
+    [InlineData("", new[] { OrderFields.Phone, OrderFields.Mail })]
+    [InlineData("Mail: a@example.org", new[] { OrderFields.Phone })]
+    [InlineData("Phone: 1\nMail: a@example.org", new string[0])]
+    [InlineData("Mobile: 2\nMail: a@example.org", new string[0])]
+    public void MissingContactDataIsNotedAndDoesNotHoldTheOrder(string body, string[] missing)
+    {
+        var profile = Profile with
+        {
+            MailTextLabels = new Dictionary<string, string>
+            {
+                [OrderFields.Phone] = "Phone:",
+                [OrderFields.Mobile] = "Mobile:",
+                [OrderFields.Mail] = "Mail:",
+            },
+        };
+
+        var (order, read) = Assemble(profile, body, ("order.csv", Csv));
+
+        order.ShouldNotBeNull();
+        read.Issues.Where(i => i.Code == IssueCode.ContactMissing).Select(i => i.Subject).ShouldBe(missing);
+    }
+
+    [Fact]
+    public void ContactDataTheProfileDoesNotReadIsNotNoted()
+    {
+        var (_, read) = Assemble(("order.csv", Csv));
+
+        read.Issues.ShouldNotContain(i => i.Code == IssueCode.ContactMissing);
+    }
+
     [Fact]
     public void MissingFileGivesNoOrder()
     {

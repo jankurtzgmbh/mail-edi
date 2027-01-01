@@ -183,6 +183,8 @@ The numbers are determined from the values read, per partner.
 
 Before comparing, case, repeated blanks, punctuation and `str.`/`straße` are levelled; punctuation between two numbers stays as it is, so house number `1-2` is neither `12` nor `1/2`. A rule of which only the country matches does not apply and gives no note. The country is compared by its code, however the mail writes it. Rules may use any field that was read (GLN, country, subject, a keyword). The review view shows which rule applied. Checking the check digit of a GLN that was read, and noting a contradiction with the customer number, is not built yet. Neither is a rule on the subject.
 
+A missing phone or mail address of the recipient is a note, if the profile reads it; a mobile number counts as a phone number. It never holds the order and is not noted for a warehouse.
+
 A warehouse is a recipient the ERP system knows: the file carries only its delivery number, and a missing address is neither noted nor holds the order. A rule may name it by any field that was read, for example the recipient's GLN. All other orders carry name and address with the country.
 
 **Central rule for direct shipments** (configuration, numbers invented here):
