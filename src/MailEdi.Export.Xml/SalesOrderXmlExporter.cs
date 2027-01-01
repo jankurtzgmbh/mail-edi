@@ -26,7 +26,7 @@ public sealed class SalesOrderXmlExporter(ErpFormat format, Func<Issue, string> 
             "SalesOrder",
             Group(
                 "customerOrderData",
-                Text("purchaseOrder", order.OrderNumber),
+                Text("purchaseOrder", order.OrderNumber is { } number ? number + order.OrderNumberSuffix : null),
                 Group("date", OrderDate(order.OrderDate))),
             Group(
                 "customerData",
@@ -166,7 +166,7 @@ public sealed class SalesOrderXmlExporter(ErpFormat format, Func<Issue, string> 
         ns + "html",
         notes.Select(note => new XElement(ns + "div", note.Code switch
         {
-            IssueCode.ValueMissing or IssueCode.RequiredFieldEmpty =>
+            IssueCode.ValueMissing or IssueCode.RequiredFieldEmpty or IssueCode.ContactMissing =>
                 new XElement(ns + "font", new XAttribute("color", "#ff0000"), Note(note)),
             IssueCode.DefaultAssumed => new XElement(ns + "strong", Note(note)),
             _ => (object)Note(note),

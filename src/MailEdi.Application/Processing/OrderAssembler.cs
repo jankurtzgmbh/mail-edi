@@ -46,7 +46,13 @@ public static class OrderAssembler
         }
 
         var lines = !profile.Items.InMailText
-            ? AttachmentReader.Read(mail.Attachments, profile.Items, documents, values, issues)
+            ? AttachmentReader.Read(
+                mail.Attachments,
+                profile.Items,
+                documents,
+                values,
+                issues,
+                profile.Items.PdfLine is null ? null : configuration.ItemPattern(profile.Items.Identifier))
             : MailTextItemReader.Read(
                 mail,
                 profile.Items,
@@ -100,6 +106,10 @@ public static class OrderAssembler
         {
             issues.RemoveAll(i => i.Code == IssueCode.ValueMissing && AddressFields.Contains(i.Subject));
         }
+        else
+        {
+            NoteMissingContact(profile, values, issues);
+        }
 
         var orderDate = ReadDate(values, issues);
         var shippingMethod = ShippingMethod(values, profile, issues);
@@ -113,8 +123,25 @@ public static class OrderAssembler
             : new Order(values.GetValueOrDefault(OrderFields.OrderNumber)?.Value, shipTo, result.Assignment, lines, issues, profile.OrderType,
                 profile.InvoicingPartyNumber, profile.CustomerGln, profile.Items.Identifier, orderDate,
                 new(Value(OrderFields.Phone), Value(OrderFields.Mail), Value(OrderFields.Mobile)),
-                profile.InvoicingPartyGln, shippingMethod);
+                profile.InvoicingPartyGln, shippingMethod, ShopSuffix(profile, issues));
         return (order, new(values, lines, issues) { Assignment = result.Assignment, CountryCode = country });
+    }
+
+    private static string? ShopSuffix(PartnerProfile profile, List<Issue> issues)
+    {
+        var name = issues.FirstOrDefault(i => i.Code == IssueCode.Shop)?.Subject;
+        return profile.Items.Shops?.Values.FirstOrDefault(s => s.Name == name)?.OrderNumberSuffix;
+    }
+
+    // Only what the profile reads can be missing from a mail; a mobile number serves as the phone number. A value
+    // that is stated but contradictory has its own note.
+    private static void NoteMissingContact(PartnerProfile profile, Dictionary<string, ReadValue> values, List<Issue> issues)
+    {
+        string[][] contacts = [[OrderFields.Phone, OrderFields.Mobile], [OrderFields.Mail]];
+        issues.AddRange(contacts
+            .Where(fields => fields.Any(profile.Reads)
+                && !fields.Any(f => values.ContainsKey(f) || issues.Any(i => i.Concerns(f))))
+            .Select(fields => new Issue(IssueCode.ContactMissing, fields.First(profile.Reads))));
     }
 
     // A cell that does not have the expected shape holds the order: its number must not be guessed.

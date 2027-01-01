@@ -21,7 +21,8 @@ public static class AttachmentReader
         ItemSource source,
         IDocumentReader documents,
         Dictionary<string, ReadValue> values,
-        List<Issue> issues)
+        List<Issue> issues,
+        string? itemPattern = null)
     {
         ArgumentNullException.ThrowIfNull(attachments);
         ArgumentNullException.ThrowIfNull(source);
@@ -40,7 +41,7 @@ public static class AttachmentReader
         {
             try
             {
-                files.Add(Open(attachment, source, documents));
+                files.Add(Open(attachment, source, documents, itemPattern));
             }
             catch (DocumentException)
             {
@@ -60,7 +61,7 @@ public static class AttachmentReader
         return fitting[0].Read(values, issues);
     }
 
-    private static Content Open(Attachment attachment, ItemSource source, IDocumentReader documents)
+    private static Content Open(Attachment attachment, ItemSource source, IDocumentReader documents, string? itemPattern)
     {
         var name = attachment.FileName;
         var extension = name[(name.LastIndexOf('.') + 1)..].ToUpperInvariant();
@@ -68,8 +69,8 @@ public static class AttachmentReader
         {
             var pdf = documents.ReadPdf(attachment.Content);
             return new(
-                PdfContentReader.HasTable(pdf, source),
-                (values, issues) => PdfContentReader.Read(name, pdf, source, values, issues));
+                source.PdfLine is not null || PdfContentReader.HasTable(pdf, source),
+                (values, issues) => PdfContentReader.Read(name, pdf, source, values, issues, itemPattern));
         }
 
         if (extension is "XLSX" or "XLS")

@@ -14,4 +14,5 @@ public sealed record Order(
     DateOnly? OrderDate = null,
     DeliveryContact? Contact = null,
     string? InvoicingPartyGln = null,
-    string? ShippingMethod = null);
+    string? ShippingMethod = null,
+    string? OrderNumberSuffix = null);

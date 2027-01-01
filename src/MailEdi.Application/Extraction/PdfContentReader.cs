@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using MailEdi.Application.Documents;
 using MailEdi.Application.Profiles;
 using MailEdi.Domain;
@@ -10,12 +11,16 @@ public static class PdfContentReader
     // Text starting this close to the left edge of a column header belongs to that column.
     private const double LeftAlignTolerance = 3;
 
+    private static readonly Regex TelephoneLine = new(
+        @"^\+?[\d ()/-]{7,}$", RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
+
     public static IReadOnlyList<OrderLine> Read(
         string fileName,
         IReadOnlyList<PdfLine> pdf,
         ItemSource source,
         Dictionary<string, ReadValue> values,
-        List<Issue> issues)
+        List<Issue> issues,
+        string? itemPattern = null)
     {
         ArgumentNullException.ThrowIfNull(pdf);
         ArgumentNullException.ThrowIfNull(source);
@@ -28,6 +33,18 @@ public static class PdfContentReader
         if (source.Shops is { } shops)
         {
             NoteShop(pdf, shops, issues);
+        }
+
+        if (source.PdfLine is not null)
+        {
+            return MailTextItemReader.ReadLines(
+                fileName,
+                pdf.Select(l => (string.Join(' ', Texts(l)), l.Number)),
+                source,
+                itemPattern ?? throw new InvalidOperationException("pdfLine needs an item number pattern."),
+                [.. source.Labels?.Values ?? []],
+                values.GetValueOrDefault(OrderFields.OrderNumber)?.Value,
+                issues);
         }
 
         var table = Table(pdf, source, issues);
@@ -91,17 +108,17 @@ public static class PdfContentReader
     }
 
     // Exactly one shop must be named, on however many pages.
-    private static void NoteShop(IReadOnlyList<PdfLine> pdf, IReadOnlyDictionary<string, string> shops, List<Issue> issues)
+    private static void NoteShop(IReadOnlyList<PdfLine> pdf, IReadOnlyDictionary<string, Shop> shops, List<Issue> issues)
     {
-        var codes = pdf
+        var found = pdf
             .Select(line => string.Join(' ', Texts(line)))
             .SelectMany(text => shops.Where(s => string.Equals(s.Key, text, StringComparison.OrdinalIgnoreCase)))
             .Select(s => s.Value)
             .Distinct()
             .ToList();
-        issues.Add(codes.Count == 1
-            ? new(IssueCode.Shop, codes[0])
-            : new(IssueCode.ShopUnclear, string.Join(", ", codes.Count == 0 ? shops.Values.Distinct() : codes)));
+        issues.Add(found.Count == 1
+            ? new(IssueCode.Shop, found[0].Name)
+            : new(IssueCode.ShopUnclear, string.Join(", ", (found.Count == 0 ? shops.Values : found.AsEnumerable()).Select(s => s.Name).Distinct())));
     }
 
     // The lines below the anchor that start where it starts and follow each other without a gap. The name may take several
@@ -147,12 +164,19 @@ public static class PdfContentReader
                 break;
             }
 
+            // A mail address or a telephone number below the address ends it.
+            var text = string.Join(' ', segments.Select(s => s.Text));
+            if (text.Contains('@', StringComparison.Ordinal) || TelephoneLine.IsMatch(text))
+            {
+                break;
+            }
+
             if (Math.Abs(segments[0].Left - start.Left) > LeftAlignTolerance)
             {
                 return [];
             }
 
-            block.Add((string.Join(' ', segments.Select(s => s.Text)), line.Number));
+            block.Add((text, line.Number));
             previous = place;
         }
 

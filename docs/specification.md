@@ -103,13 +103,17 @@ Order lines in the mail text are described by a template for one line (`items.ma
 
 A position may instead take several labelled lines (`items.mailTextBlock` with the labels `item`, `quantity` and optionally `description`), for example `Menge:` and `Artikelnummer:`. Both lines are needed, in the same order for every position; a half position, also one cut off by another label of the order or a ruled line, holds the order, and so does a position below `endOfTable`. Other lines up to the end are checked for item numbers and quantities as above, except the order number itself; the description is checked for item numbers only, since it may name sizes.
 
-A PDF may state the delivery address without labels, like the address field of a letter (`items.addressBlock`): the lines below the line that starts with `after`, beginning where it begins, are name, street, postcode with city and optionally the country. Several lines above the street are all part of the name, which keeps them as separate lines; the street then needs a house number. Without a country line the postcode must match `postCodePattern` (five digits if left out). Any other shape, or a rotated or cut page, holds the order; only the first page is looked at.
+A PDF without a table may name each position on a line of its own (`items.pdfLine`), with the same template as a line of the mail text and the same checks. This needs `itemNumberPattern`.
+
+A PDF may state the delivery address without labels, like the address field of a letter (`items.addressBlock`): the lines below the line that starts with `after`, beginning where it begins, are name, street, postcode with city and optionally the country; the name may take several lines, which keeps them as separate lines, and the street then needs a house number. A line with an `@` or a telephone number ends the address. Without a country line the postcode must match `postCodePattern` (five digits if left out). Any other shape, or a rotated or cut page, holds the order; only the first page is looked at.
+
+The mail text may state the delivery address without labels too (`mailTextAddressBlock` of the profile): the lines after the one line that starts with `after`, up to the next label of the partner or a line with an `@`, or a single line `name, street, postcode city, country`. Shape and postcode are checked as in a PDF.
 
 The mail text may state the delivery address without labels too (`mailTextAddressBlock` of the profile): the lines after the one line that starts with `after`, up to the next label of the partner or a line with an `@`, or a single line `name, street, postcode city, country`. Shape and postcode are checked as in a PDF.
 
 Where the item column holds the partner's own number, `items.itemNumberLabel` names the label in front of the ERP item number below a position. A position without such a number, or with two different ones, holds the order.
 
-Where a partner runs several shops and names the shop on a line of its own below the positions, `items.shops` maps that whole line to a short code, for example `"SHOP.EXAMPLE": "S"`. The code is a note on the order; the order number stays as the partner wrote it. The line also ends the table. No known shop line, or two different ones, holds the order.
+Where a partner runs several shops and names the shop on a line of its own below the positions, `items.shops` maps that whole line to the shop, for example `"SHOP.EXAMPLE": { "name": "Shop", "orderNumberSuffix": "-S" }`. The name is a note on the order; the suffix, if set, is appended to the order number in the import file. Duplicates are still found by the number as the partner wrote it. The line also ends the table. No known shop line, or two different ones, holds the order.
 
 A quantity is a whole number of pieces. Zero decimals and a unit for pieces behind it are accepted (`2,00`, `2 Stück`, `1,00 St.`, `3 pcs`); anything else is an invalid quantity.
 
@@ -189,6 +193,8 @@ The numbers are determined from the values read, per partner.
 | neither matches | direct shipment, central rule below |
 
 Before comparing, case, repeated blanks, punctuation and `str.`/`straße` are levelled; punctuation between two numbers stays as it is, so house number `1-2` is neither `12` nor `1/2`. A rule of which only the country matches does not apply and gives no note. The country is compared by its code, however the mail writes it. Rules may use any field that was read (GLN, country, subject, a keyword). The review view shows which rule applied. Checking the check digit of a GLN that was read, and noting a contradiction with the customer number, is not built yet. Neither is a rule on the subject.
+
+A missing phone or mail address of the recipient is a note, if the profile reads it; a mobile number counts as a phone number. It never holds the order and is not noted for a warehouse.
 
 A warehouse is a recipient the ERP system knows: the file carries only its delivery number, and a missing address is neither noted nor holds the order. A rule may name it by any field that was read, for example the recipient's GLN. All other orders carry name and address with the country.
 

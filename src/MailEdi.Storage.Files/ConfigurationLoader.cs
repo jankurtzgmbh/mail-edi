@@ -91,9 +91,15 @@ public static class ConfigurationLoader
             : profile.ShippingMethod is { } shipping && string.IsNullOrWhiteSpace(shipping) ? "empty shipping method"
             : profile.MailTextLabels.Values.Any(string.IsNullOrWhiteSpace) ? "empty label"
             : profile.Items.Labels?.Values.Any(string.IsNullOrWhiteSpace) == true ? "empty PDF label"
-            : !profile.Items.InMailText
+            : profile.Items.PdfLine is not null && string.IsNullOrWhiteSpace(profile.Items.FileNamePattern)
+                ? "pdfLine needs a file name pattern"
+            : !profile.Items.InMailText && profile.Items.PdfLine is null
                 && new[] { profile.Items.FileNamePattern, profile.Items.ItemNumberColumn, profile.Items.QuantityColumn }
                     .Any(string.IsNullOrWhiteSpace) ? "items need a file name pattern, an item column and a quantity column"
+            : profile.Items.PdfLine is { } pdfLine && (!MailTextItemReader.IsTemplate(pdfLine) || profile.Items.InMailText
+                || profile.Items.ItemNumberColumn.Length > 0 || profile.Items.QuantityColumn.Length > 0 || profile.Items.Fields.Count > 0
+                || profile.Items.EndOfTable is not null || profile.Items.ItemNumberLabel is not null || profile.Items.Shops is not null)
+                ? "pdfLine needs {item} and {quantity} once each and no columns, endOfTable, itemNumberLabel or shops"
             : profile.Items.MailTextLine is { } line && !MailTextItemReader.IsTemplate(line) ? "mailTextLine needs {item} and {quantity} once each"
             : profile.Items.InMailText && (profile.Items.FileNamePattern.Length > 0 || profile.Items.Fields.Count > 0)
                 ? "items stand in the mail text or in an attachment, not both"
@@ -121,8 +127,11 @@ public static class ConfigurationLoader
                 ? "positionColumn applies to a PDF attachment only and needs a name"
             : profile.Items.InMailText && (profile.Items.ItemNumberLabel ?? (object?)profile.Items.AddressBlock ?? profile.Items.Shops) is not null
                 ? "itemNumberLabel, addressBlock and shops apply to a PDF attachment only"
-            : profile.Items.Shops?.Any(s => string.IsNullOrWhiteSpace(s.Key) || string.IsNullOrWhiteSpace(s.Value)) == true
+            : profile.Items.Shops?.Any(s => string.IsNullOrWhiteSpace(s.Key) || s.Value is null
+                || string.IsNullOrWhiteSpace(s.Value.Name)) == true
                 ? "empty entry in shops"
+            : profile.Items.Shops?.Values.GroupBy(s => s.Name).Any(g => g.Distinct().Count() > 1) == true
+                ? "one shop name with different order number suffixes"
             : profile.Items.AddressBlock is { } address && (string.IsNullOrWhiteSpace(address.After)
                 || !IsPattern(address.PostCodePattern)) ? "addressBlock needs the start of the line above and a valid postcode pattern"
             : profile.MailTextAddressBlock is { } mailAddress && (string.IsNullOrWhiteSpace(mailAddress.After)
@@ -147,9 +156,10 @@ public static class ConfigurationLoader
     // Without the pattern a line that the template misses could not be told from a greeting.
     private static void ValidateMailTextItems(PartnerProfile profile, string? itemNumberPattern, string path)
     {
-        if (profile.Items is { InMailText: true, Identifier: ItemIdentifier.ItemNumber } && itemNumberPattern is null)
+        if ((profile.Items.InMailText || profile.Items.PdfLine is not null)
+            && profile.Items.Identifier == ItemIdentifier.ItemNumber && itemNumberPattern is null)
         {
-            throw new ConfigurationException($"{path}: order lines in the mail text need itemNumberPattern in global.json");
+            throw new ConfigurationException($"{path}: order lines in the mail text or in PDF lines need itemNumberPattern in global.json");
         }
     }
 
