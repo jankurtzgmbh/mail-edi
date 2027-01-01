@@ -1,0 +1,275 @@
+name: Release
+
+# Builds the setup file, signs what is ours with Artifact Signing (Authenticode) and creates the GitHub release for a
+# version tag (docs/release.md). The version comes from the tag. Nothing is built before CI, CodeQL and the Real-data
+# check have succeeded for exactly that commit. The signing jobs wait in the "signing" environment for approval; their
+# Azure sign-in uses OpenID Connect, so no secret is stored in the repository. Code from packages is only built in jobs
+# that cannot sign.
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  gate:
+    # Nothing is built, signed or released unless the checks on main succeeded for exactly this commit.
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      SHA: ${{ github.sha }}
+    steps:
+      # The workflows run on every push to main, so a commit of main has one run of each. A re-run of a failed run
+      # replaces its result. Runs that are still queued or in progress are waited for (up to 40 minutes).
+      - name: Require successful checks for this commit
+        shell: bash
+        run: |
+          required=(ci.yml codeql.yml real-data-check.yml)
+          deadline=$(( $(date +%s) + 2400 ))
+          while true; do
+            pending=0; failed=0
+            for wf in "${required[@]}"; do
+              run=$(gh api "repos/$GH_REPO/actions/workflows/$wf/runs?head_sha=$SHA&event=push&per_page=100" \
+                --jq '[.workflow_runs[]] | sort_by(.created_at) | last // empty | [.status, (.conclusion // "none"), .html_url] | @tsv')
+              if [[ -z "$run" ]]; then echo "$wf: no run for $SHA"; failed=1; continue; fi
+              IFS=$'\t' read -r status conclusion url <<< "$run"
+              echo "$wf: $status/$conclusion $url"
+              if [[ "$status" != completed ]]; then pending=1
+              elif [[ "$conclusion" != success ]]; then failed=1; fi
+            done
+            if [[ $pending -eq 0 ]]; then break; fi
+            if (( $(date +%s) > deadline )); then echo "Checks did not finish in time."; exit 1; fi
+            sleep 60
+          done
+          if [[ $failed -ne 0 ]]; then echo "::error::CI, CodeQL and Real-data check must all be successful for commit $SHA before it is released."; exit 1; fi
+          echo "All required checks succeeded for $SHA."
+
+  build-service:
+    needs: gate
+    runs-on: windows-latest
+    permissions:
+      contents: read
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    env:
+      CI: true
+      DOTNET_NOLOGO: true
+      DOTNET_CLI_TELEMETRY_OPTOUT: true
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      # The version is the tag without the leading v. Only plain versions are accepted (0.5.1 or 0.5.1-rc.1), and a tag
+      # must point to a commit of main, so that nothing unreviewed is signed and released.
+      - name: Determine version
+        id: version
+        shell: pwsh
+        env:
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+          RUN_NUMBER: ${{ github.run_number }}
+        run: |
+          if ($env:REF_TYPE -eq 'tag') {
+            if ($env:REF_NAME -notmatch '^v(?<v>(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(-[0-9A-Za-z]+(\.[0-9A-Za-z]+)*)?)$') { throw "Tag '$($env:REF_NAME)' is not a version tag (v<major>.<minor>.<patch>[-suffix])." }
+            $version = $Matches['v']
+            git fetch --no-tags origin main
+            git merge-base --is-ancestor HEAD FETCH_HEAD
+            if ($LASTEXITCODE -ne 0) { throw "Tag '$($env:REF_NAME)' does not point to a commit of main." }
+          } else {
+            # A run by hand is a test of the workflow, never a release.
+            $version = "0.0.0-manual.$($env:RUN_NUMBER)"
+          }
+          "Version: $version"
+          "version=$version" >> $env:GITHUB_OUTPUT
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
+        with:
+          global-json-file: global.json
+      - name: Publish the service
+        shell: pwsh
+        run: ./tools/build-setup.ps1 -Stage Service -Version ${{ steps.version.outputs.version }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: service-unsigned
+          path: artifacts/service
+          if-no-files-found: error
+
+  sign-service:
+    needs: build-service
+    runs-on: windows-latest
+    # Waits for the reviewer of the "signing" environment. The environment rule (only tags v* and main) is set in the repository settings.
+    environment: signing
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      # The publisher name (common name of the certificate) that the signature must carry. Checked after signing.
+      EXPECTED_PUBLISHER: 'Jan Kurtz GmbH'
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: service-unsigned
+          path: artifacts
+      - name: Sign in to Azure
+        uses: azure/login@dd104cccd42cbd608de2c6d3d0c5822097a29b4e # v3.1.1
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      # Only our own binaries are signed; the .NET runtime files are already signed by Microsoft.
+      - name: Sign
+        uses: azure/artifact-signing-action@c7ab2a863ab5f9a846ddb8265964877ef296ee82 # v2.0.0
+        with:
+          endpoint: https://neu.codesigning.azure.net/
+          signing-account-name: ${{ vars.SIGNING_ACCOUNT_NAME }}
+          certificate-profile-name: mail-edi-public
+          files-folder: ${{ github.workspace }}\artifacts
+          files-folder-filter: MailEdi.*.exe,MailEdi.*.dll
+          file-digest: SHA256
+          timestamp-rfc3161: http://timestamp.acs.microsoft.com
+          timestamp-digest: SHA256
+      # Each signature must be valid, made by the expected publisher and carry a timestamp.
+      - name: Verify signatures
+        shell: pwsh
+        run: |
+          $files = Get-ChildItem artifacts -Recurse -Include 'MailEdi.*.exe', 'MailEdi.*.dll'
+          foreach ($program in 'MailEdi.Service.exe') {
+            if ($files.Name -notcontains $program) { throw "$program is missing." }
+          }
+          $problems = @()
+          foreach ($file in $files) {
+            $s = Get-AuthenticodeSignature $file.FullName
+            "$($s.Status)  $($file.Name)  $($s.SignerCertificate.Subject)"
+            if ($s.Status -ne 'Valid') { $problems += "$($file.Name): status $($s.Status)" }
+            # Compare the common name only: the full subject also carries the company address.
+            $publisher = $s.SignerCertificate.GetNameInfo([System.Security.Cryptography.X509Certificates.X509NameType]::SimpleName, $false)
+            if ($publisher -ne $env:EXPECTED_PUBLISHER) { $problems += "$($file.Name): publisher $publisher" }
+            if (-not $s.TimeStamperCertificate) { $problems += "$($file.Name): no timestamp" }
+          }
+          if ($problems) { throw ("Signature check failed:`n" + ($problems -join "`n")) }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: service-signed
+          path: artifacts
+          if-no-files-found: error
+
+  build-setup:
+    needs: [build-service, sign-service]
+    runs-on: windows-latest
+    permissions:
+      contents: read
+    env:
+      CI: true
+      DOTNET_NOLOGO: true
+      DOTNET_CLI_TELEMETRY_OPTOUT: true
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
+        with:
+          global-json-file: global.json
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: service-signed
+          path: artifacts/service
+      - name: Pack the signed service into the setup
+        shell: pwsh
+        run: ./tools/build-setup.ps1 -Stage Setup -Version ${{ needs.build-service.outputs.version }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: setup-unsigned
+          path: artifacts/setup/MailEdi.Setup.exe
+          if-no-files-found: error
+
+  sign-setup:
+    needs: build-setup
+    runs-on: windows-latest
+    # Waits for the reviewer of the "signing" environment. The environment rule (only tags v* and main) is set in the repository settings.
+    environment: signing
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      # The publisher name (common name of the certificate) that the signature must carry. Checked after signing.
+      EXPECTED_PUBLISHER: 'Jan Kurtz GmbH'
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: setup-unsigned
+          path: artifacts
+      - name: Sign in to Azure
+        uses: azure/login@dd104cccd42cbd608de2c6d3d0c5822097a29b4e # v3.1.1
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      # Only our own binaries are signed; the .NET runtime files are already signed by Microsoft.
+      - name: Sign
+        uses: azure/artifact-signing-action@c7ab2a863ab5f9a846ddb8265964877ef296ee82 # v2.0.0
+        with:
+          endpoint: https://neu.codesigning.azure.net/
+          signing-account-name: ${{ vars.SIGNING_ACCOUNT_NAME }}
+          certificate-profile-name: mail-edi-public
+          files-folder: ${{ github.workspace }}\artifacts
+          files-folder-filter: MailEdi.Setup.exe
+          file-digest: SHA256
+          timestamp-rfc3161: http://timestamp.acs.microsoft.com
+          timestamp-digest: SHA256
+      # Each signature must be valid, made by the expected publisher and carry a timestamp.
+      - name: Verify signatures
+        shell: pwsh
+        run: |
+          $files = Get-ChildItem artifacts -Recurse -Include 'MailEdi.Setup.exe'
+          foreach ($program in 'MailEdi.Setup.exe') {
+            if ($files.Name -notcontains $program) { throw "$program is missing." }
+          }
+          $problems = @()
+          foreach ($file in $files) {
+            $s = Get-AuthenticodeSignature $file.FullName
+            "$($s.Status)  $($file.Name)  $($s.SignerCertificate.Subject)"
+            if ($s.Status -ne 'Valid') { $problems += "$($file.Name): status $($s.Status)" }
+            # Compare the common name only: the full subject also carries the company address.
+            $publisher = $s.SignerCertificate.GetNameInfo([System.Security.Cryptography.X509Certificates.X509NameType]::SimpleName, $false)
+            if ($publisher -ne $env:EXPECTED_PUBLISHER) { $problems += "$($file.Name): publisher $publisher" }
+            if (-not $s.TimeStamperCertificate) { $problems += "$($file.Name): no timestamp" }
+          }
+          if ($problems) { throw ("Signature check failed:`n" + ($problems -join "`n")) }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: setup-signed
+          path: artifacts
+          if-no-files-found: error
+
+  release:
+    # Only for a version tag. A run by hand ends with the signed artifact.
+    if: github.ref_type == 'tag'
+    needs: [build-service, sign-setup]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.build-service.outputs.version }}
+      TAG: ${{ github.ref_name }}
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: setup-signed
+          path: dist
+      - name: Name the file after the version and write the checksum
+        run: |
+          cd dist
+          mv MailEdi.Setup.exe "MailEDI-Setup-${VERSION}.exe"
+          sha256sum "MailEDI-Setup-${VERSION}.exe" > "MailEDI-Setup-${VERSION}.exe.sha256"
+      - name: Create the release
+        run: |
+          if [[ "$VERSION" == *-* ]]; then flags=(--prerelease --latest=false); else flags=(--latest); fi
+          gh release create "$TAG" dist/* --verify-tag --title "MailEDI $VERSION" --generate-notes "${flags[@]}"

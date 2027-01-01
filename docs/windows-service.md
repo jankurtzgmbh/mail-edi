@@ -4,7 +4,7 @@
 
 ## Install
 
-1. Get `MailEDI-Setup`: the artifact of the latest successful `CI` run on `main` (GitHub > Actions), or build it with `tools/build-setup.ps1`. It is not signed yet, so Windows warns before it starts it.
+1. Get `MailEDI-Setup`: the artifact of the latest successful `CI` run on `main` (GitHub > Actions), or build it with `tools/build-setup.ps1`. A released version (GitHub > Releases, see [release.md](release.md)) is signed; the file of a CI run is not, so Windows warns before it starts it.
 2. Copy the configuration folder of the computer used so far (`global.json`, `mailbox.json`, `partners`) to the server. It holds real data: delete the copy afterwards.
 3. Start the setup as administrator. Choose the copied folder, the import folder of the ERP system, the folder for partners on trial, and from when mails are processed. Press *Installieren*.
 4. The setup creates a certificate in the store of the computer and writes `MailEDI-<computer>.cer` to the desktop. Upload it to the app registration.

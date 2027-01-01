@@ -1,0 +1,13 @@
+# Changelog
+
+All notable changes to this project are listed here. Versions follow [Semantic Versioning](https://semver.org/).
+
+## [Unreleased]
+
+### Added
+
+- Command line: turns an order mail (text, CSV, Excel or PDF) into an ERP import file, also from a Microsoft 365 mailbox.
+- Administration app: check one mail file, preview its import file, set up a partner as a draft.
+- Windows service that works through the mailbox, and a setup file that installs it.
+- Delivery of import files into a folder or over WebDAV with a client certificate.
+- Release workflow that signs the service and the setup file.
