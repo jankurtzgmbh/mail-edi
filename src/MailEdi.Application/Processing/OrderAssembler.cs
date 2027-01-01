@@ -111,6 +111,7 @@ public static class OrderAssembler
             NoteMissingContact(profile, values, issues);
         }
 
+        NoteCommission(values, issues);
         var orderDate = ReadDate(values, issues);
         var shippingMethod = ShippingMethod(values, profile, issues);
         issues.AddRange(configuration.RequiredFields
@@ -126,6 +127,16 @@ public static class OrderAssembler
                 new(Value(OrderFields.Phone), Value(OrderFields.Mail), Value(OrderFields.Mobile)),
                 profile.InvoicingPartyGln, shippingMethod, ShopSuffix(profile, issues));
         return (order, new(values, lines, issues) { Assignment = result.Assignment, CountryCode = country });
+    }
+
+    private static void NoteCommission(Dictionary<string, ReadValue> values, List<Issue> issues)
+    {
+        string[] fields = [OrderFields.CommissionNumber, OrderFields.CommissionName];
+        var stated = fields.Where(values.ContainsKey).Select(f => values[f].Value).ToList();
+        if (stated.Count > 0)
+        {
+            issues.Add(new(IssueCode.Commission, string.Join(", ", stated)));
+        }
     }
 
     private static string? ShopSuffix(PartnerProfile profile, List<Issue> issues)

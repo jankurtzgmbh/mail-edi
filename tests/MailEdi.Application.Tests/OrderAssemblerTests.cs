@@ -401,6 +401,27 @@ public sealed class OrderAssemblerTests
     }
 
     [Theory]
+    [InlineData("Nr: 4711\nKunde: Beispiel", "4711, Beispiel")]
+    [InlineData("Kunde: Beispiel", "Beispiel")]
+    [InlineData("", null)]
+    public void CommissionIsNoted(string text, string? note)
+    {
+        var profile = Profile with
+        {
+            MailTextLabels = new Dictionary<string, string>(Profile.MailTextLabels)
+            {
+                [OrderFields.CommissionNumber] = "Nr:",
+                [OrderFields.CommissionName] = "Kunde:",
+            },
+        };
+
+        var (order, read) = Assemble(profile, text, ("order.csv", Csv));
+
+        read.Issues.SingleOrDefault(i => i.Code == IssueCode.Commission)?.Subject.ShouldBe(note);
+        read.Issues.Any(i => i.Code == IssueCode.Commission).ShouldBe(note is not null);
+    }
+
+    [Theory]
     [InlineData("31.1.2026", true)]
     [InlineData("2026-01-31", true)]
     [InlineData("1/31/2026", false)]

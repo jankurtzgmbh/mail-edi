@@ -209,6 +209,7 @@ public static class ConfigurationLoader
         OrderFields.Country, OrderFields.OrderDate, OrderFields.Phone, OrderFields.Mail, OrderFields.Mobile,
         OrderFields.ShippingMethod, OrderFields.DeliveryNumber, OrderFields.ItemNumber, OrderFields.Quantity,
         OrderFields.FirstName, OrderFields.LastName, OrderFields.HouseNumber,
+        OrderFields.CommissionNumber, OrderFields.CommissionName,
     ];
 
     private static void ValidatePattern(string? pattern, string path)
