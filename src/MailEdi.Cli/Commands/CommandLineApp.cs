@@ -60,6 +60,13 @@ public static class CommandLineApp
             var settings = await MailboxSettingsLoader.LoadAsync(folder, token);
             var processor = Processor(
                 configuration, result.GetValue(archive)!, result.GetValue(import)!, result.GetValue(trial)!);
+            using var runLock = RunLock.TryAcquire(result.GetValue(archive)!);
+            if (runLock is null)
+            {
+                error.WriteLine(Messages.Get("Error_RunActive"));
+                return ExitCodes.NeedsAttention;
+            }
+
             using var certificate = CertificateStore.Find(settings.CertificateThumbprint);
             using var client = new HttpClient();
             var mailbox = new GraphMailbox(client, settings, certificate, TimeProvider.System);

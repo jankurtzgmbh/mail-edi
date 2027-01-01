@@ -165,6 +165,15 @@ A file the ERP system has imported is the reference where it departs from the im
 
 Namespace, root element, the note field, the shipping field (`shippingElement`) and the contact element (`contact`) differ between installations and are configured in `global.json` under `erpFormat`. `noteLayout` is `Value` for a plain text field and `Texts` for a multilingual one. With `noteContentType` = `text/html` the notes of a multilingual field are written as HTML: one paragraph per note, missing values red, assumptions bold. `htmlNotation` says whether the HTML stands in the text element as XML elements (`Elements`, as in a file exported from the ERP system) or escaped as a string (`Escaped`, as the import schema types it). Values quoted from a mail are only ever text, so no markup of a sender reaches the ERP system.
 
+### 3.6 Runs of the service
+
+The service works through the mailbox, waits, and starts again. `service.json` in the configuration folder names the archive, the import folder, the folder for partners on trial and `intervalMinutes` (5 if left out). Configuration and profiles are read anew for every run.
+
+- A run started by hand and the service never work on the same archive at once; the later one does nothing.
+- Stopping the service finishes the mail in work and takes up no further one.
+- After a failed run, such as a mailbox or import folder out of reach or a mail that raised an error, the pause doubles with every failure in a row, up to one hour or the interval if that is longer. A held order is no failure.
+- A problem is written to the Windows event log when it appears, not again in every run that follows.
+
 ## 4. Partner profiles
 
 The configuration is checked at start: an unknown entry, a field name in `requiredFields` that does not exist, a field name that differs only in case and a rule on a field the profile does not read are rejected. An error in `global.json` stops everything. A broken partner profile stops only that partner: mails from its senders are held with a note, and if its senders cannot be read, mails that no other profile takes are held instead.
@@ -262,7 +271,7 @@ The configuration lies in a shared folder that both the service and the app can 
 | 1 | Core and command line: an example mail becomes an import file | in place |
 | 2 | Real ERP format, PDF and Excel readers, first two partners | readers and import file in place; test import and partners open |
 | 3 | Mailbox and ERP delivery | mailbox read and tagged by one run of the command line; not yet tried against a real mailbox; forwarding queries and ERP delivery over WebDAV open |
-| 4 | Windows service with signed installer, trial run | |
+| 4 | Windows service with signed installer, trial run | the service runs over the mailbox and delivers into a plain folder (docs/windows-service.md); signed installer, status file for profiles and trial run open |
 | 5 | Administration app | begun ahead of steps 3 and 4: checking one mail file (split view and preview), setting up a new partner as a draft |
 | 6 | Optional: reading unknown mails with an AI service | |
 

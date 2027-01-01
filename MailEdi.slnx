@@ -9,6 +9,7 @@
     <Project Path="src/MailEdi.Export.Xml/MailEdi.Export.Xml.csproj" />
     <Project Path="src/MailEdi.Mail.Graph/MailEdi.Mail.Graph.csproj" />
     <Project Path="src/MailEdi.Mail.Mime/MailEdi.Mail.Mime.csproj" />
+    <Project Path="src/MailEdi.Service/MailEdi.Service.csproj" />
     <Project Path="src/MailEdi.Storage.Files/MailEdi.Storage.Files.csproj" />
     <Project Path="src/MailEdi.Texts/MailEdi.Texts.csproj" />
   </Folder>
@@ -20,6 +21,7 @@
     <Project Path="tests/MailEdi.Documents.Tests/MailEdi.Documents.Tests.csproj" />
     <Project Path="tests/MailEdi.Domain.Tests/MailEdi.Domain.Tests.csproj" />
     <Project Path="tests/MailEdi.Mail.Graph.Tests/MailEdi.Mail.Graph.Tests.csproj" />
+    <Project Path="tests/MailEdi.Service.Tests/MailEdi.Service.Tests.csproj" />
   </Folder>
   <Folder Name="/tools/">
     <Project Path="tools/DesktopScreenshots/DesktopScreenshots.csproj" />

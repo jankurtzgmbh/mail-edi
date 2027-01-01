@@ -25,6 +25,8 @@ public sealed class MailboxProcessorTests : IDisposable
 
     private readonly FakeMailbox _mailbox = new();
 
+    private readonly CancellationTokenSource _stop = new();
+
     [Fact]
     public async Task ADeliveredOrderOfAnActivePartnerIsTaggedAndMarkedAsRead()
     {
@@ -145,7 +147,24 @@ public sealed class MailboxProcessorTests : IDisposable
         _mailbox.Tagged.Keys.ShouldBe(["a"]);
     }
 
-    public void Dispose() => Directory.Delete(_work, recursive: true);
+    [Fact]
+    public async Task StoppingFinishesTheMailInWorkAndTakesUpNoFurtherOne()
+    {
+        _mailbox.Add("a", Since.AddHours(1), Sample("direct-order"));
+        _mailbox.Add("b", Since.AddHours(2), Sample("warehouse-order"));
+        _mailbox.Reading = _ => _stop.Cancel();
+
+        var outcome = (await RunAsync(ProfileStage.Active)).ShouldHaveSingleItem();
+
+        outcome.Result!.Status.ShouldBe(CaseStatus.Delivered);
+        _mailbox.Tagged.Keys.ShouldBe(["a"]);
+    }
+
+    public void Dispose()
+    {
+        _stop.Dispose();
+        Directory.Delete(_work, recursive: true);
+    }
 
     private static byte[] Sample(string name) => File.ReadAllBytes(Path.Combine(Samples, "mails", name + ".eml"));
 
@@ -163,7 +182,7 @@ public sealed class MailboxProcessorTests : IDisposable
             new FolderCaseArchive(Path.Combine(_work, "archive"), TimeProvider.System),
             new FolderOrderDestination(Path.Combine(_work, "import"), Path.Combine(_work, "trial")));
         var settings = new MailboxSettings("tenant", "client", "orders@example.com", "thumbprint", Since);
-        return await new MailboxProcessor(_mailbox, new MimeMailParser(), processor).RunAsync(configuration, settings, token);
+        return await new MailboxProcessor(_mailbox, new MimeMailParser(), processor).RunAsync(configuration, settings, token, _stop.Token);
     }
 
     private sealed class FakeMailbox : IMailbox

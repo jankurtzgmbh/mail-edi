@@ -29,6 +29,23 @@ jobs:
         run: dotnet build --no-restore -c Release
       - name: Test
         run: dotnet test --no-build -c Release
+      # The tests cannot show that Windows starts and stops the program as a service. The sample mailbox is
+      # invented, so every run fails and the service has to stay up.
+      - name: Windows service starts and stops
+        shell: pwsh
+        run: |
+          $config = Join-Path $env:RUNNER_TEMP 'service-config'
+          Copy-Item -Recurse samples/config $config
+          $exe = Resolve-Path 'src/MailEdi.Service/bin/Release/net10.0/MailEdi.Service.exe'
+          New-Service -Name MailEDI -BinaryPathName "`"$exe`" --config `"$config`"" | Out-Null
+          Start-Service MailEDI
+          Start-Sleep -Seconds 10
+          $status = (Get-Service MailEDI).Status
+          Get-WinEvent -FilterHashtable @{ LogName = 'Application'; StartTime = (Get-Date).AddMinutes(-5) } |
+            Where-Object ProviderName -match 'MailE[Dd]' | Format-List ProviderName, LevelDisplayName, Message
+          if ($status -ne 'Running') { Write-Error "Service is $status"; exit 1 }
+          Stop-Service MailEDI
+          sc.exe delete MailEDI
       # Screenshots of the desktop application in fixed states with the invented samples, for the UI review.
       - name: Desktop screenshots
         run: dotnet run --no-build -c Release --project tools/DesktopScreenshots -- samples artifacts/screenshots

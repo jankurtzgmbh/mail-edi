@@ -8,4 +8,5 @@
   <data name="Label_Note" xml:space="preserve"><value>Hinweis:</value></data>
   <data name="Label_Handled" xml:space="preserve"><value>Bearbeitete E-Mails:</value></data>
   <data name="Label_Waiting" xml:space="preserve"><value>Wartende E-Mails:</value></data>
+  <data name="Error_RunActive" xml:space="preserve"><value>Ein anderer Abruf läuft bereits, zum Beispiel der Dienst.</value></data>
 </root>
