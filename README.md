@@ -1,4 +1,4 @@
-<img src="assets/jk-logo.png" alt="jk." width="96">
+<img src="assets/mailedi.svg" alt="MailEDI" width="96">
 
 # MailEDI
 
@@ -39,6 +39,10 @@ Each [release](../../releases) carries `MailEDI-App-<version>.zip`. Unpack it in
 ## Development and review
 
 AI tools are used in the development of this project. Every domain decision, such as field mappings, assignment rules and codes, is reviewed and approved by a responsible person of the company before it is merged.
+
+## Developer
+
+<img src="assets/jk-logo.png" alt="jk." width="96">
 
 ## License
 

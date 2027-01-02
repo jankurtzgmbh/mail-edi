@@ -6,10 +6,10 @@
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
     <ApplicationDefaultFont>Segoe UI, 9pt</ApplicationDefaultFont>
     <ApplicationManifest>app.manifest</ApplicationManifest>
-    <ApplicationIcon>..\..\assets\jk.ico</ApplicationIcon>
+    <ApplicationIcon>..\..\assets\mailedi.ico</ApplicationIcon>
   </PropertyGroup>
   <ItemGroup>
-    <EmbeddedResource Include="..\..\assets\jk.ico" LogicalName="jk.ico" />
+    <EmbeddedResource Include="..\..\assets\mailedi.ico" LogicalName="app.ico" />
   </ItemGroup>
   <ItemGroup>
     <!-- The published service as a zip file, set by tools/build-setup.ps1. Without it the setup cannot install. -->

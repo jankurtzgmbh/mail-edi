@@ -55,7 +55,10 @@ internal sealed class MainForm : Form
         file.DropDownItems.Add(new ToolStripMenuItem(DesktopTexts.Get("Command_ChooseConfig"), null, async (_, _) => await ChooseConfigurationAsync()));
         file.DropDownItems.Add(new ToolStripMenuItem(DesktopTexts.Get("Command_Exit"), null, (_, _) => Close()));
         var menu = new MenuStrip();
+        var help = new ToolStripMenuItem(DesktopTexts.Get("Menu_Help"));
+        help.DropDownItems.Add(new ToolStripMenuItem(DesktopTexts.Get("Command_About"), null, (_, _) => ShowAbout()));
         menu.Items.Add(file);
+        menu.Items.Add(help);
         MainMenuStrip = menu;
 
         var toolbar = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, Padding = new(6, 4, 6, 4), WrapContents = false };
@@ -414,6 +417,12 @@ internal sealed class MainForm : Form
             await RecheckAsync();
             _status.Text = DesktopTexts.Format("Partner_Saved", form.SavedId!);
         }
+    }
+
+    private void ShowAbout()
+    {
+        using var about = new AboutForm();
+        about.ShowDialog(this);
     }
 
     private void ShowPreview()

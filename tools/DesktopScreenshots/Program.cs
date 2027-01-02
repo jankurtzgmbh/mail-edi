@@ -79,6 +79,18 @@ static async Task DrawPartnerAsync(MainForm main, string output)
 
 static async Task DrawAsync(string samples, string output)
 {
+    using (var about = new AboutForm())
+    {
+        about.StartPosition = FormStartPosition.Manual;
+        about.Location = new(0, 0);
+        about.Show();
+        Application.DoEvents();
+        using var picture = new Bitmap(about.Width, about.Height);
+        about.DrawToBitmap(picture, new Rectangle(Point.Empty, about.Size));
+        picture.Save(Path.Combine(output, "about.png"), ImageFormat.Png);
+        about.Close();
+    }
+
     foreach (var (name, mail, field) in new[]
     {
         ("start", null, null),
