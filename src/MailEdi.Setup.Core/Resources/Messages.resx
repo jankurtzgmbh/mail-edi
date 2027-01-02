@@ -10,4 +10,6 @@
   <data name="Description_Service" xml:space="preserve"><value>Verarbeitet Bestellungen aus dem Postfach.</value></data>
   <data name="Error_Https" xml:space="preserve"><value>Als Webadresse geht nur eine Adresse mit https.</value></data>
   <data name="Error_ImportCertificate" xml:space="preserve"><value>Für die Webadresse bitte das ERP-Zertifikat (.pfx) auswählen.</value></data>
+  <data name="Error_ProfilesPath" xml:space="preserve"><value>Den gemeinsamen Profilordner bitte mit vollständigem Pfad angeben.</value></data>
+  <data name="Error_MappedDrive" xml:space="preserve"><value>Ein Dienst sieht keine verbundenen Laufwerksbuchstaben. Bitte den Netzwerkpfad angeben (\\server\freigabe\ordner).</value></data>
 </root>

@@ -12,6 +12,8 @@
 
 Program: `C:\Program Files\MailEDI`. Configuration and archive: `C:\ProgramData\MailEDI`, readable for administrators and the service only.
 
+**Shared partner profiles:** to keep `global.json` and `partners` where the [administration app](../README.md#portable-administration-app) edits them, enter that folder as *Gemeinsamer Profilordner*, on a network share as `\\server\share\MailEDI\config`, never with a drive letter. The service reads it in every run, so a saved profile counts from the next run on, and while the folder cannot be read no mail is touched. `mailbox.json` and `service.json` stay on the computer of the service. Whoever may write into the folder decides what goes into an order: give write access only to those who maintain the partners, and the account of the service read access.
+
 **ERP import folder over WebDAV:** a service does not see network drives a person has mapped. Enter the `https` address of the folder instead and choose the certificate the ERP system issued for this computer (`.pfx`, best for a technical user). The setup takes it into the store of the computer, without the option to export it, and lets the service read its key. The certificate of the server must be trusted by Windows. *Verbindung testen* only asks for the folder; it writes nothing, so the first real order shows whether writing works. Files of partners on trial always go to the local trial folder.
 
 In `service.json` this is `"import": "https://erp.example.com/edi/in/"` with `"importCertificate": "<thumbprint>"`. A file is uploaded as `*.tmp` and renamed when complete; an existing file is not overwritten.
@@ -44,6 +46,8 @@ The computer needs the .NET 10 runtime. The configuration folder (`global.json`,
   "intervalMinutes": 5
 }
 ```
+
+With `"profiles": "\\\\server\\share\\MailEDI\\config"`, `global.json` and `partners` are read from that folder instead.
 
 Relative folders count from the configuration folder. No test files go into a folder that the ERP system imports from.
 

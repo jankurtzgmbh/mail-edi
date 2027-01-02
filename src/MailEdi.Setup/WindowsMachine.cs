@@ -20,6 +20,11 @@ internal sealed partial class WindowsMachine(TimeProvider time) : IMachine
 
     public bool ServiceRuns(string name) => State(name) == Running;
 
+    // A mapped drive belongs to the person who mapped it. The elevated setup may not even see it.
+    public bool IsMappedDrive(string path) =>
+        Path.GetPathRoot(path) is { Length: > 0 } root && !root.StartsWith(@"\\", StringComparison.Ordinal)
+        && new DriveInfo(root).DriveType is DriveType.Network or DriveType.NoRootDirectory;
+
     public void StopService(string name)
     {
         if (State(name) is null or Stopped)

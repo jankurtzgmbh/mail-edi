@@ -33,6 +33,8 @@ public static class ServiceSettingsLoader
             : web && !(settings.ImportCertificate is { Length: 40 } thumbprint && thumbprint.All(char.IsAsciiHexDigit))
                 ? "an https address needs importCertificate with 40 hex digits"
             : ServiceSettings.IsWebAddress(settings.Trial) ? "trial must be a folder"
+            : settings.Profiles is { } shared && (string.IsNullOrWhiteSpace(shared) || ServiceSettings.IsWebAddress(shared))
+                ? "profiles must be a folder"
             : settings.IntervalMinutes is < 1 or > MinutesPerDay ? $"intervalMinutes must be between 1 and {MinutesPerDay}"
             : null;
         if (problem is not null)
@@ -41,6 +43,12 @@ public static class ServiceSettingsLoader
         }
 
         string Full(string folder) => Path.GetFullPath(folder, Path.GetFullPath(root));
-        return settings with { Archive = Full(settings.Archive), Import = web ? settings.Import : Full(settings.Import), Trial = Full(settings.Trial) };
+        return settings with
+        {
+            Archive = Full(settings.Archive),
+            Import = web ? settings.Import : Full(settings.Import),
+            Trial = Full(settings.Trial),
+            Profiles = settings.Profiles is { } profiles ? Full(profiles) : null,
+        };
     }
 }

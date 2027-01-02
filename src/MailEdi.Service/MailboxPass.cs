@@ -55,7 +55,7 @@ public sealed partial class MailboxPass(
     {
         var service = await ServiceSettingsLoader.LoadAsync(configFolder, stop);
         Interval = TimeSpan.FromMinutes(service.IntervalMinutes);
-        var configuration = await ConfigurationLoader.LoadAsync(configFolder, stop);
+        var configuration = await ConfigurationLoader.LoadAsync(service.Profiles ?? configFolder, stop);
         problems.AddRange((configuration.BrokenProfiles ?? []).Select(broken =>
             $"{SharedTexts.Issue(new(IssueCode.ProfileBroken, broken.Id))} {broken.Problem}"));
         var settings = await MailboxSettingsLoader.LoadAsync(configFolder, stop);

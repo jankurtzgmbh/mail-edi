@@ -12,6 +12,7 @@ internal sealed class SetupForm : Form
     private readonly TextBox _source = new() { Dock = DockStyle.Fill };
     private readonly TextBox _import = new() { Dock = DockStyle.Fill };
     private readonly TextBox _trial = new() { Dock = DockStyle.Fill };
+    private readonly TextBox _profiles = new() { Dock = DockStyle.Fill };
     private readonly TextBox _certificate = new() { Dock = DockStyle.Fill };
     private readonly TextBox _password = new() { UseSystemPasswordChar = true, Width = 240 };
     private readonly NumericUpDown _interval = new() { Minimum = 1, Maximum = 1440, Value = 5, Width = 80 };
@@ -23,8 +24,8 @@ internal sealed class SetupForm : Form
     {
         Text = Messages.Get("Title");
         AutoScaleMode = AutoScaleMode.Dpi;
-        ClientSize = new Size(680, 680);
-        MinimumSize = new Size(600, 620);
+        ClientSize = new Size(680, 730);
+        MinimumSize = new Size(600, 670);
         StartPosition = FormStartPosition.CenterScreen;
 
         _trial.Text = Path.Combine(_setup.Paths.Data, "trial");
@@ -36,6 +37,7 @@ internal sealed class SetupForm : Form
         table.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         table.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
         AddFolder(table, _setup.IsInstalled ? "Label_SourceKeep" : "Label_Source", _source);
+        AddFolder(table, "Label_Profiles", _profiles);
         AddFolder(table, "Label_Import", _import);
         AddFile(table, "Label_Certificate", _certificate);
         AddRow(table, "Label_Password", _password);
@@ -78,6 +80,7 @@ internal sealed class SetupForm : Form
             _import.Text = installed.Import;
             _trial.Text = installed.Trial;
             _interval.Value = installed.IntervalMinutes;
+            _profiles.Text = installed.Profiles ?? "";
         }
         catch (ConfigurationException exception)
         {
@@ -94,7 +97,8 @@ internal sealed class SetupForm : Form
             ? new DateTimeOffset(_since.Value.Year, _since.Value.Month, _since.Value.Day, _since.Value.Hour, _since.Value.Minute, 0,
                 TimeZoneInfo.Local.GetUtcOffset(_since.Value))
             : null,
-        _certificate.Text.Trim().Length == 0 ? null : new CertificateFile(_certificate.Text.Trim(), _password.Text));
+        _certificate.Text.Trim().Length == 0 ? null : new CertificateFile(_certificate.Text.Trim(), _password.Text),
+        _profiles.Text.Trim().Length == 0 ? null : _profiles.Text.Trim());
 
     private static void AddFile(TableLayoutPanel table, string label, TextBox box) =>
         AddPath(table, label, box, () =>

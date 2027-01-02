@@ -37,4 +37,5 @@
   <data name="Filter_Certificate" xml:space="preserve"><value>Zertifikat (*.pfx;*.p12)|*.pfx;*.p12</value></data>
   <data name="Status_Erp" xml:space="preserve"><value>Das ERP-Verzeichnis ist erreichbar. Geschrieben wurde nichts.</value></data>
   <data name="Error_NoKey" xml:space="preserve"><value>Die Datei enthält kein Zertifikat mit privatem RSA-Schlüssel.</value></data>
+  <data name="Label_Profiles" xml:space="preserve"><value>Gemeinsamer Profilordner (leer: Profile liegen auf diesem Rechner):</value></data>
 </root>

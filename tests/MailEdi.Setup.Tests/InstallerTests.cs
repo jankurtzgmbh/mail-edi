@@ -134,6 +134,53 @@ public sealed class InstallerTests : IDisposable
     }
 
     [Fact]
+    public async Task ASharedProfilesFolderIsWrittenIntoTheSettingsAndThePartnersAreNotCopied()
+    {
+        var shared = SharedProfiles();
+
+        await InstallAsync(Request(Source) with { Profiles = shared });
+
+        var settings = await ServiceSettingsLoader.LoadAsync(Paths.Configuration, TestContext.Current.CancellationToken);
+        settings.Profiles.ShouldBe(shared);
+        Directory.Exists(Path.Combine(Paths.Configuration, "partners")).ShouldBeFalse();
+        File.Exists(Path.Combine(Paths.Configuration, "mailbox.json")).ShouldBeTrue();
+        _machine.Commands.ShouldContain($@"icacls.exe {shared} /grant NT SERVICE\MailEDI:(OI)(CI)R");
+    }
+
+    [Theory]
+    [InlineData("relative")]
+    [InlineData("missing")]
+    [InlineData("mapped")]
+    public async Task AWrongSharedProfilesFolderChangesNothing(string mistake)
+    {
+        var folder = mistake switch
+        {
+            "relative" => "profiles",
+            "missing" => Path.Combine(_work, "nothing"),
+            _ => SharedProfiles(),
+        };
+        _machine.NetworkDrive = mistake == "mapped";
+
+        await Should.ThrowAsync<SetupException>(() => InstallAsync(Request(Source) with { Profiles = folder }));
+
+        _machine.Commands.ShouldBeEmpty();
+        _machine.Unpacked.ShouldBeFalse();
+    }
+
+    private string SharedProfiles()
+    {
+        var shared = Path.Combine(_work, "shared");
+        foreach (var file in Directory.GetFiles(Source, "*.json", SearchOption.AllDirectories))
+        {
+            var target = Path.Combine(shared, Path.GetRelativePath(Source, file));
+            Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+            File.Copy(file, target);
+        }
+
+        return shared;
+    }
+
+    [Fact]
     public async Task StartingMakesTheServiceStartWithTheComputer()
     {
         await InstallAsync(Request(Source));
@@ -186,6 +233,10 @@ public sealed class InstallerTests : IDisposable
         public bool Unpacked { get; set; }
 
         public string? Asked { get; private set; }
+
+        public bool NetworkDrive { get; set; }
+
+        public bool IsMappedDrive(string path) => NetworkDrive;
 
         public bool ServiceExists(string name) => Exists;
 
