@@ -6,7 +6,11 @@
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
     <ApplicationDefaultFont>Segoe UI, 9pt</ApplicationDefaultFont>
     <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>..\..\assets\jk.ico</ApplicationIcon>
   </PropertyGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="..\..\assets\jk.ico" LogicalName="jk.ico" />
+  </ItemGroup>
   <ItemGroup>
     <!-- The published service as a zip file, set by tools/build-setup.ps1. Without it the setup cannot install. -->
     <EmbeddedResource Include="$(ServicePackage)" LogicalName="service.zip" Condition="'$(ServicePackage)' != ''" />

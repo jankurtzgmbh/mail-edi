@@ -4,6 +4,10 @@ All notable changes to this project are listed here. Versions follow [Semantic V
 
 ## [Unreleased]
 
+### Added
+
+- The developer logo as the icon of the programs and of their windows.
+
 ## [0.2.0] - 2027-01-02
 
 ### Added

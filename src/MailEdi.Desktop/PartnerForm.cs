@@ -45,6 +45,7 @@ internal sealed class PartnerForm : Form
 
         SuspendLayout();
         Text = DesktopTexts.Get("Partner_Title");
+        Icon = AppIcon.Value;
         AutoScaleMode = AutoScaleMode.Dpi;
         AutoScaleDimensions = new(96, 96);
         ClientSize = new(1264, 720);

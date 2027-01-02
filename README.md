@@ -1,3 +1,5 @@
+<img src="assets/jk-logo.png" alt="jk." width="96">
+
 # MailEDI
 
 Turns purchase orders that arrive by e-mail into import files for an ERP system.

@@ -23,6 +23,7 @@ internal sealed class SetupForm : Form
     public SetupForm()
     {
         Text = Messages.Get("Title");
+        Icon = AppIcon.Value;
         AutoScaleMode = AutoScaleMode.Dpi;
         ClientSize = new Size(680, 730);
         MinimumSize = new Size(600, 670);

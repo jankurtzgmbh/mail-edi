@@ -12,6 +12,7 @@ internal sealed class PreviewForm : Form
         // Controls are laid out in logical pixels; the form scales them to the screen when the layout is resumed.
         SuspendLayout();
         Text = DesktopTexts.Get("Preview_Title");
+        Icon = AppIcon.Value;
         AutoScaleMode = AutoScaleMode.Dpi;
         AutoScaleDimensions = new(96, 96);
         ClientSize = new(820, 600);
