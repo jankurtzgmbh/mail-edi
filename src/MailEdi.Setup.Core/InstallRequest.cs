@@ -12,13 +12,18 @@ namespace MailEdi.Setup.Core;
 /// Certificate for a web address; <see langword="null"/> keeps the one in use.
 /// </param>
 /// <param name="ReceivedSince">Mails received before this are never touched; <see langword="null"/> keeps the date in use.</param>
+/// <param name="Profiles">
+/// Folder with <c>global.json</c> and <c>partners</c> shared with the administration app; <see langword="null"/> keeps
+/// both on this computer.
+/// </param>
 public sealed record InstallRequest(
     string? ConfigurationSource,
     string Import,
     string Trial,
     int IntervalMinutes,
     DateTimeOffset? ReceivedSince,
-    CertificateFile? ImportCertificate = null);
+    CertificateFile? ImportCertificate = null,
+    string? Profiles = null);
 
 /// <summary>The certificate the ERP system issued for this computer, as a <c>.pfx</c> file with its password.</summary>
 public sealed record CertificateFile(string Path, string Password);

@@ -10,6 +10,9 @@ public interface IMachine
     /// <summary>Stops the service and returns once it has stopped.</summary>
     void StopService(string name);
 
+    /// <summary>Whether <paramref name="path"/> starts with the letter of a network drive, which a service does not see.</summary>
+    bool IsMappedDrive(string path);
+
     /// <summary>Runs a program and fails if it does not end successfully.</summary>
     void Run(string program, params string[] arguments);
 

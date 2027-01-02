@@ -74,6 +74,8 @@ jobs:
           if ((Get-Service MailEDI).Status -ne 'Running') { throw 'The service does not run.' }
           if (-not ($events.Message -match 'Sign-in')) { throw 'The service did not get as far as signing in.' }
           Invoke-Setup install, '', "$env:RUNNER_TEMP\import", "$env:RUNNER_TEMP\trial"
+          # "sc start" returns while the service is still starting.
+          (Get-Service MailEDI).WaitForStatus('Running', '00:00:30')
           if ((Get-Service MailEDI).Status -ne 'Running') { throw 'The update did not start the service again.' }
           # A web address with an invented certificate: the setup takes it over and grants its key to the service.
           $erp = New-SelfSignedCertificate -Subject 'CN=erp-test' -CertStoreLocation Cert:\CurrentUser\My

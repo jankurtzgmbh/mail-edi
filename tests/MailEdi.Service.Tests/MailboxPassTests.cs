@@ -87,6 +87,40 @@ public sealed class MailboxPassTests : IDisposable
         _log.Errors.ShouldHaveSingleItem().ShouldBe("no certificate");
     }
 
+    [Fact]
+    public async Task WithASharedProfilesFolderThePartnersComeFromThereAndNotFromTheServiceFolder()
+    {
+        var shared = Path.Combine(_config, "shared");
+        Directory.CreateDirectory(shared);
+        File.Move(Path.Combine(_config, "global.json"), Path.Combine(shared, "global.json"));
+        Directory.Move(Path.Combine(_config, "partners"), Path.Combine(shared, "partners"));
+        await File.WriteAllTextAsync(
+            Path.Combine(_config, "service.json"),
+            """{ "archive": "cases", "import": "erp", "trial": "erp-trial", "profiles": "shared" }""",
+            TestContext.Current.CancellationToken);
+        _mailbox.Add("a", Sample("direct-order"));
+
+        (await Pass().RunAsync(TestContext.Current.CancellationToken)).ShouldBeTrue();
+
+        _mailbox.Tagged.Keys.ShouldBe(["a"]);
+        _log.Errors.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task WhileTheSharedProfilesFolderCannotBeReadNoMailIsTouched()
+    {
+        await File.WriteAllTextAsync(
+            Path.Combine(_config, "service.json"),
+            """{ "archive": "cases", "import": "erp", "trial": "erp-trial", "profiles": "gone" }""",
+            TestContext.Current.CancellationToken);
+        _mailbox.Add("a", Sample("direct-order"));
+
+        (await Pass().RunAsync(TestContext.Current.CancellationToken)).ShouldBeFalse();
+
+        _mailbox.Tagged.ShouldBeEmpty();
+        _log.Errors.ShouldHaveSingleItem().ShouldContain("global.json");
+    }
+
     public void Dispose() => Directory.Delete(_config, recursive: true);
 
     private static byte[] Sample(string name) =>

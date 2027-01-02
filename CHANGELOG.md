@@ -6,6 +6,7 @@ All notable changes to this project are listed here. Versions follow [Semantic V
 
 ### Added
 
+- The service can read partner profiles from a shared folder, which the administration app edits. The setup file asks for it.
 - The release carries the administration app as a portable ZIP: a signed program that needs no installation. A folder `config` beside it is used as its configuration.
 
 ## [0.1.0] - 2027-01-01

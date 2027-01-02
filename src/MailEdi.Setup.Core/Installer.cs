@@ -60,7 +60,7 @@ public sealed class Installer(IMachine machine, InstallPaths paths)
 
         if (!SameFolder(current, paths.Configuration))
         {
-            Replace(current, paths.Configuration);
+            Replace(current, paths.Configuration, withProfiles: request.Profiles is null);
         }
 
         var certificate = machine.EnsureCertificate(mailbox.CertificateThumbprint);
@@ -96,6 +96,12 @@ public sealed class Installer(IMachine machine, InstallPaths paths)
         foreach (var folder in folders.Where(f => !f.StartsWith(@"\\", StringComparison.Ordinal)))
         {
             machine.Run("icacls.exe", folder, "/grant", ServiceAccount + ":(OI)(CI)M");
+        }
+
+        // The rights on a network share are set on its server.
+        if (request.Profiles is { } shared && !shared.StartsWith(@"\\", StringComparison.Ordinal))
+        {
+            machine.Run("icacls.exe", shared, "/grant", ServiceAccount + ":(OI)(CI)R");
         }
 
         machine.Run("icacls.exe", certificate.KeyFile, "/grant", ServiceAccount + ":R");
@@ -149,6 +155,19 @@ public sealed class Installer(IMachine machine, InstallPaths paths)
             throw new SetupException(Messages.Get("Error_FullPath"));
         }
 
+        if (request.Profiles is { } profiles)
+        {
+            if (!Path.IsPathFullyQualified(profiles))
+            {
+                throw new SetupException(Messages.Get("Error_ProfilesPath"));
+            }
+
+            if (machine.IsMappedDrive(profiles))
+            {
+                throw new SetupException(Messages.Get("Error_MappedDrive"));
+            }
+        }
+
         if (request.IntervalMinutes is < 1 or > 1440)
         {
             throw new SetupException(Messages.Get("Error_Interval"));
@@ -175,7 +194,7 @@ public sealed class Installer(IMachine machine, InstallPaths paths)
                 throw new SetupException(Messages.Get("Error_ImportCertificate"));
             }
 
-            var loaded = await ConfigurationLoader.LoadAsync(configuration, cancellationToken);
+            var loaded = await ConfigurationLoader.LoadAsync(request.Profiles ?? configuration, cancellationToken);
             if (loaded.BrokenProfiles is [var broken, ..])
             {
                 throw new SetupException($"{Messages.Get("Error_Profile")} {broken.Id}: {broken.Problem}");
@@ -213,7 +232,7 @@ public sealed class Installer(IMachine machine, InstallPaths paths)
     private void WriteServiceSettings(InstallRequest request, string? importCertificate)
     {
         var settings = new ServiceSettings(
-            paths.Archive, request.Import, request.Trial, request.IntervalMinutes, importCertificate);
+            paths.Archive, request.Import, request.Trial, request.IntervalMinutes, importCertificate, request.Profiles);
         File.WriteAllText(Path.Combine(paths.Configuration, "service.json"), JsonSerializer.Serialize(settings, Written));
     }
 
@@ -223,13 +242,15 @@ public sealed class Installer(IMachine machine, InstallPaths paths)
         StringComparison.OrdinalIgnoreCase);
 
     // Only the files MailEDI reads are taken over, and partners that are gone in the source do not stay.
-    private static void Replace(string source, string target)
+    private static void Replace(string source, string target, bool withProfiles)
     {
-        foreach (var name in new[] { "global.json", "mailbox.json" })
+        File.Copy(Path.Combine(source, "mailbox.json"), Path.Combine(target, "mailbox.json"), overwrite: true);
+        if (!withProfiles)
         {
-            File.Copy(Path.Combine(source, name), Path.Combine(target, name), overwrite: true);
+            return;
         }
 
+        File.Copy(Path.Combine(source, "global.json"), Path.Combine(target, "global.json"), overwrite: true);
         var partners = Path.Combine(target, "partners");
         if (Directory.Exists(partners))
         {
