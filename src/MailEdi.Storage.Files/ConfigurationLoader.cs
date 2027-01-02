@@ -106,6 +106,10 @@ public static class ConfigurationLoader
             : profile.Items.MailTextLine is { } line && !MailTextItemReader.IsTemplate(line) ? "mailTextLine needs {item} and {quantity} once each"
             : profile.Items.InMailText && (profile.Items.FileNamePattern.Length > 0 || profile.Items.Fields.Count > 0)
                 ? "items stand in the mail text or in an attachment, not both"
+            : profile.Items.ByAi && (profile.Items.MailTextLine is not null || profile.Items.MailTextBlock is not null
+                || profile.MailTextLabels.Count > 0 || profile.MailTextAddressBlock is not null
+                || profile.Items.Identifier != ItemIdentifier.ItemNumber)
+                ? "byAi reads the whole mail: no labels, templates or address block, and item numbers only"
             : profile.Items is { MailTextLine: not null, MailTextBlock: not null } ? "mailTextLine or mailTextBlock, not both"
             : profile.Items.MailTextBlock is { } block && (string.IsNullOrWhiteSpace(block.Item)
                 || string.IsNullOrWhiteSpace(block.Quantity)
@@ -177,6 +181,7 @@ public static class ConfigurationLoader
         var read = profile.MailTextLabels.Keys
             .Concat(profile.Items.Fields.Keys)
             .Concat(profile.Items.Labels?.Keys ?? [])
+            .Concat(profile.Items.ByAi ? KnownFields.Where(profile.Reads) : [])
             .Concat(profile.Defaults?.Keys ?? [])
             .Concat(profile.Reads(OrderFields.FirstName) ? [OrderFields.Name] : [])
             .Concat((profile.Items.AddressBlock ?? profile.MailTextAddressBlock) is null

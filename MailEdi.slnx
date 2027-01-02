@@ -1,5 +1,6 @@
 <Solution>
   <Folder Name="/src/">
+    <Project Path="src/MailEdi.Ai.Azure/MailEdi.Ai.Azure.csproj" />
     <Project Path="src/MailEdi.Application/MailEdi.Application.csproj" />
     <Project Path="src/MailEdi.Cli/MailEdi.Cli.csproj" />
     <Project Path="src/MailEdi.Desktop/MailEdi.Desktop.csproj" />
@@ -17,6 +18,7 @@
     <Project Path="src/MailEdi.Texts/MailEdi.Texts.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/MailEdi.Ai.Azure.Tests/MailEdi.Ai.Azure.Tests.csproj" />
     <Project Path="tests/MailEdi.Application.Tests/MailEdi.Application.Tests.csproj" />
     <Project Path="tests/MailEdi.Architecture.Tests/MailEdi.Architecture.Tests.csproj" />
     <Project Path="tests/MailEdi.Cli.Tests/MailEdi.Cli.Tests.csproj" />

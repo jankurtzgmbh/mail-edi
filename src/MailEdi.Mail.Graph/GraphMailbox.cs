@@ -15,11 +15,8 @@ public sealed class GraphMailbox(HttpClient client, MailboxSettings settings, X5
 {
     private const string Graph = "https://graph.microsoft.com/";
 
-    // A token is replaced this long before it ends, so that no request starts with one about to expire.
-    private static readonly TimeSpan Margin = TimeSpan.FromMinutes(5);
-
-    private string? _token;
-    private DateTimeOffset _tokenEnds;
+    private readonly EntraSignIn _signIn = new(
+        client, settings.TenantId, settings.ClientId, certificate, Graph + ".default", time);
 
     private string Mailbox => Graph + "v1.0/users/" + Uri.EscapeDataString(settings.Address);
 
@@ -99,62 +96,9 @@ public sealed class GraphMailbox(HttpClient client, MailboxSettings settings, X5
         Func<HttpContent, CancellationToken, Task<T>> read,
         CancellationToken cancellationToken)
     {
-        var token = await TokenAsync(cancellationToken);
+        var token = await _signIn.TokenAsync(cancellationToken);
         using var request = new HttpRequestMessage(method, address) { Content = body };
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
-        return await ExchangeAsync("Microsoft Graph", request, read, cancellationToken);
-    }
-
-    private async Task<string> TokenAsync(CancellationToken cancellationToken)
-    {
-        var now = time.GetUtcNow();
-        if (_token is not null && now < _tokenEnds - Margin)
-        {
-            return _token;
-        }
-
-        var address = $"https://login.microsoftonline.com/{Uri.EscapeDataString(settings.TenantId)}/oauth2/v2.0/token";
-        using var request = new HttpRequestMessage(HttpMethod.Post, address)
-        {
-            Content = new FormUrlEncodedContent(new Dictionary<string, string>
-            {
-                ["client_id"] = settings.ClientId,
-                ["scope"] = Graph + ".default",
-                ["grant_type"] = "client_credentials",
-                ["client_assertion_type"] = "urn:ietf:params:oauth:client-assertion-type:jwt-bearer",
-                ["client_assertion"] = ClientAssertion.Create(certificate, settings.ClientId, address, now),
-            }),
-        };
-        using var answer = await ExchangeAsync("Sign-in", request, ReadJsonAsync, cancellationToken);
-        _token = answer.RootElement.GetProperty("access_token").GetString()!;
-        _tokenEnds = now.AddSeconds(answer.RootElement.GetProperty("expires_in").GetInt32());
-        return _token;
-    }
-
-    // Every failure of the connection or the server becomes a MailboxException; a cancellation by the caller stays one.
-    private async Task<T> ExchangeAsync<T>(
-        string service,
-        HttpRequestMessage request,
-        Func<HttpContent, CancellationToken, Task<T>> read,
-        CancellationToken cancellationToken)
-    {
-        try
-        {
-            using var response = await client.SendAsync(request, cancellationToken);
-            if (!response.IsSuccessStatusCode)
-            {
-                var detail = await response.Content.ReadAsStringAsync(cancellationToken);
-                detail = detail.Length > 500 ? detail[..500] : detail;
-                throw new MailboxException($"{service}: {(int)response.StatusCode} {response.ReasonPhrase} {detail}");
-            }
-
-            return await read(response.Content, cancellationToken);
-        }
-        catch (Exception exception) when (!cancellationToken.IsCancellationRequested
-            && exception is HttpRequestException or IOException or OperationCanceledException
-                or JsonException or KeyNotFoundException or InvalidOperationException)
-        {
-            throw new MailboxException($"{service}: {exception.Message}", exception);
-        }
+        return await HttpExchange.SendAsync(client, "Microsoft Graph", request, read, cancellationToken);
     }
 }

@@ -42,12 +42,14 @@ public sealed record PartnerProfile(
             or IssueCode.QuantityTooLarge or IssueCode.UnreadableCharacters or IssueCode.HiddenRow
             or IssueCode.AttachmentNotRead or IssueCode.RowAfterTableEnd or IssueCode.AddressBlockUnclear
             or IssueCode.ShopUnclear or IssueCode.AttachmentWithoutText
-            or IssueCode.ScanPage
+            or IssueCode.ScanPage or IssueCode.AiNotRead or IssueCode.AiUnsure or IssueCode.AiDoubt
         || (HoldOn?.Contains(code) ?? false);
 
     /// <summary>Whether a label or a column of this profile reads the field.</summary>
     public bool Reads(string field) =>
-        MailTextLabels.ContainsKey(field) || Items.Fields.ContainsKey(field) || Items.Labels?.ContainsKey(field) == true
+        (Items.ByAi && field is OrderFields.OrderNumber or OrderFields.Name or OrderFields.Street or OrderFields.PostCode
+            or OrderFields.City or OrderFields.Country or OrderFields.Phone or OrderFields.Mail or OrderFields.CommissionName)
+        || MailTextLabels.ContainsKey(field) || Items.Fields.ContainsKey(field) || Items.Labels?.ContainsKey(field) == true
         || ((Items.AddressBlock ?? MailTextAddressBlock) is not null && field is OrderFields.Name or OrderFields.Street or OrderFields.PostCode
             or OrderFields.City or OrderFields.Country);
 

@@ -46,4 +46,8 @@ public enum IssueCode
     AttachmentIgnored,
     ScanPage,
     Commission,
+    AiRead,
+    AiNotRead,
+    AiUnsure,
+    AiDoubt,
 }

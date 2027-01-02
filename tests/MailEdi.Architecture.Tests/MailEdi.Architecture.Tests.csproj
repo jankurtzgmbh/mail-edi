@@ -2,6 +2,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\MailEdi.Domain\MailEdi.Domain.csproj" />
     <ProjectReference Include="..\..\src\MailEdi.Application\MailEdi.Application.csproj" />
+    <ProjectReference Include="..\..\src\MailEdi.Ai.Azure\MailEdi.Ai.Azure.csproj" />
     <ProjectReference Include="..\..\src\MailEdi.Mail.Graph\MailEdi.Mail.Graph.csproj" />
     <ProjectReference Include="..\..\src\MailEdi.Mail.Mime\MailEdi.Mail.Mime.csproj" />
     <ProjectReference Include="..\..\src\MailEdi.Delivery.WebDav\MailEdi.Delivery.WebDav.csproj" />

@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using MailEdi.Application.Extraction;
 using MailEdi.Application.Mails;
 using MailEdi.Application.Ports;
 using MailEdi.Application.Profiles;
@@ -24,7 +25,8 @@ public sealed record MailAssessment(
         InboundMail mail,
         Configuration configuration,
         IDocumentReader documents,
-        PartnerProfile? chosen = null)
+        PartnerProfile? chosen = null,
+        AiAnswers? ai = null)
     {
         ArgumentNullException.ThrowIfNull(mail);
         ArgumentNullException.ThrowIfNull(configuration);
@@ -68,8 +70,30 @@ public sealed record MailAssessment(
             return Unread(profile, CaseStatus.Review, new Issue(IssueCode.ProfileIsDraft, profile.Id));
         }
 
-        var (order, read) = OrderAssembler.Assemble(mail, profile, configuration, documents);
+        var (order, read) = OrderAssembler.Assemble(mail, profile, configuration, documents, ai);
         return new(profile, order is null ? CaseStatus.Review : CaseStatus.Delivering, order, read);
+    }
+
+    /// <summary>This assessment, held for review if there is any reason to.</summary>
+    public MailAssessment Hold(IReadOnlyList<Issue> reasons) => reasons.Count == 0
+        ? this
+        : this with { Status = CaseStatus.Review, Order = null, Read = Read with { Issues = [.. Read.Issues, .. reasons] } };
+
+    /// <summary>
+    /// The questions for the model about this mail. Only a mail of a known partner that is read by AI is sent to it:
+    /// never one of an unknown sender, a reply or a partner still in draft.
+    /// </summary>
+    public static IReadOnlyList<AiQuestion> Questions(InboundMail mail, Configuration configuration)
+    {
+        ArgumentNullException.ThrowIfNull(mail);
+        ArgumentNullException.ThrowIfNull(configuration);
+
+        var profiles = configuration.Profiles.Where(p => p.Matches(mail.Sender)).ToList();
+        var broken = (configuration.BrokenProfiles ?? [])
+            .Any(b => b.Senders.Contains(mail.Sender, StringComparer.OrdinalIgnoreCase));
+        return broken || mail.IsReply || profiles is not [{ Items.ByAi: true, Stage: not ProfileStage.Draft } profile]
+            ? []
+            : AiReader.Questions(mail.TextBody, configuration.ItemPattern(profile.Items.Identifier));
     }
 
     /// <summary>The record that goes into the archive.</summary>

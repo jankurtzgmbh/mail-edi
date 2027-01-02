@@ -86,5 +86,36 @@ public sealed class ConfigurationLoaderTests : IDisposable
         error.ShouldContain(message);
     }
 
+    [Theory]
+    [InlineData("\"items\": { \"byAi\": true }", null)]
+    [InlineData("\"items\": { \"byAi\": true, \"mailTextLine\": \"{quantity} x {item}\" }", "byAi reads the whole mail")]
+    [InlineData("\"items\": { \"byAi\": true, \"identifier\": \"Ean\" }", "byAi reads the whole mail")]
+    public async Task AProfileReadByAiTakesNoOtherWayOfReading(string items, string? message)
+    {
+        var samples = Path.Combine(AppContext.BaseDirectory, "samples", "config");
+        var global = await File.ReadAllTextAsync(Path.Combine(samples, "global.json"), TestContext.Current.CancellationToken);
+        await File.WriteAllTextAsync(
+            Path.Combine(_root, "global.json"),
+            global.Replace("\"requiredFields\"", "\"itemNumberPattern\": \"[0-9]{6,7}\", \"requiredFields\"", StringComparison.Ordinal),
+            TestContext.Current.CancellationToken);
+        var folder = Directory.CreateDirectory(Path.Combine(_root, "partners", "FREI")).FullName;
+        await File.WriteAllTextAsync(
+            Path.Combine(folder, "profile.json"),
+            "{ \"id\": \"FREI\", \"version\": 1, \"stage\": \"Trial\", \"senders\": [\"a@example.com\"], "
+                + "\"customerNumber\": \"10001\", \"mailTextLabels\": {}, " + items + ", \"rules\": [] }",
+            TestContext.Current.CancellationToken);
+
+        var configuration = await ConfigurationLoader.LoadAsync(_root, TestContext.Current.CancellationToken);
+
+        if (message is null)
+        {
+            configuration.Profiles.ShouldHaveSingleItem().Items.ByAi.ShouldBeTrue();
+        }
+        else
+        {
+            configuration.BrokenProfiles!.ShouldHaveSingleItem().Problem.ShouldContain(message);
+        }
+    }
+
     public void Dispose() => Directory.Delete(_root, recursive: true);
 }

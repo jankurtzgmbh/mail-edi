@@ -336,6 +336,12 @@
           "System.Diagnostics.EventLog": "10.0.16"
         }
       },
+      "mailedi.ai.azure": {
+        "type": "Project",
+        "dependencies": {
+          "MailEdi.Application": "[0.0.0-dev, )"
+        }
+      },
       "mailedi.application": {
         "type": "Project",
         "dependencies": {

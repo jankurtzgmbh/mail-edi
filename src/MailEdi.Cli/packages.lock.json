@@ -39,6 +39,12 @@
         "resolved": "10.0.16",
         "contentHash": "gRnExUQuTqqhqKjmluyrH+oALicoAA+2wXWgT4zEIwOdLkNdcZwnUh4nEjyNh1HjhFEQLDwA2fCibQaNbMPKag=="
       },
+      "mailedi.ai.azure": {
+        "type": "Project",
+        "dependencies": {
+          "MailEdi.Application": "[0.0.0-dev, )"
+        }
+      },
       "mailedi.application": {
         "type": "Project",
         "dependencies": {

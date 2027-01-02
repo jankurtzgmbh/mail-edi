@@ -1,3 +1,4 @@
+using MailEdi.Application.Extraction;
 using MailEdi.Application.Mails;
 using MailEdi.Application.Ports;
 using MailEdi.Application.Profiles;
@@ -10,7 +11,8 @@ public sealed class MailProcessor(
     IDocumentReader documents,
     IOrderExporter exporter,
     ICaseArchive archive,
-    IOrderDestination destination)
+    IOrderDestination destination,
+    AiModels? ai = null)
 {
     public const string FilePrefix = "MAILEDI_";
 
@@ -22,7 +24,18 @@ public sealed class MailProcessor(
         ArgumentNullException.ThrowIfNull(mail);
         ArgumentNullException.ThrowIfNull(configuration);
 
-        var assessment = MailAssessment.Assess(mail, configuration, documents);
+        // A failure of the model ends here, before anything is stored: the mail is taken up again by the next run.
+        var questions = ai is null ? [] : MailAssessment.Questions(mail, configuration);
+        var answers = questions.Count == 0
+            ? null
+            : new AiAnswers(await ai!.Reader.ChooseAsync(mail.TextBody, questions, cancellationToken));
+        var assessment = MailAssessment.Assess(mail, configuration, documents, ai: answers);
+        if (answers is not null && assessment.Order is { } read)
+        {
+            var check = await ai!.Checker.ChooseAsync(mail.TextBody, AiCheck.Questions(read), cancellationToken);
+            assessment = assessment.Hold(AiCheck.Doubts(read, check, ai.MinProbability));
+        }
+
         var record = assessment.ToRecord(mail);
         if (assessment.Order is not { } order)
         {
