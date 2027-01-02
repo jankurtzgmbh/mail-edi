@@ -105,8 +105,7 @@ public static class CommandLineApp
             new SalesOrderXmlExporter(configuration.ErpFormat, SharedTexts.Issue),
             new FolderCaseArchive(archive, TimeProvider.System),
             new FolderOrderDestination(import, trial),
-            ai?.Model,
-            ai?.MinProbability ?? 1);
+            ai?.Models);
 
     private static void Report(ProcessingResult processed, TextWriter output)
     {

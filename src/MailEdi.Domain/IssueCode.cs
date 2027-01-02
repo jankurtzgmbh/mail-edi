@@ -49,4 +49,5 @@ public enum IssueCode
     AiRead,
     AiNotRead,
     AiUnsure,
+    AiDoubt,
 }

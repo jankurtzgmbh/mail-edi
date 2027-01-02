@@ -1,6 +1,6 @@
 using System.Reflection;
 
-namespace MailEdi.Ai.AzureDecision;
+namespace MailEdi.Ai.Azure;
 
 public static class AssemblyReference
 {

@@ -13,9 +13,9 @@ public sealed class AiSettingsLoaderTests : IDisposable
         (await AiSettingsLoader.LoadAsync(_root, TestContext.Current.CancellationToken)).ShouldBeNull();
 
     [Fact]
-    public async Task ReadsEndpointAndDeploymentAndAsksForHighProbability()
+    public async Task ReadsEndpointAndDeploymentsAndAsksForHighProbability()
     {
-        await WriteAsync("https://muster.services.ai.azure.com", "decision", "");
+        await WriteAsync("https://muster.services.ai.azure.com", "checker", "");
 
         var settings = await AiSettingsLoader.LoadAsync(_root, TestContext.Current.CancellationToken);
 
@@ -23,13 +23,13 @@ public sealed class AiSettingsLoaderTests : IDisposable
     }
 
     [Theory]
-    [InlineData("http://muster.services.ai.azure.com", "decision", "", "endpoint")]
-    [InlineData("https://example.com", "decision", "", "endpoint")]
-    [InlineData("https://muster.services.ai.azure.com", " ", "", "deployment")]
-    [InlineData("https://muster.services.ai.azure.com", "decision", ", \"minProbability\": 0.2", "minProbability")]
-    public async Task AFaultyFileIsRejected(string endpoint, string deployment, string more, string message)
+    [InlineData("http://muster.services.ai.azure.com", "checker", "", "endpoint")]
+    [InlineData("https://example.com", "checker", "", "endpoint")]
+    [InlineData("https://muster.services.ai.azure.com", " ", "", "checker deployment")]
+    [InlineData("https://muster.services.ai.azure.com", "checker", ", \"minProbability\": 0.2", "minProbability")]
+    public async Task AFaultyFileIsRejected(string endpoint, string checker, string more, string message)
     {
-        await WriteAsync(endpoint, deployment, more);
+        await WriteAsync(endpoint, checker, more);
 
         var error = await Should.ThrowAsync<ConfigurationException>(
             () => AiSettingsLoader.LoadAsync(_root, TestContext.Current.CancellationToken));
@@ -39,8 +39,8 @@ public sealed class AiSettingsLoaderTests : IDisposable
 
     public void Dispose() => Directory.Delete(_root, recursive: true);
 
-    private Task WriteAsync(string endpoint, string deployment, string more) => File.WriteAllTextAsync(
+    private Task WriteAsync(string endpoint, string checker, string more) => File.WriteAllTextAsync(
         Path.Combine(_root, "ai.json"),
-        $"{{ \"endpoint\": \"{endpoint}\", \"deployment\": \"{deployment}\"{more} }}",
+        $"{{ \"endpoint\": \"{endpoint}\", \"reader\": \"reader\", \"checker\": \"{checker}\"{more} }}",
         TestContext.Current.CancellationToken);
 }

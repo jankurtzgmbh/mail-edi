@@ -1,3 +1,4 @@
+using MailEdi.Application.Extraction;
 using MailEdi.Application.Mails;
 using MailEdi.Application.Ports;
 using MailEdi.Application.Profiles;
@@ -11,8 +12,7 @@ public sealed class MailProcessor(
     IOrderExporter exporter,
     ICaseArchive archive,
     IOrderDestination destination,
-    IMailAi? ai = null,
-    double minProbability = 1)
+    AiModels? ai = null)
 {
     public const string FilePrefix = "MAILEDI_";
 
@@ -28,8 +28,14 @@ public sealed class MailProcessor(
         var questions = ai is null ? [] : MailAssessment.Questions(mail, configuration);
         var answers = questions.Count == 0
             ? null
-            : new AiAnswers(await ai!.ChooseAsync(mail.TextBody, questions, cancellationToken), minProbability);
+            : new AiAnswers(await ai!.Reader.ChooseAsync(mail.TextBody, questions, cancellationToken));
         var assessment = MailAssessment.Assess(mail, configuration, documents, ai: answers);
+        if (answers is not null && assessment.Order is { } read)
+        {
+            var check = await ai!.Checker.ChooseAsync(mail.TextBody, AiCheck.Questions(read), cancellationToken);
+            assessment = assessment.Hold(AiCheck.Doubts(read, check, ai.MinProbability));
+        }
+
         var record = assessment.ToRecord(mail);
         if (assessment.Order is not { } order)
         {

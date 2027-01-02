@@ -489,7 +489,7 @@
           "xunit.v3.runner.common": "[4.0.4]"
         }
       },
-      "mailedi.ai.azuredecision": {
+      "mailedi.ai.azure": {
         "type": "Project",
         "dependencies": {
           "MailEdi.Application": "[0.0.0-dev, )"
@@ -543,7 +543,7 @@
       "mailedi.service": {
         "type": "Project",
         "dependencies": {
-          "MailEdi.Ai.AzureDecision": "[0.0.0-dev, )",
+          "MailEdi.Ai.Azure": "[0.0.0-dev, )",
           "MailEdi.Application": "[0.0.0-dev, )",
           "MailEdi.Delivery.WebDav": "[0.0.0-dev, )",
           "MailEdi.Documents": "[0.0.0-dev, )",

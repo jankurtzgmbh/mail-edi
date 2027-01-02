@@ -14,7 +14,7 @@
     <None Include="..\..\PDFPIG-NOTICES.txt" CopyToOutputDirectory="PreserveNewest" Link="licenses\PDFPIG-NOTICES.txt" />
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="..\MailEdi.Ai.AzureDecision\MailEdi.Ai.AzureDecision.csproj" />
+    <ProjectReference Include="..\MailEdi.Ai.Azure\MailEdi.Ai.Azure.csproj" />
     <ProjectReference Include="..\MailEdi.Application\MailEdi.Application.csproj" />
     <ProjectReference Include="..\MailEdi.Domain\MailEdi.Domain.csproj" />
     <ProjectReference Include="..\MailEdi.Documents\MailEdi.Documents.csproj" />

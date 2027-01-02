@@ -1,18 +1,15 @@
 using System.Security.Cryptography.X509Certificates;
-using MailEdi.Ai.AzureDecision;
-using MailEdi.Application.Ports;
+using MailEdi.Ai.Azure;
+using MailEdi.Application.Processing;
 using MailEdi.Mail.Graph;
 using MailEdi.Storage.Files;
 
 namespace MailEdi.Service;
 
-/// <summary>The model of <c>ai.json</c>, signed in with the app registration of the mailbox.</summary>
-internal sealed class AiConnection(IMailAi model, double minProbability, HttpClient client, X509Certificate2 certificate)
-    : IDisposable
+/// <summary>The models of <c>ai.json</c>, signed in with the app registration of the mailbox.</summary>
+internal sealed class AiConnection(AiModels models, HttpClient client, X509Certificate2 certificate) : IDisposable
 {
-    public IMailAi Model => model;
-
-    public double MinProbability => minProbability;
+    public AiModels Models => models;
 
     /// <summary>Null if the folder names no model.</summary>
     public static async Task<AiConnection?> OpenAsync(string configFolder, CancellationToken cancellationToken)
@@ -25,10 +22,13 @@ internal sealed class AiConnection(IMailAi model, double minProbability, HttpCli
         var mailbox = await MailboxSettingsLoader.LoadAsync(configFolder, cancellationToken);
         var certificate = CertificateStore.Find(mailbox.CertificateThumbprint);
         var client = new HttpClient();
-        var signIn = new EntraSignIn(
-            client, mailbox.TenantId, mailbox.ClientId, certificate,
-            "https://cognitiveservices.azure.com/.default", TimeProvider.System);
-        return new(new DecisionModel(client, settings, signIn.TokenAsync), settings.MinProbability, client, certificate);
+        EntraSignIn SignIn(string scope) => new(
+            client, mailbox.TenantId, mailbox.ClientId, certificate, scope, TimeProvider.System);
+
+        // Each service has its own audience for the token.
+        var reader = new TextModel(client, settings, SignIn("https://ai.azure.com/.default").TokenAsync);
+        var checker = new DecisionModel(client, settings, SignIn("https://cognitiveservices.azure.com/.default").TokenAsync);
+        return new(new(reader, checker, settings.MinProbability), client, certificate);
     }
 
     public void Dispose()

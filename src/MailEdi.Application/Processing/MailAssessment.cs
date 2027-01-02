@@ -74,6 +74,11 @@ public sealed record MailAssessment(
         return new(profile, order is null ? CaseStatus.Review : CaseStatus.Delivering, order, read);
     }
 
+    /// <summary>This assessment, held for review if there is any reason to.</summary>
+    public MailAssessment Hold(IReadOnlyList<Issue> reasons) => reasons.Count == 0
+        ? this
+        : this with { Status = CaseStatus.Review, Order = null, Read = Read with { Issues = [.. Read.Issues, .. reasons] } };
+
     /// <summary>
     /// The questions for the model about this mail. Only a mail of a known partner that is read by AI is sent to it:
     /// never one of an unknown sender, a reply or a partner still in draft.

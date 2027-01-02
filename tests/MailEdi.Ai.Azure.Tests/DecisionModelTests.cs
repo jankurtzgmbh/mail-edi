@@ -4,7 +4,7 @@ using MailEdi.Application.Ports;
 using Shouldly;
 using Xunit;
 
-namespace MailEdi.Ai.AzureDecision.Tests;
+namespace MailEdi.Ai.Azure.Tests;
 
 public sealed class DecisionModelTests
 {
@@ -46,24 +46,6 @@ public sealed class DecisionModelTests
 
     private static DecisionModel Model(Handler handler) => new(
         new HttpClient(handler),
-        new("https://muster.services.ai.azure.com", "decision"),
+        new("https://muster.services.ai.azure.com", "reader", "decision"),
         _ => Task.FromResult("token"));
-
-    private sealed class Handler(HttpStatusCode status, string reply) : HttpMessageHandler
-    {
-        public string? Address { get; private set; }
-
-        public string? Authorization { get; private set; }
-
-        public string? Body { get; private set; }
-
-        protected override async Task<HttpResponseMessage> SendAsync(
-            HttpRequestMessage request, CancellationToken cancellationToken)
-        {
-            Address = request.RequestUri!.ToString();
-            Authorization = request.Headers.Authorization!.ToString();
-            Body = await request.Content!.ReadAsStringAsync(cancellationToken);
-            return new(status) { Content = new StringContent(reply) };
-        }
-    }
 }

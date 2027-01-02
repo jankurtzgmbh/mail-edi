@@ -67,8 +67,7 @@ public sealed partial class MailboxPass(
             new SalesOrderXmlExporter(configuration.ErpFormat, SharedTexts.Issue),
             new FolderCaseArchive(service.Archive, time),
             destination.Orders,
-            ai?.Model,
-            ai?.MinProbability ?? 1);
+            ai?.Models);
         using var runLock = RunLock.TryAcquire(service.Archive);
         if (runLock is null)
         {

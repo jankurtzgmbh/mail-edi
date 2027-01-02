@@ -151,7 +151,7 @@ public static class OrderAssembler
         }
 
         return AiReader.Read(
-            mail.TextBody, configuration.ItemPattern(profile.Items.Identifier), ai.Answers, ai.MinProbability, values, issues);
+            mail.TextBody, configuration.ItemPattern(profile.Items.Identifier), ai.Answers, values, issues);
     }
 
     private static void NoteCommission(Dictionary<string, ReadValue> values, List<Issue> issues)

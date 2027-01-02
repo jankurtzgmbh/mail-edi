@@ -4,7 +4,7 @@ using System.Text.Json;
 using MailEdi.Application.Ports;
 using MailEdi.Application.Profiles;
 
-namespace MailEdi.Ai.AzureDecision;
+namespace MailEdi.Ai.Azure;
 
 /// <summary>A decision model in Microsoft Foundry, asked through its System One interface.</summary>
 public sealed class DecisionModel(HttpClient client, AiSettings settings, Func<CancellationToken, Task<string>> token)
@@ -20,7 +20,7 @@ public sealed class DecisionModel(HttpClient client, AiSettings settings, Func<C
 
         var body = new
         {
-            model = settings.Deployment,
+            model = settings.Checker,
             state = text,
             questions = questions.ToDictionary(
                 q => q.Key,
@@ -60,7 +60,8 @@ public sealed class DecisionModel(HttpClient client, AiSettings settings, Func<C
             && exception is HttpRequestException or IOException or OperationCanceledException
                 or JsonException or KeyNotFoundException or InvalidOperationException)
         {
-            throw new AiException($"{Service}: {exception.Message}", exception);
+            // A parser may quote what it could not read, so its message stays out.
+            throw new AiException($"{Service}: no usable answer ({exception.GetType().Name})", exception);
         }
     }
 }

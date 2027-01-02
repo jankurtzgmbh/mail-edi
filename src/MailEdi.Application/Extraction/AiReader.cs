@@ -7,7 +7,7 @@ using MailEdi.Domain;
 namespace MailEdi.Application.Extraction;
 
 /// <summary>
-/// Reads a freely written mail with a model that only chooses lines. Which numbers can be articles and quantities is
+/// Reads a freely written mail with a text model that only chooses lines. Which numbers can be articles and quantities is
 /// found here, and every value is taken from the mail itself. What the model cannot tell for sure holds the order.
 /// </summary>
 public static class AiReader
@@ -69,14 +69,13 @@ public static class AiReader
     }
 
     /// <summary>
-    /// Fills <paramref name="values"/> and returns the positions. Only answers of at least
-    /// <paramref name="minProbability"/> count.
+    /// Fills <paramref name="values"/> and returns the positions. An answer the model says it is not sure of has no
+    /// probability and holds the order.
     /// </summary>
     public static IReadOnlyList<OrderLine> Read(
         string text,
         string itemPattern,
         IReadOnlyDictionary<string, AiAnswer> answers,
-        double minProbability,
         Dictionary<string, ReadValue> values,
         List<Issue> issues)
     {
@@ -89,7 +88,7 @@ public static class AiReader
         // The index of the chosen line; an unsure or impossible answer holds the order.
         int? Chosen(string key, string subject)
         {
-            if (!answers.TryGetValue(key, out var answer) || !(answer.Probability >= minProbability))
+            if (!answers.TryGetValue(key, out var answer) || !(answer.Probability > 0))
             {
                 issues.Add(new(IssueCode.AiUnsure, subject));
                 return null;

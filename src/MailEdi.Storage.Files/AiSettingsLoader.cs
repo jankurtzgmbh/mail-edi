@@ -33,7 +33,8 @@ public static class AiSettingsLoader
             !Uri.TryCreate(settings.Endpoint, UriKind.Absolute, out var endpoint) || endpoint.Scheme != Uri.UriSchemeHttps
                 || !endpoint.IsDefaultPort || !Hosts.Any(h => endpoint.Host.EndsWith(h, StringComparison.OrdinalIgnoreCase))
                 ? "endpoint is not the https address of an Azure AI resource"
-            : string.IsNullOrWhiteSpace(settings.Deployment) ? "empty deployment"
+            : string.IsNullOrWhiteSpace(settings.Reader) ? "empty reader deployment"
+            : string.IsNullOrWhiteSpace(settings.Checker) ? "empty checker deployment"
             : settings.MinProbability is not (> 0.5 and <= 1) ? "minProbability needs a value above 0.5 and up to 1"
             : null;
         return problem is null ? settings : throw new ConfigurationException($"{path}: {problem}");
