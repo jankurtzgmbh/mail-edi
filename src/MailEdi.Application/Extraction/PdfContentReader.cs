@@ -14,6 +14,9 @@ public static class PdfContentReader
     private static readonly Regex TelephoneLine = new(
         @"^\+?[\d ()/-]{7,}$", RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
 
+    private static readonly Regex MailAddressLine = new(
+        @"^[^\s@,;]+@[^\s@,;]+\.[^\s@,;.]+$", RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
+
     public static IReadOnlyList<OrderLine> Read(
         string fileName,
         IReadOnlyList<PdfLine> pdf,
@@ -25,10 +28,10 @@ public static class PdfContentReader
         ArgumentNullException.ThrowIfNull(pdf);
         ArgumentNullException.ThrowIfNull(source);
         ReadLabels(fileName, pdf, source, values, issues);
-        if (source.AddressBlock is { } address)
-        {
-            ReadAddressBlock(fileName, pdf, address, values, issues);
-        }
+        // A telephone number may hold as many digits as an item number: a line taken as a contact is no position.
+        var contacts = source.AddressBlock is { } address
+            ? ReadAddressBlock(fileName, pdf, address, values, issues)
+            : [];
 
         if (source.Shops is { } shops)
         {
@@ -39,7 +42,7 @@ public static class PdfContentReader
         {
             return MailTextItemReader.ReadLines(
                 fileName,
-                pdf.Select(l => (string.Join(' ', Texts(l)), l.Number)),
+                pdf.Where(l => !contacts.Contains(l.Number)).Select(l => (string.Join(' ', Texts(l)), l.Number)),
                 source,
                 itemPattern ?? throw new InvalidOperationException("pdfLine needs an item number pattern."),
                 [.. source.Labels?.Values ?? []],
@@ -127,7 +130,7 @@ public static class PdfContentReader
 
     // The lines below the anchor that start where it starts and follow each other without a gap. The name may take several
     // lines; any other shape is not guessed at.
-    private static void ReadAddressBlock(
+    private static IReadOnlyCollection<int> ReadAddressBlock(
         string fileName,
         IReadOnlyList<PdfLine> pdf,
         AddressBlock address,
@@ -142,6 +145,59 @@ public static class PdfContentReader
             .ToList();
         var block = anchors.Count == 1 ? Block(pdf, anchors[0].Line, anchors[0].Segment) : [];
         AddressLines.Take(block, address, fileName, values, issues);
+        return address.ContactsUntil is { } until && block.Count > 0
+            ? ReadContacts(fileName, pdf, anchors[0].Segment, block[^1].Line, until, values, issues)
+            : [];
+    }
+
+    // Without the line that ends them, where the customer's text stops cannot be told, and none of it is taken.
+    private static IReadOnlyCollection<int> ReadContacts(
+        string fileName,
+        IReadOnlyList<PdfLine> pdf,
+        PdfSegment start,
+        int address,
+        string until,
+        Dictionary<string, ReadValue> values,
+        List<Issue> issues)
+    {
+        var below = pdf
+            .Where(l => l.Page == 1 && l.Number > address)
+            .Select(l => (
+                Text: string.Join(' ', l.Segments.Where(s => s.Left >= start.Left - LeftAlignTolerance).Select(s => s.Text)).Trim(),
+                l.Number))
+            .Where(l => l.Text.Length > 0)
+            .ToList();
+        var end = below.FindIndex(l => l.Text.StartsWith(until, StringComparison.OrdinalIgnoreCase));
+        if (end < 0)
+        {
+            issues.Add(new(IssueCode.RemarkUnclear, until));
+            return [];
+        }
+
+        var mails = new List<ReadValue>();
+        var phones = new List<ReadValue>();
+        var remarks = new List<string>();
+        foreach (var (text, number) in below.Take(end))
+        {
+            var found = MailAddressLine.IsMatch(text) ? mails : TelephoneLine.IsMatch(text) ? phones : null;
+            if (found is null)
+            {
+                remarks.Add(text);
+            }
+            else
+            {
+                found.Add(new(text, fileName, number));
+            }
+        }
+
+        FieldValues.Merge(OrderFields.Mail, mails, values, issues);
+        FieldValues.Merge(OrderFields.Phone, phones, values, issues);
+        if (remarks.Count > 0)
+        {
+            issues.Add(new(IssueCode.Remark, string.Join(' ', remarks)));
+        }
+
+        return [.. mails.Concat(phones).Select(v => v.Line)];
     }
 
     // Text further right than the anchor reaches, such as dates beside the address, does not belong to the block.

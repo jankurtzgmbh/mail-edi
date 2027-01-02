@@ -48,6 +48,8 @@ public sealed class ConfigurationLoaderTests : IDisposable
     [InlineData("partners/MUSTER/profile.json", "\"fields\": {}", "\"fields\": {}, \"addressBlock\": { \"after\": \"\" }", "addressBlock needs")]
     [InlineData("partners/MUSTER/profile.json", "\"fields\": {}", "\"fields\": {}, \"itemNumberLabel\": \" \"", "empty item number label")]
     [InlineData("partners/MUSTER/profile.json", "\"fields\": {}", "\"fields\": {}, \"pdfLine\": \"{quantity} x {item}\"", "pdfLine needs")]
+    [InlineData("partners/MUSTER/profile.json", "\"fields\": {}", "\"fields\": {}, \"addressBlock\": { \"after\": \"x\", \"contactsUntil\": \" \" }", "contactsUntil is empty")]
+    [InlineData("partners/MUSTER/profile.json", "\"rules\": [", "\"mailTextAddressBlock\": { \"after\": \"x\", \"contactsUntil\": \"y\" }, \"rules\": [", "contactsUntil applies to a PDF")]
     [InlineData("partners/MUSTER/profile.json", "\"rules\": [", "\"mailTextAddressBlock\": { \"after\": \" \" }, \"rules\": [", "mailTextAddressBlock needs")]
     [InlineData("partners/MUSTER/profile.json", "\"fields\": {}", "\"fields\": {}, \"itemNumberMatch\": \"x\\\\d+\"", "with a group")]
     [InlineData("partners/MUSTER/profile.json", "\"rules\": [", "\"deliveryNumber\": \"90500\", \"rules\": [", "without a delivery address")]

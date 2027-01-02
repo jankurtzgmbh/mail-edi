@@ -143,6 +143,9 @@ public static class ConfigurationLoader
                 ? "one shop name with different order number suffixes"
             : profile.Items.AddressBlock is { } address && (string.IsNullOrWhiteSpace(address.After)
                 || !IsPattern(address.PostCodePattern)) ? "addressBlock needs the start of the line above and a valid postcode pattern"
+            : profile.Items.AddressBlock?.ContactsUntil is { } until && string.IsNullOrWhiteSpace(until)
+                ? "contactsUntil is empty"
+            : profile.MailTextAddressBlock?.ContactsUntil is not null ? "contactsUntil applies to a PDF attachment only"
             : profile.MailTextAddressBlock is { } mailAddress && (string.IsNullOrWhiteSpace(mailAddress.After)
                 || !IsPattern(mailAddress.PostCodePattern))
                 ? "mailTextAddressBlock needs the start of the line above and a valid postcode pattern"
@@ -187,6 +190,7 @@ public static class ConfigurationLoader
             .Concat((profile.Items.AddressBlock ?? profile.MailTextAddressBlock) is null
                 ? []
                 : new[] { OrderFields.Name, OrderFields.Street, OrderFields.PostCode, OrderFields.City, OrderFields.Country })
+            .Concat(profile.Items.AddressBlock?.ContactsUntil is null ? [] : new[] { OrderFields.Mail, OrderFields.Phone })
             .ToList();
         var misspelled = read.FirstOrDefault(name => !KnownFields.Contains(name, StringComparer.Ordinal)
             && KnownFields.Contains(name, StringComparer.OrdinalIgnoreCase));

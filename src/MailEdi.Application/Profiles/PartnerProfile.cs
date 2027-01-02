@@ -51,7 +51,8 @@ public sealed record PartnerProfile(
             or OrderFields.City or OrderFields.Country or OrderFields.Phone or OrderFields.Mail or OrderFields.CommissionName)
         || MailTextLabels.ContainsKey(field) || Items.Fields.ContainsKey(field) || Items.Labels?.ContainsKey(field) == true
         || ((Items.AddressBlock ?? MailTextAddressBlock) is not null && field is OrderFields.Name or OrderFields.Street or OrderFields.PostCode
-            or OrderFields.City or OrderFields.Country);
+            or OrderFields.City or OrderFields.Country)
+        || (Items.AddressBlock?.ContactsUntil is not null && field is OrderFields.Mail or OrderFields.Phone);
 
     public bool Matches(string sender) => Senders.Contains(sender, StringComparer.OrdinalIgnoreCase);
 }
