@@ -41,6 +41,7 @@ internal sealed class MainForm : Form
         // Controls are laid out in logical pixels; the form scales them to the screen when the layout is resumed.
         SuspendLayout();
         Text = DesktopTexts.Get("Window_Title");
+        Icon = AppIcon.Value;
         AutoScaleMode = AutoScaleMode.Dpi;
         AutoScaleDimensions = new(96, 96);
         ClientSize = new(1264, 720);
