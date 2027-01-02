@@ -32,6 +32,25 @@ jobs:
       - name: Setup file
         shell: pwsh
         run: ./tools/build-setup.ps1
+      - name: Portable app
+        shell: pwsh
+        run: ./tools/build-app.ps1
+      # The single file must start on its own, with the configuration folder that lies beside it.
+      - name: Portable app starts
+        shell: pwsh
+        run: |
+          Copy-Item -Recurse samples/config artifacts/app/config
+          $app = Start-Process artifacts/app/MailEDI.exe -ArgumentList (Resolve-Path 'samples/mails/direct-order.eml') -PassThru
+          Start-Sleep -Seconds 20
+          if ($app.HasExited) { throw "The app ended with exit code $($app.ExitCode)." }
+          Stop-Process -Id $app.Id
+          Remove-Item -Recurse -Force artifacts/app/config
+      - name: Upload portable app
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: MailEDI-App
+          path: artifacts/app
+          if-no-files-found: error
       # The tests cannot show that Windows installs and runs the service. The sample mailbox is invented, so signing
       # in fails - but only after the service account has signed the request with the key of the new certificate.
       - name: Setup installs, starts, updates and removes the service

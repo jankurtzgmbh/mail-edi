@@ -113,7 +113,7 @@ internal sealed class MainForm : Form
 
     public async Task StartAsync(string? configurationFolder, string? mailPath)
     {
-        var folder = configurationFolder ?? _settings.ConfigurationFolder;
+        var folder = ConfigurationFolder.AtStart(configurationFolder, AppContext.BaseDirectory, _settings.ConfigurationFolder);
         if (folder is not null)
         {
             await LoadConfigurationAsync(folder);
