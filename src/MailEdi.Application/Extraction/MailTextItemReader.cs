@@ -47,9 +47,7 @@ public static class MailTextItemReader
         ArgumentNullException.ThrowIfNull(issues);
 
         // The template says nothing about a table in an attachment, so one must not be passed over.
-        issues.AddRange(mail.Attachments
-            .Where(a => !IsHarmless(a.FileName) && !IsIgnored(a.FileName, source))
-            .Select(a => new Issue(IssueCode.AttachmentNotRead, a.FileName)));
+        issues.AddRange(Unread(mail, source));
 
         var texts = mail.TextBody.ReplaceLineEndings("\n").Split('\n');
         if (source.MailTextBlock is { } block)
@@ -66,6 +64,11 @@ public static class MailTextItemReader
             null,
             issues);
     }
+
+    /// <summary>The attachments of a mail with positions in its text that may hold positions themselves.</summary>
+    internal static IEnumerable<Issue> Unread(InboundMail mail, ItemSource source) => mail.Attachments
+        .Where(a => !IsHarmless(a.FileName) && !IsIgnored(a.FileName, source))
+        .Select(a => new Issue(IssueCode.AttachmentNotRead, a.FileName));
 
     /// <summary>
     /// The order lines among the given lines, by the template of the profile for a line of the mail text or of a PDF.

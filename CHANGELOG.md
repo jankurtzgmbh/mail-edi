@@ -6,6 +6,7 @@ All notable changes to this project are listed here. Versions follow [Semantic V
 
 ### Added
 
+- Order mails written freely by hand can be read with a decision model in Azure (`items.byAi` and `ai.json`, see `docs/ai-mail-reading.md`). It is off without `ai.json`.
 - MailEDI has its own logo as the icon of the programs and of their windows.
 - The administration app has a window "Über MailEDI" with the version and the developer logo.
 

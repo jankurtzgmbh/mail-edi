@@ -66,5 +66,8 @@
   <data name="Issue_ContactMissing" xml:space="preserve"><value>Kontaktdaten fehlen: {0}</value></data>
   <data name="Issue_AttachmentWithoutText" xml:space="preserve"><value>Anhang ohne lesbaren Text, vielleicht ein Scan: {0}</value></data>
   <data name="Issue_AttachmentIgnored" xml:space="preserve"><value>Dieser Anhang hat keine Positionstabelle und wurde nicht ausgewertet: {0}</value></data>
+  <data name="Issue_AiRead" xml:space="preserve"><value>Von der KI gelesen, bitte prüfen</value></data>
+  <data name="Issue_AiNotRead" xml:space="preserve"><value>Die KI hat diese E-Mail nicht ausgewertet</value></data>
+  <data name="Issue_AiUnsure" xml:space="preserve"><value>Die KI ist sich nicht sicher: {0}</value></data>
   <data name="Issue_ScanPage" xml:space="preserve"><value>Seite ist nur ein Bild, vielleicht ein Scan, und wurde nicht gelesen (Datei, Seite): {0}</value></data>
 </root>

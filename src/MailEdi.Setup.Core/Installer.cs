@@ -201,6 +201,7 @@ public sealed class Installer(IMachine machine, InstallPaths paths)
             }
 
             var mailbox = await MailboxSettingsLoader.LoadAsync(configuration, cancellationToken);
+            _ = await AiSettingsLoader.LoadAsync(configuration, cancellationToken);
             var installed = Path.Combine(paths.Configuration, "mailbox.json");
             if (!File.Exists(installed))
             {
@@ -245,6 +246,18 @@ public sealed class Installer(IMachine machine, InstallPaths paths)
     private static void Replace(string source, string target, bool withProfiles)
     {
         File.Copy(Path.Combine(source, "mailbox.json"), Path.Combine(target, "mailbox.json"), overwrite: true);
+
+        // Without ai.json no mail goes to a model, so a file that is gone in the source must not stay.
+        var model = Path.Combine(source, "ai.json");
+        if (File.Exists(model))
+        {
+            File.Copy(model, Path.Combine(target, "ai.json"), overwrite: true);
+        }
+        else
+        {
+            File.Delete(Path.Combine(target, "ai.json"));
+        }
+
         if (!withProfiles)
         {
             return;

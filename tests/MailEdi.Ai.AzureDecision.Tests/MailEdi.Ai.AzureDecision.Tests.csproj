@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\MailEdi.Ai.AzureDecision\MailEdi.Ai.AzureDecision.csproj" />
+    <ProjectReference Include="..\..\src\MailEdi.Application\MailEdi.Application.csproj" />
+  </ItemGroup>
+</Project>

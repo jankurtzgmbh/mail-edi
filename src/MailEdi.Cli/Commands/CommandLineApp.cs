@@ -43,8 +43,9 @@ public static class CommandLineApp
             var configuration = await ConfigurationLoader.LoadAsync(result.GetValue(config)!, token);
             ReportBroken(configuration, error);
             var message = new MimeMailParser().Parse(await File.ReadAllBytesAsync(result.GetValue(mail)!, token));
+            using var ai = await AiConnection.OpenAsync(result.GetValue(config)!, token);
             var processor = Processor(
-                configuration, result.GetValue(archive)!, result.GetValue(import)!, result.GetValue(trial)!);
+                configuration, result.GetValue(archive)!, result.GetValue(import)!, result.GetValue(trial)!, ai);
             var processed = await processor.ProcessAsync(message, configuration, token);
 
             Report(processed, output);
@@ -58,8 +59,9 @@ public static class CommandLineApp
             var configuration = await ConfigurationLoader.LoadAsync(folder, token);
             ReportBroken(configuration, error);
             var settings = await MailboxSettingsLoader.LoadAsync(folder, token);
+            using var ai = await AiConnection.OpenAsync(folder, token);
             var processor = Processor(
-                configuration, result.GetValue(archive)!, result.GetValue(import)!, result.GetValue(trial)!);
+                configuration, result.GetValue(archive)!, result.GetValue(import)!, result.GetValue(trial)!, ai);
             using var runLock = RunLock.TryAcquire(result.GetValue(archive)!);
             if (runLock is null)
             {
@@ -96,12 +98,15 @@ public static class CommandLineApp
         return await root.Parse(args).InvokeAsync(new InvocationConfiguration { Output = output, Error = error });
     }
 
-    private static MailProcessor Processor(Configuration configuration, string archive, string import, string trial) =>
+    private static MailProcessor Processor(
+        Configuration configuration, string archive, string import, string trial, AiConnection? ai) =>
         new(
             new DocumentReader(),
             new SalesOrderXmlExporter(configuration.ErpFormat, SharedTexts.Issue),
             new FolderCaseArchive(archive, TimeProvider.System),
-            new FolderOrderDestination(import, trial));
+            new FolderOrderDestination(import, trial),
+            ai?.Model,
+            ai?.MinProbability ?? 1);
 
     private static void Report(ProcessingResult processed, TextWriter output)
     {
@@ -153,7 +158,7 @@ public static class CommandLineApp
         {
             return await action();
         }
-        catch (Exception exception) when (exception is ConfigurationException or MailboxException or FormatException or IOException or UnauthorizedAccessException)
+        catch (Exception exception) when (exception is ConfigurationException or MailboxException or AiException or FormatException or IOException or UnauthorizedAccessException)
         {
             error.WriteLine(exception.Message);
             return ExitCodes.NeedsAttention;

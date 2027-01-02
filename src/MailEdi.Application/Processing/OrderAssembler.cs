@@ -31,7 +31,8 @@ public static class OrderAssembler
         InboundMail mail,
         PartnerProfile profile,
         Configuration configuration,
-        IDocumentReader documents)
+        IDocumentReader documents,
+        AiAnswers? ai = null)
     {
         ArgumentNullException.ThrowIfNull(mail);
         ArgumentNullException.ThrowIfNull(profile);
@@ -45,7 +46,9 @@ public static class OrderAssembler
             MailTextReader.ReadAddressBlock(mail.TextBody, address, [.. profile.MailTextLabels.Values], values, issues);
         }
 
-        var lines = !profile.Items.InMailText
+        var lines = profile.Items.ByAi
+            ? ReadByAi(mail, profile, configuration, ai, values, issues)
+            : !profile.Items.InMailText
             ? AttachmentReader.Read(
                 mail.Attachments,
                 profile.Items,
@@ -129,6 +132,26 @@ public static class OrderAssembler
                 new(Value(OrderFields.Phone), Value(OrderFields.Mail), Value(OrderFields.Mobile)),
                 profile.InvoicingPartyGln, shippingMethod, ShopSuffix(profile, issues));
         return (order, new(values, lines, issues) { Assignment = result.Assignment, CountryCode = country });
+    }
+
+    // Attachments are not sent to the model, so one that may hold positions holds the order.
+    private static IReadOnlyList<OrderLine> ReadByAi(
+        InboundMail mail,
+        PartnerProfile profile,
+        Configuration configuration,
+        AiAnswers? ai,
+        Dictionary<string, ReadValue> values,
+        List<Issue> issues)
+    {
+        issues.AddRange(MailTextItemReader.Unread(mail, profile.Items));
+        if (ai is null)
+        {
+            issues.Add(new(IssueCode.AiNotRead));
+            return [];
+        }
+
+        return AiReader.Read(
+            mail.TextBody, configuration.ItemPattern(profile.Items.Identifier), ai.Answers, ai.MinProbability, values, issues);
     }
 
     private static void NoteCommission(Dictionary<string, ReadValue> values, List<Issue> issues)

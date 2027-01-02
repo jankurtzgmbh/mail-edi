@@ -10,7 +10,9 @@ public sealed class MailProcessor(
     IDocumentReader documents,
     IOrderExporter exporter,
     ICaseArchive archive,
-    IOrderDestination destination)
+    IOrderDestination destination,
+    IMailAi? ai = null,
+    double minProbability = 1)
 {
     public const string FilePrefix = "MAILEDI_";
 
@@ -22,7 +24,12 @@ public sealed class MailProcessor(
         ArgumentNullException.ThrowIfNull(mail);
         ArgumentNullException.ThrowIfNull(configuration);
 
-        var assessment = MailAssessment.Assess(mail, configuration, documents);
+        // A failure of the model ends here, before anything is stored: the mail is taken up again by the next run.
+        var questions = ai is null ? [] : MailAssessment.Questions(mail, configuration);
+        var answers = questions.Count == 0
+            ? null
+            : new AiAnswers(await ai!.ChooseAsync(mail.TextBody, questions, cancellationToken), minProbability);
+        var assessment = MailAssessment.Assess(mail, configuration, documents, ai: answers);
         var record = assessment.ToRecord(mail);
         if (assessment.Order is not { } order)
         {

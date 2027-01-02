@@ -24,6 +24,8 @@ namespace MailEdi.Application.Profiles;
 /// must match, whose first group is the item number, for example to drop a prefix of the partner.
 /// <paramref name="Shops"/> applies to PDF only: it maps a whole line below the table that names the partner's shop
 /// to that shop. Such a line also ends the table.
+/// <paramref name="ByAi"/> is for mails written freely by hand: a decision model chooses among the lines of the mail
+/// text. Labels, templates and columns are then left out.
 /// </summary>
 public sealed record ItemSource(
     string FileNamePattern = "",
@@ -42,10 +44,11 @@ public sealed record ItemSource(
     IReadOnlyDictionary<string, Shop>? Shops = null,
     string? ItemNumberMatch = null,
     string? PositionColumn = null,
-    string? PdfLine = null)
+    string? PdfLine = null,
+    bool ByAi = false)
 {
     /// <summary>Whether the order lines stand in the mail text.</summary>
-    public bool InMailText => MailTextLine is not null || MailTextBlock is not null;
+    public bool InMailText => MailTextLine is not null || MailTextBlock is not null || ByAi;
 
     public IReadOnlyDictionary<string, string> Fields { get; init; } = Fields ?? new Dictionary<string, string>();
 }

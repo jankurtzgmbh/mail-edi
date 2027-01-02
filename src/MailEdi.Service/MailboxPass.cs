@@ -61,11 +61,14 @@ public sealed partial class MailboxPass(
         var settings = await MailboxSettingsLoader.LoadAsync(configFolder, stop);
 
         using var destination = Destination.Open(service);
+        using var ai = await AiConnection.OpenAsync(configFolder, stop);
         var processor = new MailProcessor(
             new DocumentReader(),
             new SalesOrderXmlExporter(configuration.ErpFormat, SharedTexts.Issue),
             new FolderCaseArchive(service.Archive, time),
-            destination.Orders);
+            destination.Orders,
+            ai?.Model,
+            ai?.MinProbability ?? 1);
         using var runLock = RunLock.TryAcquire(service.Archive);
         if (runLock is null)
         {

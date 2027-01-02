@@ -17,6 +17,7 @@ public sealed class LayerRulesTests
     {
         { Domain, [] },
         { Application, ["MailEdi.Domain"] },
+        { MailEdi.Ai.AzureDecision.AssemblyReference.Assembly, Inner },
         { MailEdi.Mail.Graph.AssemblyReference.Assembly, Inner },
         { MailEdi.Mail.Mime.AssemblyReference.Assembly, Inner },
         { MailEdi.Documents.AssemblyReference.Assembly, Inner },
