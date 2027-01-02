@@ -4,6 +4,8 @@ All notable changes to this project are listed here. Versions follow [Semantic V
 
 ## [Unreleased]
 
+## [0.3.0] - 2027-01-02
+
 ### Added
 
 - A mail with several orders, one file each, is split into one order per file for partners set up with `items.oneOrderPerFile`. The administration app lets you choose which of the orders to look at.
