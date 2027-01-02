@@ -10,6 +10,7 @@
   </PropertyGroup>
   <ItemGroup>
     <EmbeddedResource Include="..\..\assets\jk.ico" LogicalName="jk.ico" />
+    <EmbeddedResource Include="..\..\assets\jk-logo.png" LogicalName="jk-logo.png" />
   </ItemGroup>
   <ItemGroup>
     <None Include="..\..\LICENSE" CopyToOutputDirectory="PreserveNewest" Link="licenses\LICENSE.txt" />
