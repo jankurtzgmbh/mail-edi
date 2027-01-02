@@ -11,7 +11,8 @@ namespace MailEdi.Application.Tests;
 
 public sealed class AiReaderTests
 {
-    private const string Mail = """
+    // With line feeds, so that the replacements below fit however the file was checked out.
+    private static readonly string Mail = """
         Hallo Frau Muster,
 
         bitte liefern Sie:
@@ -28,7 +29,7 @@ public sealed class AiReaderTests
 
         Gruß
         Max Muster
-        """;
+        """.ReplaceLineEndings("\n");
 
     private static readonly PartnerProfile Profile = new(
         "P", 1, ProfileStage.Active, ["a@example.com"], "10001", new Dictionary<string, string>(),
