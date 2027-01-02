@@ -1,6 +1,6 @@
 name: Release
 
-# Builds the setup file, signs what is ours with Artifact Signing (Authenticode) and creates the GitHub release for a
+# Builds the setup file and the portable administration app, signs what is ours with Artifact Signing (Authenticode) and creates the GitHub release for a
 # version tag (docs/release.md). The version comes from the tag. Nothing is built before CI, CodeQL and the Real-data
 # check have succeeded for exactly that commit. The signing jobs wait in the "signing" environment for approval; their
 # Azure sign-in uses OpenID Connect, so no secret is stored in the repository. Code from packages is only built in jobs
@@ -182,10 +182,15 @@ jobs:
       - name: Pack the signed service into the setup
         shell: pwsh
         run: ./tools/build-setup.ps1 -Stage Setup -Version ${{ needs.build-service.outputs.version }}
+      - name: Publish the administration app
+        shell: pwsh
+        run: ./tools/build-app.ps1 -Version ${{ needs.build-service.outputs.version }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: setup-unsigned
-          path: artifacts/setup/MailEdi.Setup.exe
+          path: |
+            artifacts/setup/MailEdi.Setup.exe
+            artifacts/app
           if-no-files-found: error
 
   sign-setup:
@@ -218,7 +223,8 @@ jobs:
           signing-account-name: ${{ vars.SIGNING_ACCOUNT_NAME }}
           certificate-profile-name: zoll-ausfuhr-public
           files-folder: ${{ github.workspace }}\artifacts
-          files-folder-filter: MailEdi.Setup.exe
+          files-folder-filter: MailEdi.Setup.exe,MailEDI.exe
+          files-folder-recurse: true
           file-digest: SHA256
           timestamp-rfc3161: http://timestamp.acs.microsoft.com
           timestamp-digest: SHA256
@@ -226,8 +232,8 @@ jobs:
       - name: Verify signatures
         shell: pwsh
         run: |
-          $files = Get-ChildItem artifacts -Recurse -Include 'MailEdi.Setup.exe'
-          foreach ($program in 'MailEdi.Setup.exe') {
+          $files = Get-ChildItem artifacts -Recurse -Include 'MailEdi.Setup.exe', 'MailEDI.exe'
+          foreach ($program in 'MailEdi.Setup.exe', 'MailEDI.exe') {
             if ($files.Name -notcontains $program) { throw "$program is missing." }
           }
           $problems = @()
@@ -267,8 +273,12 @@ jobs:
       - name: Name the file after the version and write the checksum
         run: |
           cd dist
-          mv MailEdi.Setup.exe "MailEDI-Setup-${VERSION}.exe"
-          sha256sum "MailEDI-Setup-${VERSION}.exe" > "MailEDI-Setup-${VERSION}.exe.sha256"
+          mv setup/MailEdi.Setup.exe "MailEDI-Setup-${VERSION}.exe"
+          (cd app && zip -qr "../MailEDI-App-${VERSION}.zip" .)
+          rm -r setup app
+          for file in "MailEDI-Setup-${VERSION}.exe" "MailEDI-App-${VERSION}.zip"; do
+            sha256sum "$file" > "$file.sha256"
+          done
       - name: Create the release
         run: |
           if [[ "$VERSION" == *-* ]]; then flags=(--prerelease --latest=false); else flags=(--latest); fi

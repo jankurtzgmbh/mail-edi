@@ -30,6 +30,10 @@ dotnet run --project src/MailEdi.Cli -- mailbox check --config <folder>
 dotnet run --project src/MailEdi.Cli -- mail fetch --config <folder> --archive out/archive --import out/import --trial out/trial
 ```
 
+## Portable administration app
+
+Each [release](../../releases) carries `MailEDI-App-<version>.zip`. Unpack it into any folder, also on a network share, and start `MailEDI.exe`; nothing is installed. With a folder `config` (`global.json`, `partners`) beside the program, the app opens it at every start. Give write access to the program folder only to those who maintain it.
+
 ## Development and review
 
 AI tools are used in the development of this project. Every domain decision, such as field mappings, assignment rules and codes, is reviewed and approved by a responsible person of the company before it is merged.

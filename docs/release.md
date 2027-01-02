@@ -7,8 +7,8 @@ The project uses [Semantic Versioning](https://semver.org/). While the major num
 1. Move `[Unreleased]` in `CHANGELOG.md` to the new version (by pull request).
 2. Create the tag on a commit of `main` and push it: `git tag v0.1.0 && git push origin v0.1.0`.
 3. The workflow `Release` first requires that `CI`, `CodeQL` and `Real-data check` have succeeded for exactly that commit.
-4. It builds the service, signs it, packs it into the setup file and signs that. Each of the two signing jobs waits for approval in the environment `signing`.
-5. It creates the release with `MailEDI-Setup-<version>.exe` and its SHA-256 file.
+4. It builds the service, signs it, packs it into the setup file, publishes the administration app and signs both. Each of the two signing jobs waits for approval in the environment `signing`.
+5. It creates the release with `MailEDI-Setup-<version>.exe` (the service) and `MailEDI-App-<version>.zip` (the administration app), each with its SHA-256 file.
 
 A wrong release is corrected by a new version; a tag is never moved. A run of the workflow by hand signs too, but creates no release; the signed file is the artifact `setup-signed` of the run.
 
