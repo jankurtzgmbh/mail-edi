@@ -6,10 +6,10 @@
     <UseWindowsForms>true</UseWindowsForms>
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
     <ApplicationDefaultFont>Segoe UI, 9pt</ApplicationDefaultFont>
-    <ApplicationIcon>..\..\assets\jk.ico</ApplicationIcon>
+    <ApplicationIcon>..\..\assets\mailedi.ico</ApplicationIcon>
   </PropertyGroup>
   <ItemGroup>
-    <EmbeddedResource Include="..\..\assets\jk.ico" LogicalName="jk.ico" />
+    <EmbeddedResource Include="..\..\assets\mailedi.ico" LogicalName="app.ico" />
     <EmbeddedResource Include="..\..\assets\jk-logo.png" LogicalName="jk-logo.png" />
   </ItemGroup>
   <ItemGroup>

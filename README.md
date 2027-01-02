@@ -1,3 +1,5 @@
+<img src="assets/mailedi.svg" alt="MailEDI" width="96">
+
 # MailEDI
 
 Turns purchase orders that arrive by e-mail into import files for an ERP system.

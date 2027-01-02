@@ -6,7 +6,7 @@ All notable changes to this project are listed here. Versions follow [Semantic V
 
 ### Added
 
-- The developer logo as the icon of the programs and of their windows.
+- MailEDI has its own logo as the icon of the programs and of their windows.
 - The administration app has a window "Über MailEDI" with the version and the developer logo.
 
 ## [0.2.0] - 2027-01-02
