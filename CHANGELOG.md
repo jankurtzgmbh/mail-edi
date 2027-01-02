@@ -4,6 +4,8 @@ All notable changes to this project are listed here. Versions follow [Semantic V
 
 ## [Unreleased]
 
+## [0.3.0] - 2027-01-02
+
 ### Added
 
 - Order mails written freely by hand can be read with AI models in Azure, a text model that reads and a decision model that checks (`items.byAi` and `ai.json`, see `docs/ai-mail-reading.md`). It is off without `ai.json`.
