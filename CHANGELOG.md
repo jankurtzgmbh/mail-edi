@@ -4,6 +4,8 @@ All notable changes to this project are listed here. Versions follow [Semantic V
 
 ## [Unreleased]
 
+## [0.3.0] - 2027-01-02
+
 ### Added
 
 - A partner profile can read telephone number, mail address and remarks that stand below the delivery address of a PDF (`items.addressBlock.contactsUntil`).
