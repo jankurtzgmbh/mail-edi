@@ -14,6 +14,8 @@ internal sealed class MainForm : Form
 {
     private readonly DesktopSettings _settings;
     private readonly ComboBox _profiles = new() { DropDownStyle = ComboBoxStyle.DropDownList, Width = 260 };
+    private readonly ComboBox _orders = new() { DropDownStyle = ComboBoxStyle.DropDownList, Width = 260, Visible = false };
+    private readonly Label _orderLabel = new() { Text = DesktopTexts.Get("Label_Order"), AutoSize = true, Margin = new(12, 8, 0, 0), Visible = false };
     private readonly Button _open = Command("Command_OpenMail");
     private readonly Button _recheck = Command("Command_Recheck");
     private readonly Button _preview = Command("Command_ImportFile");
@@ -64,10 +66,12 @@ internal sealed class MainForm : Form
         var toolbar = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, Padding = new(6, 4, 6, 4), WrapContents = false };
         _profiles.AccessibleName = DesktopTexts.Get("Label_Profile");
         _profiles.Margin = new(3, 4, 3, 3);
+        _orders.AccessibleName = DesktopTexts.Get("Label_Order");
+        _orders.Margin = new(3, 4, 3, 3);
         toolbar.Controls.AddRange([
             _open,
             new Label { Text = DesktopTexts.Get("Label_Profile"), AutoSize = true, Margin = new(12, 8, 0, 0) },
-            _profiles, _recheck, _preview, _partner]);
+            _profiles, _orderLabel, _orders, _recheck, _preview, _partner]);
 
         var original = new Panel { Dock = DockStyle.Fill };
         original.Controls.Add(_tabs);
@@ -97,6 +101,7 @@ internal sealed class MainForm : Form
         _preview.Click += (_, _) => ShowPreview();
         _partner.Click += async (_, _) => await NewPartnerAsync();
         _profiles.SelectedIndexChanged += (_, _) => Check();
+        _orders.SelectedIndexChanged += (_, _) => Check(_orders.SelectedIndex);
         _tabs.SelectedIndexChanged += (_, _) => ShowSource(null);
         _source.PlaceClicked += (_, place) => SelectRow(place);
         _pdf.PlaceClicked += (_, place) => SelectRow(place);
@@ -194,7 +199,7 @@ internal sealed class MainForm : Form
         }
     }
 
-    private void Check()
+    private void Check(int order = 0)
     {
         if (_filling)
         {
@@ -210,7 +215,7 @@ internal sealed class MainForm : Form
         try
         {
             var check = new OrderCheck(_configuration, new DocumentReader(), new SalesOrderXmlExporter(_configuration.ErpFormat, SharedTexts.Issue));
-            Fill(check.Check(_mail, (_profiles.SelectedItem as ProfileChoice)?.Profile));
+            Fill(check.Check(_mail, (_profiles.SelectedItem as ProfileChoice)?.Profile, order));
         }
 #pragma warning disable CA1031 // The window reports every unexpected error instead of closing.
         catch (Exception exception)
@@ -225,6 +230,10 @@ internal sealed class MainForm : Form
     {
         _view = view;
         _filling = true;
+        _orders.Items.Clear();
+        _orders.Items.AddRange([.. view?.Orders.Select((file, i) => DesktopTexts.Format("Order_Of", i + 1, view.Orders.Count, file)) ?? []]);
+        _orders.SelectedIndex = _orders.Items.Count == 0 ? -1 : view!.Order;
+        _orders.Visible = _orderLabel.Visible = _orders.Items.Count > 0;
         _header.Text = view is null ? "" : DesktopTexts.Format("Mail_Header", view.Sender, view.Subject).ReplaceLineEndings();
         _header.UseMnemonic = false;
         // The one source view moves to the selected page; it must not be disposed with a page that goes away.

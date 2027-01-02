@@ -50,4 +50,6 @@ public enum IssueCode
     AiNotRead,
     AiUnsure,
     AiDoubt,
+    OtherOrderHeld,
+    OrdersNotSeparable,
 }

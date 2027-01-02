@@ -99,6 +99,7 @@ public static class ConfigurationLoader
             : profile.Items.ItemNumberColumn.Length > 0
                 && string.Equals(profile.Items.ItemNumberColumn, profile.Items.QuantityColumn, StringComparison.OrdinalIgnoreCase)
                 ? "item and quantity need two different columns"
+            : profile.Items.OneOrderPerFile && profile.Items.InMailText ? "oneOrderPerFile applies to attachments only"
             : profile.Items.PdfLine is { } pdfLine && (!MailTextItemReader.IsTemplate(pdfLine) || profile.Items.InMailText
                 || profile.Items.ItemNumberColumn.Length > 0 || profile.Items.QuantityColumn.Length > 0 || profile.Items.Fields.Count > 0
                 || profile.Items.EndOfTable is not null || profile.Items.ItemNumberLabel is not null || profile.Items.Shops is not null)

@@ -1,3 +1,4 @@
+using System.IO.Enumeration;
 using System.Security.Cryptography;
 using MailEdi.Application.Extraction;
 using MailEdi.Application.Mails;
@@ -17,6 +18,58 @@ public sealed record MailAssessment(
     Order? Order,
     Extraction.Extraction Read)
 {
+    /// <summary>The file this order was read from, if the mail holds several orders.</summary>
+    public Attachment? File { get; init; }
+
+    /// <summary>
+    /// The orders of a mail: one, unless the profile reads every fitting file as an order of its own and the mail
+    /// carries several. Each file then needs its own order number, otherwise the mail is held as a whole. So is every
+    /// order if one of them is held: a person never has to find out which orders of a mail are still missing.
+    /// </summary>
+    public static IReadOnlyList<MailAssessment> AssessAll(
+        InboundMail mail,
+        Configuration configuration,
+        IDocumentReader documents,
+        PartnerProfile? chosen = null,
+        AiAnswers? ai = null)
+    {
+        var whole = Assess(mail, configuration, documents, chosen, ai);
+
+        // A mail that was not read, such as a reply, has no assignment.
+        if (whole is not { Profile.Items.OneOrderPerFile: true, Read.Assignment: not null })
+        {
+            return [whole];
+        }
+
+        var profile = whole.Profile;
+        var files = mail.Attachments
+            .Where(a => FileSystemName.MatchesSimpleExpression(profile.Items.FileNamePattern, a.FileName))
+            .ToList();
+        if (files.Count < 2)
+        {
+            return [whole];
+        }
+
+        var others = mail.Attachments.Except(files).ToList();
+        var orders = files.Select(file =>
+        {
+            var (order, read) = OrderAssembler.Assemble(
+                mail with { Attachments = [file, .. others] }, profile, configuration, documents);
+            return new MailAssessment(profile, order is null ? CaseStatus.Review : CaseStatus.Delivering, order, read)
+            {
+                File = file,
+            };
+        }).ToList();
+        var numbers = orders.Select(o => OrderNumber(o.Read)).OfType<string>().Distinct(StringComparer.OrdinalIgnoreCase).Count();
+        if (numbers != orders.Count)
+        {
+            return [whole.Hold([new(IssueCode.OrdersNotSeparable)])];
+        }
+
+        return orders.All(o => o.Order is not null)
+            ? orders
+            : [.. orders.Select(o => o.Order is null ? o : o.Hold([new(IssueCode.OtherOrderHeld)]))];
+    }
     /// <summary>
     /// Without <paramref name="chosen"/> the profile is found by the sender, and a draft profile holds the mail, as
     /// in the service. With it the mail is read by that profile, also a draft, to try the profile out.
@@ -106,14 +159,18 @@ public sealed record MailAssessment(
             Profile?.Stage ?? ProfileStage.Draft,
             Status,
             mail.MessageId,
-            Read.Values.GetValueOrDefault(OrderFields.OrderNumber)?.Value
-                ?? Read.Issues.FirstOrDefault(i => i.Code == IssueCode.OrderNumberIncomplete)?.Subject,
+            OrderNumber(Read),
             Read.Assignment,
             Read.Values,
             Read.Lines,
             Read.Issues,
-            Convert.ToHexString(SHA256.HashData(mail.Original.Span)));
+            Convert.ToHexString(SHA256.HashData(mail.Original.Span)),
+            File is null ? null : Convert.ToHexString(SHA256.HashData(File.Content.Span)));
     }
+
+    private static string? OrderNumber(Extraction.Extraction read) =>
+        read.Values.GetValueOrDefault(OrderFields.OrderNumber)?.Value
+            ?? read.Issues.FirstOrDefault(i => i.Code == IssueCode.OrderNumberIncomplete)?.Subject;
 
     private static MailAssessment Unread(PartnerProfile? profile, CaseStatus status, Issue? issue = null) =>
         new(profile, status, null, new(new Dictionary<string, ReadValue>(), [], issue is null ? [] : [issue]));

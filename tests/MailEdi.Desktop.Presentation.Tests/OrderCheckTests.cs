@@ -56,6 +56,33 @@ public sealed class OrderCheckTests
     }
 
     [Fact]
+    public async Task EachOrderOfAMailWithSeveralCanBeShownWithItsOwnFile()
+    {
+        var (check, configuration) = await CreateAsync();
+        var muster = configuration.Profiles.Single(p => p.Id == "MUSTER");
+        var profile = muster with
+        {
+            Items = muster.Items with { OneOrderPerFile = true, Fields = new Dictionary<string, string> { ["OrderNumber"] = "Nummer" } },
+            MailTextLabels = new Dictionary<string, string>(),
+        };
+        var mail = Mail("") with
+        {
+            Attachments =
+            [
+                new("positionen1.csv", Encoding.UTF8.GetBytes("Artikelnummer;Menge;Nummer\nA-100;1;B-1\n")),
+                new("positionen2.csv", Encoding.UTF8.GetBytes("Artikelnummer;Menge;Nummer\nA-200;2;B-2\n")),
+            ],
+        };
+
+        var second = check.Check(mail, profile, order: 1);
+
+        second.Orders.ShouldBe(["positionen1.csv", "positionen2.csv"]);
+        second.Order.ShouldBe(1);
+        second.Items.ShouldHaveSingleItem().ItemNumber.ShouldBe("A-200");
+        second.Sources.Select(s => s.Title).ShouldNotContain("positionen1.csv");
+    }
+
+    [Fact]
     public async Task AReplyHasNoFieldsAndNoImportFile()
     {
         var view = await CheckAsync("query");

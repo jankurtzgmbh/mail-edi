@@ -25,12 +25,17 @@ public sealed class OrderCheck(Configuration configuration, IDocumentReader docu
         IssueCode.QuantityInvalid, IssueCode.QuantityTooLarge,
     ];
 
-    public OrderCheckView Check(InboundMail mail, PartnerProfile? chosen = null)
+    /// <summary><paramref name="order"/> picks one of the orders of a mail that holds several, counted from 0.</summary>
+    public OrderCheckView Check(InboundMail mail, PartnerProfile? chosen = null, int order = 0)
     {
         ArgumentNullException.ThrowIfNull(mail);
-        var assessment = MailAssessment.Assess(mail, configuration, documents, chosen);
+        var orders = MailAssessment.AssessAll(mail, configuration, documents, chosen);
+        order = Math.Clamp(order, 0, orders.Count - 1);
+        var assessment = orders[order];
         var read = assessment.Read;
-        var sources = Sources(mail, assessment.Profile);
+        // The files of the other orders of the mail are not shown with this one.
+        var others = orders.Select(o => o.File).Where(f => f is not null && f != assessment.File).ToList();
+        var sources = Sources(mail with { Attachments = [.. mail.Attachments.Where(a => !others.Contains(a))] }, assessment.Profile);
 
         Place? PlaceOf(string source, int line, string value)
         {
@@ -56,7 +61,7 @@ public sealed class OrderCheck(Configuration configuration, IDocumentReader docu
             })
             .ToList();
         var notes = read.Issues.Select(SharedTexts.Issue).ToList();
-        var importFile = assessment.Order is { } order ? Encoding.UTF8.GetString(exporter.Export(order)).TrimStart('\uFEFF') : null;
+        var importFile = assessment.Order is { } delivered ? Encoding.UTF8.GetString(exporter.Export(delivered)).TrimStart('\uFEFF') : null;
 
         return new(
             mail.Sender,
@@ -70,6 +75,8 @@ public sealed class OrderCheck(Configuration configuration, IDocumentReader docu
             notes,
             importFile)
         {
+            Orders = orders.Count > 1 ? [.. orders.Select(o => o.File!.FileName)] : [],
+            Order = order,
             ItemWarnings = read.Issues.Where(i => LineIssues.Contains(i.Code)).Select(SharedTexts.Issue).ToList(),
         };
     }

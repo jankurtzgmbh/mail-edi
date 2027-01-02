@@ -46,6 +46,12 @@ public sealed record OrderCheckView(
     /// <summary>The notes among <see cref="Notes"/> that are about the order lines.</summary>
     public IReadOnlyList<string> ItemWarnings { get; init; } = [];
 
+    /// <summary>The files of the orders of a mail that holds several, otherwise empty.</summary>
+    public IReadOnlyList<string> Orders { get; init; } = [];
+
+    /// <summary>The one among <see cref="Orders"/> that is shown.</summary>
+    public int Order { get; init; }
+
     /// <summary>The original to show first: the mail text, or the first attachment if the mail says nothing.</summary>
     public int FirstWithText()
     {

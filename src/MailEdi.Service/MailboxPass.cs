@@ -84,7 +84,11 @@ public sealed partial class MailboxPass(
         {
             if (outcome.Result is { } result)
             {
-                LogCase(logger, result.CaseId, result.Status);
+                foreach (var order in result.Orders.Count > 0 ? result.Orders : [result])
+                {
+                    LogCase(logger, order.CaseId, order.Status);
+                }
+
                 if (result.Status == CaseStatus.Failed)
                 {
                     succeeded = false;

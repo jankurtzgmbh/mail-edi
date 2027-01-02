@@ -109,6 +109,16 @@ public static class CommandLineApp
 
     private static void Report(ProcessingResult processed, TextWriter output)
     {
+        if (processed.Orders.Count > 0)
+        {
+            foreach (var order in processed.Orders)
+            {
+                Report(order, output);
+            }
+
+            return;
+        }
+
         output.WriteLine($"{processed.CaseId}: {SharedTexts.Status(processed.Status)}");
         foreach (var issue in processed.Issues)
         {

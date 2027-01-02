@@ -6,6 +6,7 @@ All notable changes to this project are listed here. Versions follow [Semantic V
 
 ### Added
 
+- A mail with several orders, one file each, is split into one order per file for partners set up with `items.oneOrderPerFile`. The administration app lets you choose which of the orders to look at.
 - Order mails written freely by hand can be read with AI models in Azure, a text model that reads and a decision model that checks (`items.byAi` and `ai.json`, see `docs/ai-mail-reading.md`). It is off without `ai.json`.
 - MailEDI has its own logo as the icon of the programs and of their windows.
 - The administration app has a window "Über MailEDI" with the version and the developer logo.

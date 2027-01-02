@@ -123,7 +123,7 @@ A mail with its positions in the text may carry files that are not read, for exa
 
 A name stated as first and last name (`FirstName`, `LastName`) and a house number beside the street (`HouseNumber`) are joined to `Name` and `Street`. A missing part is a note; a contradictory one leaves the whole field empty.
 
-A mail with two orders is held because of its two order numbers; splitting it is not built.
+Two different order numbers in one file hold the mail. A partner who sends several orders in one mail, one file each, is set up with `items.oneOrderPerFile`: every attachment that fits `fileNamePattern` is then read as an order of its own, together with the mail text, and delivered as its own case and import file. Each file needs an order number of its own, otherwise the mail is held as a whole. If one of the orders is held, none is delivered, so that a mail is either entered by MailEDI or by hand. A delivery that fails part way is taken up again by the next run, which sends only the orders still missing; a mail whose orders were all delivered is held as already delivered.
 
 A partner who writes freely by hand can be read by a model (`items.byAi`, [ai-mail-reading.md](ai-mail-reading.md)).
 

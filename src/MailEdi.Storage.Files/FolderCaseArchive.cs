@@ -21,7 +21,14 @@ public sealed class FolderCaseArchive(string root, TimeProvider time) : ICaseArc
         await using var guard = new FileStream(
             Path.Combine(root, ".lock"), FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
 
-        var duplicate = record.Status == CaseStatus.Delivering ? await FindDuplicateAsync(record, cancellationToken) : null;
+        var (duplicate, earlier) = record.Status == CaseStatus.Delivering
+            ? await FindDuplicateAsync(record, cancellationToken)
+            : default;
+        if (earlier is not null)
+        {
+            return new(earlier, duplicate, PartDelivered: true);
+        }
+
         if (duplicate is not null)
         {
             record = record with { Status = CaseStatus.Review, Issues = [.. record.Issues, duplicate] };
@@ -55,7 +62,7 @@ public sealed class FolderCaseArchive(string root, TimeProvider time) : ICaseArc
             folder, record with { Status = CaseStatus.Failed, Issues = [.. record.Issues, reason] }, cancellationToken);
     }
 
-    private async Task<Issue?> FindDuplicateAsync(CaseRecord record, CancellationToken cancellationToken)
+    private async Task<(Issue? Duplicate, string? EarlierPart)> FindDuplicateAsync(CaseRecord record, CancellationToken cancellationToken)
     {
         foreach (var folder in Directory.GetDirectories(root))
         {
@@ -88,8 +95,10 @@ public sealed class FolderCaseArchive(string root, TimeProvider time) : ICaseArc
                 && string.Equals(other.OrderNumber, record.OrderNumber, StringComparison.OrdinalIgnoreCase);
 
             // Without an order number the mail itself must not be delivered twice; not every mail has a message ID.
-            var sameMail = (record.MessageId.Length > 0 && other.MessageId == record.MessageId)
-                || (record.MailHash is not null && other.MailHash == record.MailHash);
+            // Several orders of one mail are told apart by their files.
+            var sameMail = ((record.MessageId.Length > 0 && other.MessageId == record.MessageId)
+                    || (record.MailHash is not null && other.MailHash == record.MailHash))
+                && (record.Part is null || other.Part is null || other.Part == record.Part);
             if (!sameOrder && !sameMail)
             {
                 continue;
@@ -97,13 +106,14 @@ public sealed class FolderCaseArchive(string root, TimeProvider time) : ICaseArc
 
             if (other.Status == CaseStatus.Delivering)
             {
-                return new(IssueCode.DeliveryUnconfirmed, Path.GetFileName(folder));
+                return (new(IssueCode.DeliveryUnconfirmed, Path.GetFileName(folder)), null);
             }
 
-            return sameOrder ? new(IssueCode.DuplicateOrder, record.OrderNumber!) : new(IssueCode.DuplicateMail);
+            var earlierPart = sameMail && record.Part is not null && other.Part == record.Part ? Path.GetFileName(folder) : null;
+            return (sameOrder ? new(IssueCode.DuplicateOrder, record.OrderNumber!) : new(IssueCode.DuplicateMail), earlierPart);
         }
 
-        return null;
+        return default;
     }
 
     private string NextCaseId(string partnerId)
