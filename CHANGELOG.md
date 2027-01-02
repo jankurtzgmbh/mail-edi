@@ -4,6 +4,8 @@ All notable changes to this project are listed here. Versions follow [Semantic V
 
 ## [Unreleased]
 
+## [0.2.0] - 2027-01-02
+
 ### Added
 
 - The service can read partner profiles from a shared folder, which the administration app edits. The setup file asks for it.
